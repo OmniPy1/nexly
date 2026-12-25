@@ -2,51 +2,51 @@
 
 :root {
   color-scheme: dark;
-  --nx-stage: #07060c;
-  --nx-bg: #07060c;
-  --nx-surface: #14121c;
-  --nx-fg: #f6f3fb;
-  --nx-muted: #b3abc4;
-  --nx-subtle: #847c96;
-  --nx-line: color-mix(in oklab, #f6f3fb 14%, transparent);
-  --nx-accent: #8d6bff;
-  --nx-accent-fg: #140f22;
+  --nx-stage: #000000;
+  --nx-bg: #000000;
+  --nx-surface: #141416;
+  --nx-fg: #f2f2f3;
+  --nx-muted: #a3a3a8;
+  --nx-subtle: #7a7a80;
+  --nx-line: color-mix(in oklab, #f2f2f3 12%, transparent);
+  --nx-accent: #c8ccd2;
+  --nx-accent-fg: #121316;
   --nx-danger: #e2b1b1;
   --nx-radius: 22px;
 }
 
 :root[data-appearance="light"] {
   color-scheme: light;
-  --nx-stage: #ece8f4;
-  --nx-bg: #f7f4fb;
+  --nx-stage: #e6e6e8;
+  --nx-bg: #f4f4f5;
   --nx-surface: #ffffff;
-  --nx-fg: #16141c;
-  --nx-muted: #5c5668;
-  --nx-subtle: #8a8496;
-  --nx-line: color-mix(in oklab, #16141c 12%, transparent);
-  --nx-accent: #5b3fd4;
-  --nx-accent-fg: #f6f3fb;
+  --nx-fg: #161616;
+  --nx-muted: #5c5c61;
+  --nx-subtle: #8a8a8e;
+  --nx-line: color-mix(in oklab, #161616 12%, transparent);
+  --nx-accent: #4e5560;
+  --nx-accent-fg: #f4f4f5;
   --nx-danger: #8d3b3b;
 }
 
 :root[data-appearance="dark"] {
   color-scheme: dark;
-  --nx-stage: #100e18;
-  --nx-bg: #100e18;
-  --nx-surface: #1b1824;
-  --nx-fg: #f6f3fb;
-  --nx-muted: #b3abc4;
-  --nx-subtle: #847c96;
-  --nx-line: color-mix(in oklab, #f6f3fb 14%, transparent);
-  --nx-accent: #8d6bff;
-  --nx-accent-fg: #140f22;
+  --nx-stage: #0a0a0c;
+  --nx-bg: #111113;
+  --nx-surface: #1a1a1d;
+  --nx-fg: #f2f2f3;
+  --nx-muted: #a3a3a8;
+  --nx-subtle: #7a7a80;
+  --nx-line: color-mix(in oklab, #f2f2f3 12%, transparent);
+  --nx-accent: #c8ccd2;
+  --nx-accent-fg: #121316;
   --nx-danger: #e2b1b1;
 }
 
 :root[data-amoled="1"] {
-  --nx-stage: #05040a;
-  --nx-bg: #05040a;
-  --nx-surface: #120f18;
+  --nx-stage: #000000;
+  --nx-bg: #000000;
+  --nx-surface: #121214;
 }
 
 :root[data-accent="violet"] {

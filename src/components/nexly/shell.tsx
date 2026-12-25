@@ -76,6 +76,10 @@ function titleFor(screen: Screen) {
       return "Diagnostics";
     case "accounts":
       return "Accounts";
+    case "communities":
+      return "Communities";
+    case "messages":
+      return "Messages";
     default:
       return "Nexly";
   }
@@ -130,6 +134,26 @@ function ScreenBody() {
       return <DiagnosticsView />;
     case "accounts":
       return <Accounts />;
+    case "communities":
+      return (
+        <div className="px-5 py-10">
+          <p className="text-xs font-medium tracking-wide text-muted uppercase">Unavailable</p>
+          <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">Communities</h2>
+          <p className="mt-3 max-w-[38ch] text-sm leading-relaxed text-muted">
+            Communities are not part of the public client API. Nexly will not invent them.
+          </p>
+        </div>
+      );
+    case "messages":
+      return (
+        <div className="px-5 py-10">
+          <p className="text-xs font-medium tracking-wide text-muted uppercase">Unavailable</p>
+          <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">Messages</h2>
+          <p className="mt-3 max-w-[38ch] text-sm leading-relaxed text-muted">
+            Direct messages are limited on the public API and are not connected here.
+          </p>
+        </div>
+      );
     default:
       return null;
   }
@@ -292,7 +316,7 @@ export function Shell() {
       <div className="mx-auto flex min-h-dvh w-full max-w-[1120px] bg-bg lg:border-x lg:border-line">
         <Rail />
         <section className="relative flex min-h-dvh min-w-0 flex-1 flex-col lg:border-r lg:border-line">
-          <header className="nx-safe-top sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-bg/90 px-2 py-2 backdrop-blur-md">
+          <header className="nx-safe-top sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-bg px-2 py-2">
             {canBack ? (
               <button type="button" aria-label="Back" onClick={back} className="grid size-11 place-items-center">
                 <ArrowLeft className="size-5" />

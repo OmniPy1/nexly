@@ -2,7 +2,7 @@ import type { ThemePrefs } from "@/lib/nexly/types";
 
 export const defaultTheme: ThemePrefs = {
   appearance: "dark",
-  accent: "violet",
+  accent: "ice",
   amoled: true,
   reducedMotion: false,
   radius: 22,

@@ -68,7 +68,7 @@ export function ThemeStudio() {
   const resetAppearance = useNexly((state) => state.resetAppearance);
   return (
     <div className="px-4 py-4">
-      <p className="text-sm text-muted">Adaptive by default. Amber is optional, never required.</p>
+      <p className="text-sm text-muted">Starts as AMOLED black and gray. An accent is optional, never required.</p>
       <p className="mt-5 text-xs font-medium tracking-wide text-muted uppercase">Appearance</p>
       <div className="mt-2 flex gap-2">
         {(["system", "dark", "light"] as Appearance[]).map((value) => (
@@ -77,7 +77,7 @@ export function ThemeStudio() {
       </div>
       <p className="mt-5 text-xs font-medium tracking-wide text-muted uppercase">Accent</p>
       <div className="mt-2 flex gap-2">
-        {(["violet", "ice", "amber", "ink"] as AccentId[]).map((value) => (
+        {(["ice", "ink", "amber", "violet"] as AccentId[]).map((value) => (
           <Choice key={value} value={value} current={theme.accent} onPick={(accent) => patchTheme({ accent })} label={value} />
         ))}
       </div>
@@ -143,7 +143,7 @@ function NavControls({
   };
   return (
     <div>
-      <p className="text-sm text-muted">Selection is the icon and the page. No pill, underline, or bubble.</p>
+      <p className="text-sm text-muted">The bar is solid and takes the current theme. The mark uses the accent. Glass is optional.</p>
       <ul className="mt-3">
         {prefs.order.map((key) => {
           const hidden = prefs.hidden.includes(key);
@@ -171,6 +171,18 @@ function NavControls({
           );
         })}
       </ul>
+      <p className="mt-5 text-xs font-medium tracking-wide text-muted uppercase">Material</p>
+      <div className="mt-2 flex gap-2">
+        {(["solid", "glass"] as const).map((material) => (
+          <Choice
+            key={material}
+            value={material}
+            current={prefs.material ?? "solid"}
+            onPick={(value) => onChange({ material: value, blur: value === "solid" ? 0 : prefs.blur || 16 })}
+            label={material}
+          />
+        ))}
+      </div>
       <p className="mt-5 text-xs font-medium tracking-wide text-muted uppercase">Side</p>
       <div className="mt-2 flex gap-2">
         {(["bottom", "left", "right"] as const).map((side) => (

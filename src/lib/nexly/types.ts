@@ -69,6 +69,7 @@ export type NavPrefs = {
   blur: number;
   showLabels: boolean;
   radius: number;
+  material: "solid" | "glass";
 };
 
 export type ThemePrefs = {
@@ -128,4 +129,6 @@ export type Screen =
   | { name: "mod" }
   | { name: "privacy" }
   | { name: "diagnostics" }
-  | { name: "accounts" };
+  | { name: "accounts" }
+  | { name: "communities" }
+  | { name: "messages" };

@@ -82,7 +82,12 @@ function Items({ prefs, vertical }: { prefs: NavPrefs; vertical?: boolean }) {
             aria-label={LABELS[key]}
             onClick={() => openScreen(screenFor(key))}
           >
-            <span className="relative">
+            <span
+              className={cn(
+                "relative grid size-9 place-items-center rounded-full",
+                current && "bg-accent text-accent-fg",
+              )}
+            >
               <Icon className="size-5" strokeWidth={current ? 2.25 : 1.75} />
               {key === "alerts" && unread ? (
                 <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-fg" />
@@ -118,13 +123,14 @@ export function FloatingNav() {
       <nav
         aria-label="Primary"
         className={cn(
-          "pointer-events-auto flex border border-line bg-surface/80 shadow-none",
+          "pointer-events-auto flex border border-line",
+          nav.material === "glass" ? "bg-surface/80" : "bg-surface",
           side === "bottom" ? "flex-row px-2" : "flex-col py-2",
         )}
         style={{
           opacity: nav.opacity,
           borderRadius: nav.radius,
-          backdropFilter: nav.blur > 0 ? `blur(${nav.blur}px)` : undefined,
+          backdropFilter: nav.material === "glass" && nav.blur > 0 ? `blur(${nav.blur}px)` : undefined,
           minHeight: side === "bottom" ? nav.size : undefined,
           minWidth: side === "bottom" ? undefined : nav.size,
         }}

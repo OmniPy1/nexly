@@ -3,14 +3,16 @@ import { useNexly } from "@/lib/nexly/store";
 import type { Screen } from "@/lib/nexly/types";
 
 const ROWS: { screen: Screen; title: string; detail: string }[] = [
-  { screen: { name: "theme" }, title: "Theme", detail: "Material, accent, motion" },
-  { screen: { name: "navstudio" }, title: "Navigation", detail: "Placement, no active indicator" },
+  { screen: { name: "theme" }, title: "Theme", detail: "AMOLED black, gray, or an accent" },
+  { screen: { name: "navstudio" }, title: "Navigation", detail: "Solid bar that follows the theme" },
   { screen: { name: "playground" }, title: "Playground", detail: "Try a layout, then keep or drop it" },
-  { screen: { name: "smart" }, title: "Smart", detail: "Shortcuts and saved searches" },
+  { screen: { name: "smart" }, title: "Smart", detail: "Filters, shortcuts, saved searches" },
   { screen: { name: "ai" }, title: "Assist", detail: "On-device writing tools" },
   { screen: { name: "medialab" }, title: "Media", detail: "Frames already on this device" },
   { screen: { name: "mod" }, title: "Profiles", detail: "Save and restore an experience" },
   { screen: { name: "privacy" }, title: "Privacy", detail: "Hide, drafts, disconnection" },
+  { screen: { name: "communities" }, title: "Communities", detail: "Not on the public client API" },
+  { screen: { name: "messages" }, title: "Messages", detail: "Not connected" },
   { screen: { name: "diagnostics" }, title: "Diagnostics", detail: "This device and API limits" },
   { screen: { name: "accounts" }, title: "Accounts", detail: "Switch rooms without mixing them" },
 ];

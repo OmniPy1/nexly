@@ -9,14 +9,15 @@ const world = buildWorld(Date.now());
 
 export const defaultNav: NavPrefs = {
   order: ["home", "search", "alerts", "bookmarks", "lists"],
-  hidden: ["lists"],
+  hidden: [],
   side: "bottom",
   offset: 14,
   size: 52,
-  opacity: 0.94,
-  blur: 16,
+  opacity: 1,
+  blur: 0,
   showLabels: false,
   radius: 28,
+  material: "solid",
 };
 
 const defaultPrivacy: PrivacyPrefs = { confirmPost: true, hideOnLeave: false };
@@ -498,7 +499,7 @@ export const useNexly = create<NexlyState>()(
       },
     }),
     {
-      name: "nexly-v2",
+      name: "nexly-v3",
       storage: createJSONStorage(() => safeStorage),
       partialize: (state) => ({
         connectedIds: state.connectedIds,
