@@ -475,6 +475,7 @@ private fun PostCard(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 6.dp)
+                .enter(post.id)
                 .offset { IntOffset(shift.value.roundToInt(), 0) }
                 .clip(RoundedCornerShape(24.dp))
                 .background(palette.surface)
@@ -1151,7 +1152,7 @@ internal fun fieldColors(palette: NexlyPalette) = OutlinedTextFieldDefaults.colo
 @Composable
 internal fun Modifier.bounce(onClick: () -> Unit): Modifier {
     var pressed by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, springy, label = "press")
+    val scale by animateFloatAsState(if (pressed) 0.958f else 1f, spring(dampingRatio = 0.57f, stiffness = 730f), label = "press")
     return this.graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(onClick) {
         detectTapGestures(onPress = {
             pressed = true
@@ -1159,6 +1160,20 @@ internal fun Modifier.bounce(onClick: () -> Unit): Modifier {
             pressed = false
             if (released) onClick()
         })
+    }
+}
+
+/** NexVibe-style enter: fade, slight scale, slide up. */
+@Composable
+internal fun Modifier.enter(key: Any? = Unit): Modifier {
+    val phase = remember(key) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(key) { phase.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 480f)) }
+    return this.graphicsLayer {
+        val p = phase.value
+        alpha = (0.78f + 0.22f * p).coerceIn(0f, 1f)
+        scaleX = 0.985f + 0.015f * p
+        scaleY = scaleX
+        translationY = (1f - p) * 11f * density
     }
 }
 

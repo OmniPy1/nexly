@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -123,32 +125,64 @@ fun TrendsTab(model: NexlyViewModel, palette: NexlyPalette, onSearch: (String) -
 @Composable
 fun LabsPanel(model: NexlyViewModel, palette: NexlyPalette) {
     val look = model.look
-    Text("Nexly Labs · Mods & Tweaks. Everything here saves on this phone and changes the look and feel instantly.", color = palette.muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
-    LabLabel("Appearance", palette)
-    ChoiceRow(listOf("amoled", "dark", "light", "system"), look.theme, palette) { model.updateLook(look.copy(theme = it)) }
-    ChoiceRow(listOf("ice", "rose", "mint", "gold", "violet"), look.accent, palette) { model.updateLook(look.copy(accent = it)) }
-    LabLabel("Density & type", palette)
-    ChoiceRow(listOf("compact", "regular", "roomy"), look.density, palette) { model.updateLook(look.copy(density = it)) }
-    ChoiceRow(listOf("sm", "md", "lg"), look.typeScale, palette) { model.updateLook(look.copy(typeScale = it)) }
-    LabLabel("Action bar", palette)
-    ChoiceRow(listOf("full", "compact", "minimal"), look.actionBar, palette) { model.updateLook(look.copy(actionBar = it)) }
-    LabLabel("Media grid", palette)
-    ChoiceRow(listOf("grid", "carousel", "stack"), look.mediaGrid, palette) { model.updateLook(look.copy(mediaGrid = it)) }
-    LabLabel("Saves go to", palette)
-    ChoiceRow(listOf("x", "local", "both"), look.saveTarget, palette) { model.updateLook(look.copy(saveTarget = it)) }
-    LabToggle("Glass navigation bar", look.glass, palette) { model.updateLook(look.copy(glass = it)) }
-    LabToggle("Swipe right to save, left to hide", look.gestures, palette) { model.updateLook(look.copy(gestures = it)) }
-    LabToggle("Double-tap a post to like", look.doubleTapLike, palette) { model.updateLook(look.copy(doubleTapLike = it)) }
-    LabToggle("Labels on the capsule bar", look.navLabels, palette) { model.updateLook(look.copy(navLabels = it)) }
-    LabToggle("Keep Home for offline reading", look.offlineCache, palette) { model.updateLook(look.copy(offlineCache = it)) }
-    LabToggle("Haptics on taps", look.haptics, palette) { model.updateLook(look.copy(haptics = it)) }
-    LabLabel("Auto-play videos", palette)
-    ChoiceRow(listOf("always", "wifi", "never"), look.autoPlay, palette) { model.updateLook(look.copy(autoPlay = it)) }
-    LabToggle("Media before text", look.mediaFirst, palette) { model.updateLook(look.copy(mediaFirst = it)) }
-    LabToggle("Hide stories row", look.hideStories, palette) { model.updateLook(look.copy(hideStories = it)) }
-    LabToggle("Data saver (no image previews)", look.dataSaver, palette) { model.updateLook(look.copy(dataSaver = it)) }
-    LabToggle("Show captions on media", look.captions, palette) { model.updateLook(look.copy(captions = it)) }
-    if (look.lowRam) Text("This phone has little memory, so motion is calmer.", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+    Text("Everything here saves on this phone and changes the look instantly.", color = palette.muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 12.dp))
+    SettingsSectionLabel("Theme", palette)
+    SettingsCard(palette) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Base", color = palette.muted, fontSize = 12.sp)
+            ChoiceRow(listOf("amoled", "dark", "light", "system"), look.theme, palette) { model.updateLook(look.copy(theme = it)) }
+            Text("Accent", color = palette.muted, fontSize = 12.sp)
+            ChoiceRow(listOf("ice", "rose", "mint", "gold", "violet"), look.accent, palette) { model.updateLook(look.copy(accent = it)) }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    SettingsSectionLabel("Layout", palette)
+    SettingsCard(palette) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Density", color = palette.muted, fontSize = 12.sp)
+            ChoiceRow(listOf("compact", "regular", "roomy"), look.density, palette) { model.updateLook(look.copy(density = it)) }
+            Text("Type size", color = palette.muted, fontSize = 12.sp)
+            ChoiceRow(listOf("sm", "md", "lg"), look.typeScale, palette) { model.updateLook(look.copy(typeScale = it)) }
+            Text("Action bar", color = palette.muted, fontSize = 12.sp)
+            ChoiceRow(listOf("full", "compact", "minimal"), look.actionBar, palette) { model.updateLook(look.copy(actionBar = it)) }
+            Text("Media grid", color = palette.muted, fontSize = 12.sp)
+            ChoiceRow(listOf("grid", "carousel", "stack"), look.mediaGrid, palette) { model.updateLook(look.copy(mediaGrid = it)) }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    SettingsSectionLabel("Behavior", palette)
+    SettingsCard(palette) {
+        SettingsSwitchRow("Glass navigation", "Blur the capsule bar", look.glass, palette) { model.updateLook(look.copy(glass = it)) }
+        SettingsDivider(palette)
+        SettingsSwitchRow("Swipe to save or hide", "Right saves, left hides", look.gestures, palette) { model.updateLook(look.copy(gestures = it)) }
+        SettingsDivider(palette)
+        SettingsSwitchRow("Double-tap to like", "", look.doubleTapLike, palette) { model.updateLook(look.copy(doubleTapLike = it)) }
+        SettingsDivider(palette)
+        SettingsSwitchRow("Nav labels", "Show names under icons", look.navLabels, palette) { model.updateLook(look.copy(navLabels = it)) }
+        SettingsDivider(palette)
+        SettingsSwitchRow("Offline Home", "Keep the last timeline", look.offlineCache, palette) { model.updateLook(look.copy(offlineCache = it)) }
+        SettingsDivider(palette)
+        SettingsSwitchRow("Haptics", "Buzz on taps", look.haptics, palette) { model.updateLook(look.copy(haptics = it)) }
+    }
+    Spacer(Modifier.height(16.dp))
+    SettingsSectionLabel("Media", palette)
+    SettingsCard(palette) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Auto-play", color = palette.muted, fontSize = 12.sp)
+            ChoiceRow(listOf("always", "wifi", "never"), look.autoPlay, palette) { model.updateLook(look.copy(autoPlay = it)) }
+            Text("Saves go to", color = palette.muted, fontSize = 12.sp)
+            ChoiceRow(listOf("x", "local", "both"), look.saveTarget, palette) { model.updateLook(look.copy(saveTarget = it)) }
+        }
+        SettingsDivider(palette)
+        SettingsSwitchRow("Media before text", "", look.mediaFirst, palette) { model.updateLook(look.copy(mediaFirst = it)) }
+        SettingsDivider(palette)
+        SettingsSwitchRow("Hide stories", "", look.hideStories, palette) { model.updateLook(look.copy(hideStories = it)) }
+        SettingsDivider(palette)
+        SettingsSwitchRow("Data saver", "No image previews", look.dataSaver, palette) { model.updateLook(look.copy(dataSaver = it)) }
+        SettingsDivider(palette)
+        SettingsSwitchRow("Captions", "Show on media", look.captions, palette) { model.updateLook(look.copy(captions = it)) }
+    }
+    if (look.lowRam) Text("This phone has little memory, so motion is calmer.", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
 }
 
 @Composable
