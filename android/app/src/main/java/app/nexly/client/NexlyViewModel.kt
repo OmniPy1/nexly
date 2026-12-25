@@ -197,7 +197,7 @@ class NexlyViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setLook(next: Look) {
+    fun updateLook(next: Look) {
         look = next
         client.saveLook(next)
     }

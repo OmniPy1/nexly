@@ -271,15 +271,15 @@ private fun Settings(model: NexlyViewModel, accent: Color, close: () -> Unit) {
         TextButton(onClick = { model.signOut() }) { Text("Sign out", color = Danger) }
         Section("Theme")
         Text("AMOLED black. The bar stays solid unless you turn glass on.", color = Muted, fontSize = 13.sp)
-        ChoiceRow(listOf("ice", "ink", "amber", "violet"), look.accent) { model.setLook(look.copy(accent = it)) }
-        TextButton(onClick = { model.setLook(look.copy(glass = !look.glass)) }) {
+        ChoiceRow(listOf("ice", "ink", "amber", "violet"), look.accent) { model.updateLook(look.copy(accent = it)) }
+        TextButton(onClick = { model.updateLook(look.copy(glass = !look.glass)) }) {
             Text(if (look.glass) "Bar material: glass" else "Bar material: solid", color = InkText)
         }
         Section("This phone")
         Text("Panel ${look.panelHz} Hz. App target ${look.fps} fps.", color = Muted, fontSize = 13.sp)
-        ChoiceRow(listOf("30", "60", "90", "120"), look.fps.toString()) { model.setLook(look.copy(fps = it.toInt())) }
-        ChoiceRow(listOf("calm", "balanced", "fluid"), look.smoothness) { model.setLook(look.copy(smoothness = it)) }
-        TextButton(onClick = { model.setLook(look.copy(fps = nearest(look.panelHz), smoothness = if (look.panelHz >= 90) "fluid" else "balanced")) }) {
+        ChoiceRow(listOf("30", "60", "90", "120"), look.fps.toString()) { model.updateLook(look.copy(fps = it.toInt())) }
+        ChoiceRow(listOf("calm", "balanced", "fluid"), look.smoothness) { model.updateLook(look.copy(smoothness = it)) }
+        TextButton(onClick = { model.updateLook(look.copy(fps = nearest(look.panelHz), smoothness = if (look.panelHz >= 90) "fluid" else "balanced")) }) {
             Text("Match this phone", color = accent)
         }
         Section("Lists")
