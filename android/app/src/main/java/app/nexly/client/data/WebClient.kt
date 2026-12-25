@@ -3,6 +3,7 @@ package app.nexly.client.data
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
@@ -153,6 +154,64 @@ class WebClient {
         val errors = json.optJSONArray("errors")
         if (errors != null && errors.length() > 0) {
             throw IllegalStateException(errors.optJSONObject(0)?.optString("message") ?: "X did not accept the post.")
+        }
+    }
+
+    fun follow(cookies: String, userId: String, on: Boolean) {
+        val path = if (on) "create" else "destroy"
+        rest(cookies, "https://x.com/i/api/1.1/friendships/$path.json", "user_id=$userId")
+    }
+
+    fun uploadImage(cookies: String, bytes: ByteArray, mime: String): String {
+        val init = rest(cookies, "https://upload.twitter.com/i/media/upload.json", "command=INIT&total_bytes=${bytes.size}&media_type=${java.net.URLEncoder.encode(mime, "UTF-8")}")
+        val id = init.optString("media_id_string").ifBlank { throw IllegalStateException("X did not accept the image.") }
+        val part = bytes.toRequestBody(mime.toMediaType())
+        val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("command", "APPEND")
+            .addFormDataPart("media_id", id)
+            .addFormDataPart("segment_index", "0")
+            .addFormDataPart("media", "image", part)
+            .build()
+        restRaw(cookies, "https://upload.twitter.com/i/media/upload.json", body)
+        rest(cookies, "https://upload.twitter.com/i/media/upload.json", "command=FINALIZE&media_id=$id")
+        return id
+    }
+
+    fun postWithMedia(cookies: String, text: String, replyTo: String?, quoteOf: String?, mediaIds: List<String>) {
+        val entities = JSONArray()
+        mediaIds.forEach { entities.put(JSONObject().put("media_id", it).put("tagged_users", JSONArray())) }
+        val variables = JSONObject()
+            .put("tweet_text", text)
+            .put("dark_request", false)
+            .put("media", JSONObject().put("media_entities", entities).put("possibly_sensitive", false))
+            .put("semantic_annotation_ids", JSONArray())
+        if (!replyTo.isNullOrBlank()) variables.put("reply", JSONObject().put("in_reply_to_tweet_id", replyTo).put("exclude_reply_user_ids", JSONArray()))
+        if (!quoteOf.isNullOrBlank()) variables.put("attachment_url", "https://x.com/i/status/$quoteOf")
+        val json = call(cookies, GraphQL.CREATE_TWEET, variables)
+        val errors = json.optJSONArray("errors")
+        if (errors != null && errors.length() > 0) throw IllegalStateException(errors.optJSONObject(0)?.optString("message") ?: "X did not accept the post.")
+    }
+
+    private fun rest(cookies: String, url: String, form: String): JSONObject {
+        val body = form.toRequestBody("application/x-www-form-urlencoded".toMediaType())
+        return restRaw(cookies, url, body)
+    }
+
+    private fun restRaw(cookies: String, url: String, body: okhttp3.RequestBody): JSONObject {
+        val ct0 = cookieValue(cookies, "ct0") ?: throw WebSessionExpiredException("missing ct0")
+        val request = Request.Builder().url(url).post(body)
+            .header("authorization", GraphQL.BEARER)
+            .header("cookie", cookies)
+            .header("x-csrf-token", ct0)
+            .header("x-twitter-auth-type", "OAuth2Session")
+            .header("user-agent", agent)
+            .header("origin", "https://x.com")
+            .header("referer", "https://x.com/")
+            .build()
+        http.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw IllegalStateException("X refused that (${response.code}).")
+            return if (text.isBlank()) JSONObject() else try { JSONObject(text) } catch (_: Exception) { JSONObject() }
         }
     }
 

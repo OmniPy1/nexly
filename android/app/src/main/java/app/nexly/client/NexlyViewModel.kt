@@ -142,6 +142,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         private set
     /** One-shot message for the snackbar. */
     var toast by mutableStateOf<String?>(null)
+    var updateNote by mutableStateOf<String?>(null)
         private set
 
     private var consumedCode: String? = null
@@ -401,13 +402,18 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         }
     }
 
-    fun publish(text: String, replyTo: String?, quoteOf: String? = null, draftId: String? = null, done: () -> Unit) {
+    fun publish(text: String, replyTo: String?, quoteOf: String? = null, draftId: String? = null, image: ByteArray? = null, mime: String = "image/jpeg", done: () -> Unit) {
         val current = session ?: return
         val body = text.trim()
-        if (body.isBlank()) return
+        if (body.isBlank() && image == null) return
         launchLoad {
             withContext(Dispatchers.IO) {
-                preferWeb(current, { web.post(it, body, replyTo, quoteOf) }) { client.post(current.accessToken, body, replyTo, quoteOf) }
+                if (image != null && current.isWeb) {
+                    val id = web.uploadImage(current.cookies!!, image, mime)
+                    web.postWithMedia(current.cookies, body, replyTo, quoteOf, listOf(id))
+                } else {
+                    preferWeb(current, { web.post(it, body, replyTo, quoteOf) }) { client.post(current.accessToken, body, replyTo, quoteOf) }
+                }
             }
             if (draftId != null) deleteDraft(draftId)
             toast = if (quoteOf != null) "Quote posted" else if (replyTo != null) "Reply posted" else "Posted"
@@ -505,6 +511,21 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         toast = null
     }
 
+    fun checkUpdate() {
+        viewModelScope.launch {
+            try {
+                val latest = withContext(Dispatchers.IO) {
+                    val req = okhttp3.Request.Builder().url("https://api.github.com/repos/OmniPy1/nexly/releases/latest").header("Accept", "application/vnd.github+json").build()
+                    okhttp3.OkHttpClient().newCall(req).execute().use { it.body?.string().orEmpty() }
+                }
+                val tag = org.json.JSONObject(latest).optString("tag_name")
+                updateNote = if (tag.isBlank()) "Could not check for updates." else if (tag == "v1.7.7") "You're on the latest." else "Update $tag is available."
+            } catch (caught: Exception) {
+                updateNote = caught.message
+            }
+        }
+    }
+
     fun say(message: String) {
         toast = message
     }
@@ -593,18 +614,16 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     fun follow(account: Account) {
         val current = session ?: return
         if (account.id == current.account.id) return
-        if (current.isWeb && !hasApi(current)) {
-            error = "Follow from the web path is not wired yet. Add OAuth sign-in in Settings to follow from Nexly."
-            return
-        }
         val on = !account.youFollow
         if (profile?.id == account.id) profile = account.copy(youFollow = on)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    if (on) client.follow(current.accessToken, current.account.id, account.id)
+                    if (current.isWeb) web.follow(current.cookies!!, account.id, on)
+                    else if (on) client.follow(current.accessToken, current.account.id, account.id)
                     else client.unfollow(current.accessToken, current.account.id, account.id)
                 }
+                say(if (on) "Following @${account.handle}" else "Unfollowed @${account.handle}")
             } catch (caught: CancellationException) {
                 throw caught
             } catch (caught: Exception) {
@@ -612,6 +631,11 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 error = caught.message
             }
         }
+    }
+
+    fun muteProfile(account: Account) {
+        addMute("@${account.handle}", "handle")
+        say("Muted @${account.handle}")
     }
 
     fun exportLook(): String = JSONObject()

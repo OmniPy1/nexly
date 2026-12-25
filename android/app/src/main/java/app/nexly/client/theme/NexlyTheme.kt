@@ -63,6 +63,16 @@ private val Midnight = NexlyPalette(
     Color(0xFFF2F6FF), Color(0xFFA8B8D8), Color(0xFF6B8CFF), Color(0xFF080C18), Color(0xFFE0A0B0), "Midnight",
 )
 
+fun accentColor(name: String): Color = when (name) {
+    "rose" -> Color(0xFFE7B7D8)
+    "mint" -> Color(0xFF8FCBB0)
+    "gold" -> Color(0xFFE8C07A)
+    "violet" -> Color(0xFFB7A4E8)
+    "crimson" -> Color(0xFFE53935)
+    "ocean" -> Color(0xFF7EB6E8)
+    else -> Color(0xFFC9D0D8)
+}
+
 fun namedPalette(theme: String): NexlyPalette = when (theme) {
     "gray" -> Gray
     "pastel" -> Pastel
@@ -87,10 +97,11 @@ val themeChoices = listOf(
 )
 
 @Composable
-fun rememberPalette(theme: String): NexlyPalette {
+fun rememberPalette(theme: String, accent: String = "ice"): NexlyPalette {
     val context = LocalContext.current
     val named = namedPalette(theme)
-    if (theme != "expressive") return named
+    val tinted = named.copy(accent = accentColor(accent))
+    if (theme != "expressive") return tinted
     return remember(theme) {
         runCatching {
             if (Build.VERSION.SDK_INT >= 31) {
