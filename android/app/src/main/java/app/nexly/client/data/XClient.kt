@@ -46,17 +46,24 @@ class XClient(context: Context) {
     }
 
     fun save(session: Session) {
-        prefs.edit()
-            .putString("token", session.accessToken)
-            .putString("refresh", session.refreshToken)
-            .putString("id", session.account.id)
-            .putString("name", session.account.name)
-            .putString("handle", session.account.handle)
-            .putString("portrait", session.account.portrait)
-            .putString("bio", session.account.bio)
-            .putInt("followers", session.account.followers)
-            .putInt("following", session.account.following)
-            .apply()
+        writeActive(session)
+        val next = readAccounts().filter { it.account.id != session.account.id } + session
+        writeAccounts(next)
+    }
+
+    fun loadAccounts(): List<Session> {
+        val stored = readAccounts()
+        if (stored.isNotEmpty()) return stored
+        val active = loadSession() ?: return emptyList()
+        writeAccounts(listOf(active))
+        return listOf(active)
+    }
+
+    fun forget(id: String) {
+        val left = readAccounts().filter { it.account.id != id }
+        writeAccounts(left)
+        if (prefs.getString("id", null) != id) return
+        if (left.isEmpty()) clearSession() else writeActive(left.first())
     }
 
     fun clearSession() {
@@ -86,7 +93,15 @@ class XClient(context: Context) {
         smoothness = lookPrefs.getString("smooth", "balanced") ?: "balanced",
         fps = lookPrefs.getInt("fps", 60),
         panelHz = lookPrefs.getInt("panel", 60),
-        glass = lookPrefs.getBoolean("glass", false),
+        glass = false,
+        typeScale = lookPrefs.getString("type", "md") ?: "md",
+        density = lookPrefs.getString("density", "regular") ?: "regular",
+        hideStories = lookPrefs.getBoolean("hideStories", false),
+        dataSaver = lookPrefs.getBoolean("dataSaver", false),
+        mediaFirst = lookPrefs.getBoolean("mediaFirst", false),
+        captions = lookPrefs.getBoolean("captions", true),
+        gestures = lookPrefs.getBoolean("gestures", true),
+        imageFormat = lookPrefs.getString("format", "jpeg") ?: "jpeg",
     )
 
     fun saveLook(look: Look) {
@@ -96,8 +111,22 @@ class XClient(context: Context) {
             .putString("smooth", look.smoothness)
             .putInt("fps", look.fps)
             .putInt("panel", look.panelHz)
-            .putBoolean("glass", look.glass)
+            .putBoolean("glass", false)
+            .putString("type", look.typeScale)
+            .putString("density", look.density)
+            .putBoolean("hideStories", look.hideStories)
+            .putBoolean("dataSaver", look.dataSaver)
+            .putBoolean("mediaFirst", look.mediaFirst)
+            .putBoolean("captions", look.captions)
+            .putBoolean("gestures", look.gestures)
+            .putString("format", look.imageFormat)
             .apply()
+    }
+
+    fun loadHidden(): Set<String> = lookPrefs.getStringSet("hidden", emptySet()) ?: emptySet()
+
+    fun saveHidden(ids: Set<String>) {
+        lookPrefs.edit().putStringSet("hidden", ids).apply()
     }
 
     fun exchange(code: String, verifier: String): JSONObject = token(
@@ -121,7 +150,7 @@ class XClient(context: Context) {
     fun me(token: String): Account = user(token, "me")
 
     fun user(token: String, id: String): Account {
-        val data = get(token, "https://api.x.com/2/users/$id?user.fields=profile_image_url,description,public_metrics").getJSONObject("data")
+        val data = get(token, "https://api.x.com/2/users/$id?user.fields=profile_image_url,description,public_metrics,connection_status").getJSONObject("data")
         return account(data)
     }
 
@@ -186,6 +215,12 @@ class XClient(context: Context) {
     fun repost(token: String, userId: String, postId: String) = send(token, "https://api.x.com/2/users/$userId/retweets", JSONObject().put("tweet_id", postId))
 
     fun unrepost(token: String, userId: String, postId: String) = delete(token, "https://api.x.com/2/users/$userId/retweets/$postId")
+
+    fun follow(token: String, userId: String, target: String) =
+        send(token, "https://api.x.com/2/users/$userId/following", JSONObject().put("target_user_id", target))
+
+    fun unfollow(token: String, userId: String, target: String) =
+        delete(token, "https://api.x.com/2/users/$userId/following/$target")
 
     private fun read(token: String, path: String, page: String?) = readPage(get(token, endpoint(path, page)))
 
@@ -339,7 +374,7 @@ class XClient(context: Context) {
                 val photo = https(file.optString("url").ifBlank { null })
                 val video = if (type == "video" || type == "animated_gif") videoUrl(file) else null
                 val url = video ?: photo ?: preview ?: continue
-                add(MediaItem(type, url, preview ?: photo))
+                add(MediaItem(type, url, preview ?: photo, file.optString("alt_text")))
             }
         }
     }
@@ -370,7 +405,77 @@ class XClient(context: Context) {
             bio = data.optString("description"),
             followers = metrics?.optInt("followers_count") ?: 0,
             following = metrics?.optInt("following_count") ?: 0,
+            youFollow = follows(data),
         )
+    }
+
+    private fun follows(data: JSONObject): Boolean {
+        val status = data.optJSONArray("connection_status") ?: return false
+        for (index in 0 until status.length()) {
+            if (status.optString(index) == "following") return true
+        }
+        return false
+    }
+
+    private fun writeActive(session: Session) {
+        prefs.edit()
+            .putString("token", session.accessToken)
+            .putString("refresh", session.refreshToken)
+            .putString("id", session.account.id)
+            .putString("name", session.account.name)
+            .putString("handle", session.account.handle)
+            .putString("portrait", session.account.portrait)
+            .putString("bio", session.account.bio)
+            .putInt("followers", session.account.followers)
+            .putInt("following", session.account.following)
+            .apply()
+    }
+
+    private fun readAccounts(): List<Session> {
+        val raw = prefs.getString("accounts", null) ?: return emptyList()
+        val rows = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        return buildList {
+            for (index in 0 until rows.length()) {
+                val item = rows.optJSONObject(index) ?: continue
+                val token = item.optString("token")
+                val id = item.optString("id")
+                if (token.isBlank() || id.isBlank()) continue
+                add(
+                    Session(
+                        accessToken = token,
+                        refreshToken = item.optString("refresh").ifBlank { null },
+                        account = Account(
+                            id = id,
+                            name = item.optString("name"),
+                            handle = item.optString("handle"),
+                            portrait = item.optString("portrait").ifBlank { null },
+                            bio = item.optString("bio"),
+                            followers = item.optInt("followers"),
+                            following = item.optInt("following"),
+                        ),
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun writeAccounts(list: List<Session>) {
+        val rows = JSONArray()
+        list.forEach { session ->
+            rows.put(
+                JSONObject()
+                    .put("token", session.accessToken)
+                    .put("refresh", session.refreshToken ?: "")
+                    .put("id", session.account.id)
+                    .put("name", session.account.name)
+                    .put("handle", session.account.handle)
+                    .put("portrait", session.account.portrait ?: "")
+                    .put("bio", session.account.bio)
+                    .put("followers", session.account.followers)
+                    .put("following", session.account.following),
+            )
+        }
+        prefs.edit().putString("accounts", rows.toString()).apply()
     }
 
     private fun person(user: JSONObject?): String {

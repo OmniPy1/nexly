@@ -8,12 +8,14 @@ data class Account(
     val bio: String = "",
     val followers: Int = 0,
     val following: Int = 0,
+    val youFollow: Boolean = false,
 )
 
 data class MediaItem(
     val type: String,
     val url: String,
     val preview: String? = null,
+    val alt: String = "",
 )
 
 data class Post(
@@ -55,6 +57,7 @@ data class DownloadJob(
     val url: String,
     val kind: String,
     val scale: Int,
+    val format: String = "jpeg",
     val status: String,
     val detail: String = "",
 )
@@ -72,4 +75,12 @@ data class Look(
     val fps: Int = 60,
     val panelHz: Int = 60,
     val glass: Boolean = false,
+    val typeScale: String = "md",
+    val density: String = "regular",
+    val hideStories: Boolean = false,
+    val dataSaver: Boolean = false,
+    val mediaFirst: Boolean = false,
+    val captions: Boolean = true,
+    val gestures: Boolean = true,
+    val imageFormat: String = "jpeg",
 )

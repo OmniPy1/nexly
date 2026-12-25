@@ -17,8 +17,10 @@ import java.util.concurrent.TimeUnit
 class Saver(private val context: Context) {
     private val http = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).build()
 
-    fun save(url: String, name: String, kind: String, scale: Int): String {
-        if (kind == "video" || scale <= 1) return enqueue(url, name)
+    fun save(url: String, name: String, kind: String, scale: Int, format: String): String {
+        if (!url.startsWith("https://")) throw IllegalStateException("Nexly only saves a direct file.")
+        if (url.contains(".m3u8", ignoreCase = true)) throw IllegalStateException("This video is a stream, not a file Nexly can save.")
+        if (kind == "video" || (scale <= 1 && format == "jpeg")) return enqueue(url, name)
         val bytes = http.newCall(Request.Builder().url(url).build()).execute().use { response ->
             if (!response.isSuccessful) throw IllegalStateException("Could not read the image")
             response.body?.bytes() ?: throw IllegalStateException("The image was empty")
@@ -35,9 +37,14 @@ class Saver(private val context: Context) {
             throw IllegalStateException("This image is too large to scale on this phone")
         }
         if (scaled != source) source.recycle()
-        val fileName = name.substringBeforeLast('.') + "-${scale}x.jpg"
+        val ext = when (format) {
+            "png" -> "png"
+            "webp" -> "webp"
+            else -> "jpg"
+        }
+        val fileName = name.substringBeforeLast('.') + "-${scale}x.$ext"
         return try {
-            writeImage(scaled, fileName)
+            writeImage(scaled, fileName, format)
         } finally {
             if (!scaled.isRecycled) scaled.recycle()
         }
@@ -53,17 +60,28 @@ class Saver(private val context: Context) {
         return "Saved to Downloads/Nexly"
     }
 
-    private fun writeImage(bitmap: Bitmap, name: String): String {
+    private fun writeImage(bitmap: Bitmap, name: String, format: String): String {
+        val mime = when (format) {
+            "png" -> "image/png"
+            "webp" -> "image/webp"
+            else -> "image/jpeg"
+        }
+        val compress = when (format) {
+            "png" -> Bitmap.CompressFormat.PNG
+            "webp" -> if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
+            else -> Bitmap.CompressFormat.JPEG
+        }
+        val quality = if (format == "png") 100 else 92
         if (Build.VERSION.SDK_INT >= 29) {
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, name)
-                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.MIME_TYPE, mime)
                 put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Nexly")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
             val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                 ?: throw IllegalStateException("Could not create the file")
-            context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+            context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(compress, quality, it) }
             values.clear()
             values.put(MediaStore.Images.Media.IS_PENDING, 0)
             context.contentResolver.update(uri, values, null, null)
@@ -71,7 +89,7 @@ class Saver(private val context: Context) {
         }
         val dir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: context.filesDir
         val file = File(dir, name)
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+        file.outputStream().use { bitmap.compress(compress, quality, it) }
         return file.absolutePath
     }
 }

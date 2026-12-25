@@ -40,6 +40,10 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         private set
     var look by mutableStateOf(client.loadLook())
         private set
+    var accounts by mutableStateOf(client.loadAccounts().map { it.account })
+        private set
+    var hidden by mutableStateOf(client.loadHidden())
+        private set
     var home by mutableStateOf<List<Post>>(emptyList())
         private set
     var alerts by mutableStateOf<List<Post>>(emptyList())
@@ -241,12 +245,12 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         }
     }
 
-    fun download(title: String, url: String, kind: String, scale: Int) {
+    fun download(title: String, url: String, kind: String, scale: Int, format: String = look.imageFormat) {
         val id = UUID.randomUUID().toString()
-        downloads = listOf(DownloadJob(id, title, url, kind, scale, "saving")) + downloads
+        downloads = listOf(DownloadJob(id, title, url, kind, scale, format, "saving")) + downloads
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { saver.save(url, fileName(title, kind), kind, scale) }
+                runCatching { saver.save(url, fileName(title, kind, format), kind, scale, format) }
             }
             downloads = downloads.map {
                 if (it.id != id) it
@@ -297,34 +301,91 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
     fun signOut() {
         flight?.cancel()
-        client.clearSession()
-        session = null
-        home = emptyList()
-        alerts = emptyList()
-        saved = emptyList()
-        found = emptyList()
-        lists = emptyList()
-        listPosts = emptyList()
-        thread = emptyList()
-        profilePosts = emptyList()
-        profile = null
-        threadId = null
-        profileId = null
-        listId = null
-        homeMore = false
-        alertsMore = false
-        savedMore = false
-        foundMore = false
-        listMore = false
-        profileMore = false
-        alertsReady = false
-        savedReady = false
-        listsReady = false
-        searchQuery = ""
-        meFresh = false
-        cursors.clear()
-        busy = false
-        error = null
+        val id = session?.account?.id
+        if (id != null) client.forget(id)
+        wipe()
+        val left = client.loadAccounts()
+        accounts = left.map { it.account }
+        session = left.firstOrNull()
+        if (session != null) refresh("home")
+    }
+
+    fun switchAccount(id: String) {
+        if (id == session?.account?.id) return
+        val next = client.loadAccounts().find { it.account.id == id } ?: return
+        flight?.cancel()
+        client.save(next)
+        session = next
+        accounts = client.loadAccounts().map { it.account }
+        wipe()
+        refresh("home")
+    }
+
+    fun hidePost(id: String) {
+        hidden = hidden + id
+        client.saveHidden(hidden)
+    }
+
+    fun clearHidden() {
+        hidden = emptySet()
+        client.saveHidden(emptySet())
+    }
+
+    fun follow(account: Account) {
+        val current = session ?: return
+        if (account.id == current.account.id) return
+        val on = !account.youFollow
+        if (profile?.id == account.id) profile = account.copy(youFollow = on)
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    if (on) client.follow(current.accessToken, current.account.id, account.id)
+                    else client.unfollow(current.accessToken, current.account.id, account.id)
+                }
+            } catch (caught: CancellationException) {
+                throw caught
+            } catch (caught: Exception) {
+                if (profile?.id == account.id) profile = account
+                error = caught.message
+            }
+        }
+    }
+
+    fun exportLook(): String = JSONObject()
+        .put("theme", look.theme)
+        .put("smoothness", look.smoothness)
+        .put("fps", look.fps)
+        .put("typeScale", look.typeScale)
+        .put("density", look.density)
+        .put("hideStories", look.hideStories)
+        .put("dataSaver", look.dataSaver)
+        .put("mediaFirst", look.mediaFirst)
+        .put("captions", look.captions)
+        .put("gestures", look.gestures)
+        .put("imageFormat", look.imageFormat)
+        .toString()
+
+    fun importLook(raw: String) {
+        try {
+            val json = JSONObject(raw)
+            updateLook(
+                look.copy(
+                    theme = json.optString("theme", look.theme),
+                    smoothness = json.optString("smoothness", look.smoothness),
+                    fps = json.optInt("fps", look.fps).takeIf { it in listOf(30, 60, 90, 120) } ?: look.fps,
+                    typeScale = json.optString("typeScale", look.typeScale),
+                    density = json.optString("density", look.density),
+                    hideStories = json.optBoolean("hideStories", look.hideStories),
+                    dataSaver = json.optBoolean("dataSaver", look.dataSaver),
+                    mediaFirst = json.optBoolean("mediaFirst", look.mediaFirst),
+                    captions = json.optBoolean("captions", look.captions),
+                    gestures = json.optBoolean("gestures", look.gestures),
+                    imageFormat = json.optString("imageFormat", look.imageFormat),
+                ),
+            )
+        } catch (_: Exception) {
+            error = "That backup is not a Nexly settings file."
+        }
     }
 
     fun openAuth(context: Context, url: String) {
@@ -478,6 +539,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         val next = Session(access, refresh, account)
         client.save(next)
         session = next
+        accounts = client.loadAccounts().map { it.account }
         meFresh = true
     }
 
@@ -494,9 +556,44 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun fileName(title: String, kind: String): String {
+    private fun wipe() {
+        home = emptyList()
+        alerts = emptyList()
+        saved = emptyList()
+        found = emptyList()
+        lists = emptyList()
+        listPosts = emptyList()
+        thread = emptyList()
+        profilePosts = emptyList()
+        profile = null
+        threadId = null
+        profileId = null
+        listId = null
+        homeMore = false
+        alertsMore = false
+        savedMore = false
+        foundMore = false
+        listMore = false
+        profileMore = false
+        alertsReady = false
+        savedReady = false
+        listsReady = false
+        searchQuery = ""
+        meFresh = false
+        cursors.clear()
+        busy = false
+        error = null
+    }
+
+    private fun fileName(title: String, kind: String, format: String): String {
         val clean = title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "nexly" }.take(40)
-        return if (kind == "video") "$clean.mp4" else "$clean.jpg"
+        val ext = when {
+            kind == "video" -> "mp4"
+            format == "png" -> "png"
+            format == "webp" -> "webp"
+            else -> "jpg"
+        }
+        return "$clean.$ext"
     }
 }
 
