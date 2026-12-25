@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNexly } from "@/lib/nexly/store";
 import { packs } from "@/lib/nexly/packs";
-import type { Screen } from "@/lib/nexly/types";
+import type { FrameRate, Screen, Smoothness } from "@/lib/nexly/types";
 import { cn } from "@/lib/cn";
 
 type Row = { title: string; detail: string; category: string; screen: Screen };
@@ -150,13 +150,52 @@ export function PerformanceView() {
   const posts = useNexly((state) => state.posts.length);
   const connected = useNexly((state) => state.connectedIds.length);
   const labs = useNexly((state) => state.labs);
+  const fluidity = useNexly((state) => state.fluidity);
   const patchLabs = useNexly((state) => state.patchLabs);
+  const patchFluidity = useNexly((state) => state.patchFluidity);
+  const matchPhone = useNexly((state) => state.matchPhone);
   const clearDrafts = useNexly((state) => state.clearDrafts);
   const clearSearches = useNexly((state) => state.clearSearches);
-  const stored = typeof window === "undefined" ? 0 : new Blob([localStorage.getItem("nexly-v3") ?? ""]).size;
+  const stored = typeof window === "undefined" ? 0 : new Blob([localStorage.getItem("nexly-v5") ?? ""]).size;
+  const rates: FrameRate[] = [30, 60, 90, 120];
+  const feels: Smoothness[] = ["calm", "balanced", "fluid"];
   return (
     <div className="px-4 py-4">
-      <ul>
+      <p className="text-xs font-medium tracking-wide text-muted uppercase">This phone</p>
+      <p className="mt-2 font-medium">{fluidity.model}</p>
+      <p className="text-sm text-muted">Panel {fluidity.panelHz} Hz. App target {fluidity.fps} fps.</p>
+      <button type="button" className="mt-3 min-h-11 rounded-xl bg-fg px-4 text-sm text-bg" onClick={matchPhone}>
+        Match this phone
+      </button>
+      <p className="mt-6 text-sm text-muted">Frame rate</p>
+      <div className="mt-2 flex gap-2">
+        {rates.map((rate) => (
+          <button
+            key={rate}
+            type="button"
+            aria-pressed={fluidity.fps === rate}
+            onClick={() => patchFluidity({ fps: rate })}
+            className={cn("min-h-11 flex-1 rounded-xl border text-sm", fluidity.fps === rate ? "border-fg bg-fg text-bg" : "border-line")}
+          >
+            {rate}
+          </button>
+        ))}
+      </div>
+      <p className="mt-6 text-sm text-muted">Smoothness</p>
+      <div className="mt-2 flex gap-2">
+        {feels.map((feel) => (
+          <button
+            key={feel}
+            type="button"
+            aria-pressed={fluidity.smoothness === feel}
+            onClick={() => patchFluidity({ smoothness: feel })}
+            className={cn("min-h-11 flex-1 rounded-xl border text-sm capitalize", fluidity.smoothness === feel ? "border-fg bg-fg text-bg" : "border-line")}
+          >
+            {feel}
+          </button>
+        ))}
+      </div>
+      <ul className="mt-6">
         <li className="flex min-h-11 items-center justify-between border-b border-line text-sm"><span className="text-muted">Saved state</span><span className="nx-num">{stored} bytes</span></li>
         <li className="flex min-h-11 items-center justify-between border-b border-line text-sm"><span className="text-muted">Posts on device</span><span className="nx-num">{posts}</span></li>
         <li className="flex min-h-11 items-center justify-between border-b border-line text-sm"><span className="text-muted">Connected rooms</span><span className="nx-num">{connected}</span></li>

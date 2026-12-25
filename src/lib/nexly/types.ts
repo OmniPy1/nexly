@@ -107,6 +107,17 @@ export type ThemePrefs = {
   font: "manrope" | "system";
 };
 
+export type FrameRate = 30 | 60 | 90 | 120;
+export type Smoothness = "calm" | "balanced" | "fluid";
+
+export type FluidityPrefs = {
+  fps: FrameRate;
+  smoothness: Smoothness;
+  matchPhone: boolean;
+  model: string;
+  panelHz: number;
+};
+
 export type LabsPrefs = {
   stories: boolean;
   swipeBookmark: boolean;

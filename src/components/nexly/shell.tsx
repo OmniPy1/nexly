@@ -18,7 +18,7 @@ import { ThreadView } from "@/components/nexly/thread";
 import { Welcome } from "@/components/nexly/welcome";
 import { scopeFor, selectTopics } from "@/lib/nexly/select";
 import { useNexly } from "@/lib/nexly/store";
-import { applyTheme } from "@/lib/nexly/theme";
+import { applyFluidity, applyTheme } from "@/lib/nexly/theme";
 import type { Screen } from "@/lib/nexly/types";
 
 export function Splash() {
@@ -254,6 +254,8 @@ export function Shell() {
   const pushScreen = useNexly((state) => state.pushScreen);
   const account = useNexly((state) => state.accounts.find((item) => item.id === state.activeAccountId) ?? null);
   const theme = useNexly((state) => state.theme);
+  const fluidity = useNexly((state) => state.fluidity);
+  const matchPhone = useNexly((state) => state.matchPhone);
   const hideOnLeave = useNexly((state) => state.privacy.hideOnLeave);
   const dark = theme.appearance === "dark" || theme.amoled;
   const [covered, setCovered] = useState(false);
@@ -264,6 +266,14 @@ export function Shell() {
   useLayoutEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useLayoutEffect(() => {
+    applyFluidity(fluidity);
+  }, [fluidity]);
+
+  useEffect(() => {
+    if (fluidity.matchPhone) matchPhone();
+  }, [fluidity.matchPhone, matchPhone]);
 
   useEffect(() => {
     if (!hideOnLeave) return;

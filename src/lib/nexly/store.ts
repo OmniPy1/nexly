@@ -2,8 +2,9 @@ import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { CHAR_LIMIT, makeId } from "@/lib/nexly/format";
 import { buildWorld } from "@/lib/nexly/seed";
-import { defaultLabs, defaultTheme } from "@/lib/nexly/theme";
-import { emptyScope, type Account, type DownloadJob, type ExperienceProfile, type LabsPrefs, type Media, type NavKey, type NavPrefs, type NList, type Notice, type Post, type PrivacyPrefs, type Scope, type Screen, type SmartPrefs, type ThemePrefs } from "@/lib/nexly/types";
+import { readDevice, recommend } from "@/lib/nexly/device";
+import { defaultFluidity, defaultLabs, defaultTheme } from "@/lib/nexly/theme";
+import { emptyScope, type Account, type DownloadJob, type ExperienceProfile, type FluidityPrefs, type LabsPrefs, type Media, type NavKey, type NavPrefs, type NList, type Notice, type Post, type PrivacyPrefs, type Scope, type Screen, type SmartPrefs, type ThemePrefs } from "@/lib/nexly/types";
 import type { XConfig, XSession } from "@/lib/nexly/x-auth";
 
 const world = buildWorld(Date.now());
@@ -60,6 +61,7 @@ type Data = {
   smart: SmartPrefs;
   privacy: PrivacyPrefs;
   labs: LabsPrefs;
+  fluidity: FluidityPrefs;
   downloads: DownloadJob[];
   xConfig: XConfig;
   xSession: XSession | null;
@@ -99,6 +101,8 @@ type Actions = {
   patchSmart: (patch: Partial<SmartPrefs>) => void;
   patchPrivacy: (patch: Partial<PrivacyPrefs>) => void;
   patchLabs: (patch: Partial<LabsPrefs>) => void;
+  patchFluidity: (patch: Partial<FluidityPrefs>) => void;
+  matchPhone: () => void;
   applyPack: (theme: Partial<ThemePrefs>, nav: Partial<NavPrefs>, labs: Partial<LabsPrefs>) => void;
   saveProfile: (name: string) => void;
   applyProfile: (id: string) => void;
@@ -146,6 +150,7 @@ const initial: Data = {
   smart: defaultSmart,
   privacy: defaultPrivacy,
   labs: defaultLabs,
+  fluidity: defaultFluidity,
   downloads: [],
   xConfig: emptyConfig,
   xSession: null,
@@ -481,6 +486,8 @@ export const useNexly = create<NexlyState>()(
       patchSmart: (patch) => set({ smart: { ...get().smart, ...patch } }),
       patchPrivacy: (patch) => set({ privacy: { ...get().privacy, ...patch } }),
       patchLabs: (patch) => set({ labs: { ...get().labs, ...patch } }),
+      patchFluidity: (patch) => set({ fluidity: { ...get().fluidity, ...patch, matchPhone: false } }),
+      matchPhone: () => set({ fluidity: recommend(readDevice()) }),
       applyPack: (theme, nav, labs) =>
         set({
           theme: { ...get().theme, ...theme },
@@ -594,6 +601,7 @@ export const useNexly = create<NexlyState>()(
         smart: state.smart,
         privacy: state.privacy,
         labs: state.labs,
+        fluidity: state.fluidity,
         downloads: state.downloads,
         xConfig: state.xConfig,
         xSession: state.xSession,
@@ -610,6 +618,7 @@ export const useNexly = create<NexlyState>()(
           smart: { ...defaultSmart, ...(saved.smart ?? {}) },
           privacy: { ...defaultPrivacy, ...(saved.privacy ?? {}) },
           labs: { ...defaultLabs, ...(saved.labs ?? {}) },
+          fluidity: { ...defaultFluidity, ...(saved.fluidity ?? {}) },
           downloads: saved.downloads ?? [],
           xConfig: { ...emptyConfig, ...(saved.xConfig ?? {}) },
           xSession: saved.xSession ?? null,

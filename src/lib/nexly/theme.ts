@@ -1,4 +1,4 @@
-import type { LabsPrefs, ThemePrefs } from "@/lib/nexly/types";
+import type { FluidityPrefs, LabsPrefs, ThemePrefs } from "@/lib/nexly/types";
 
 export const defaultTheme: ThemePrefs = {
   appearance: "dark",
@@ -23,6 +23,25 @@ export const defaultLabs: LabsPrefs = {
   experimentalAssist: true,
   showForYou: true,
 };
+
+export const defaultFluidity: FluidityPrefs = {
+  fps: 60,
+  smoothness: "balanced",
+  matchPhone: true,
+  model: "This device",
+  panelHz: 60,
+};
+
+export function applyFluidity(prefs: FluidityPrefs) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.dataset.fps = String(prefs.fps);
+  root.dataset.smooth = prefs.smoothness;
+  const ms = prefs.smoothness === "fluid" ? 90 : prefs.smoothness === "calm" ? 220 : 150;
+  root.style.setProperty("--nx-motion", `${ms}ms`);
+  const native = (window as Window & { NexlyAndroid?: { setFluid?: (fps: number, smooth: string) => void } }).NexlyAndroid;
+  native?.setFluid?.(prefs.fps, prefs.smoothness);
+}
 
 export function applyTheme(theme: ThemePrefs) {
   if (typeof document === "undefined") return;

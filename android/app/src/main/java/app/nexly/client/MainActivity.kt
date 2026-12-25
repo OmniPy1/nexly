@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
+import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -75,6 +77,27 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun api(method: String, url: String, token: String, body: String): String {
             return request(method, url, token, body)
+        }
+
+        @JavascriptInterface
+        fun device(): String {
+            val display = if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay
+            val hz = display?.refreshRate?.toInt() ?: 60
+            val cores = Runtime.getRuntime().availableProcessors()
+            val memory = (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).memoryClass
+            return org.json.JSONObject()
+                .put("model", "${Build.MANUFACTURER} ${Build.MODEL}")
+                .put("panelHz", hz)
+                .put("cores", cores)
+                .put("memoryMb", memory)
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun setFluid(fps: Int, smooth: String) {
+            runOnUiThread {
+                web?.setLayerType(if (smooth == "calm") View.LAYER_TYPE_NONE else View.LAYER_TYPE_HARDWARE, null)
+            }
         }
     }
 

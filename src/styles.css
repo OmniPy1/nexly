@@ -221,6 +221,18 @@
   }
 }
 
+:root[data-smooth="fluid"] .nx-nav-btn,
+:root[data-smooth="fluid"] .nx-in {
+  transition-duration: var(--nx-motion, 90ms);
+  animation-duration: var(--nx-motion, 90ms);
+}
+
+:root[data-smooth="calm"] .nx-nav-btn,
+:root[data-smooth="calm"] .nx-in {
+  transition-duration: var(--nx-motion, 220ms);
+  animation-duration: var(--nx-motion, 220ms);
+}
+
 :root[data-motion="reduce"] .nx-in,
 :root[data-motion="reduce"] .nx-nav-btn {
   animation: none;
