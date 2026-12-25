@@ -10,7 +10,7 @@ Connect an account on the welcome screen. Following, bookmarks, drafts, and aler
 
 For You stays unavailable. The algorithmic feed is not part of the official client API.
 
-GitHub Actions builds this on every push to main, the same way the other apps do. The web client is the `Build Nexly` workflow. Debug and Release APKs are the `Build Debug & Release APK` workflow. The APK is an installable shell. The client itself is the web build.
+GitHub Actions builds this on every push to main. `Build Nexly` is the web client. `Build Debug & Release APK` builds that same client into the APK, so the installable app is Nexly, not a splash page.
 
 ## What is implemented
 
