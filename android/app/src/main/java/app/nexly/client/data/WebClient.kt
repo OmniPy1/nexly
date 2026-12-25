@@ -2,6 +2,7 @@ package app.nexly.client.data
 
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
@@ -82,13 +83,58 @@ class WebClient {
         return timeline(cookies, "vLHjqbDv7TPFMBkIIO1nOA", "SearchTimeline", variables)
     }
 
+    fun viewer(cookies: String): Account = legacyAccount(get(cookies, "https://x.com/i/api/1.1/account/verify_credentials.json?skip_status=true&include_entities=false"))
+
+    fun user(cookies: String, userId: String): Account =
+        legacyAccount(get(cookies, "https://x.com/i/api/1.1/users/show.json?user_id=${enc(userId)}"))
+
+    fun people(cookies: String, userId: String, kind: String): List<Account> {
+        val path = if (kind == "following") "friends/list.json" else "followers/list.json"
+        val users = get(cookies, "https://x.com/i/api/1.1/$path?user_id=${enc(userId)}&count=50&skip_status=true").optJSONArray("users")
+            ?: return emptyList()
+        return buildList {
+            for (index in 0 until users.length()) {
+                val item = users.optJSONObject(index) ?: continue
+                if (item.optString("id_str").isBlank()) continue
+                add(legacyAccount(item))
+            }
+        }
+    }
+
+    fun trends(cookies: String): List<Trend> {
+        val text = getRaw(cookies, "https://x.com/i/api/1.1/trends/place.json?id=1")
+        val root = JSONArray(text)
+        val items = root.optJSONObject(0)?.optJSONArray("trends") ?: return emptyList()
+        return buildList {
+            for (index in 0 until items.length()) {
+                val item = items.optJSONObject(index) ?: continue
+                val name = item.optString("name")
+                if (name.isBlank()) continue
+                add(Trend(name, item.optString("query").ifBlank { name }, item.optInt("tweet_volume")))
+            }
+        }
+    }
+
+    private fun legacyAccount(data: JSONObject) = Account(
+        id = data.optString("id_str"),
+        name = data.optString("name"),
+        handle = data.optString("screen_name"),
+        portrait = data.optString("profile_image_url_https").ifBlank { null },
+        bio = data.optString("description"),
+        followers = data.optInt("followers_count"),
+        following = data.optInt("friends_count"),
+        youFollow = data.optBoolean("following"),
+    )
+
     private fun timeline(cookies: String, queryId: String, operation: String, variables: JSONObject): Page {
         val url = "https://x.com/i/api/graphql/$queryId/$operation?variables=${enc(variables.toString())}&features=${enc(features)}"
         val json = get(cookies, url)
         return parseTimeline(json)
     }
 
-    private fun get(cookies: String, url: String): JSONObject {
+    private fun get(cookies: String, url: String): JSONObject = JSONObject(getRaw(cookies, url))
+
+    private fun getRaw(cookies: String, url: String): String {
         val ct0 = cookies.split(";").map { it.trim() }.find { it.startsWith("ct0=") }?.substringAfter("=") ?: ""
         val request = Request.Builder()
             .url(url)
@@ -104,9 +150,9 @@ class WebClient {
         http.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IllegalStateException("Web GraphQL ${response.code}: ${text.take(180)}")
+                throw IllegalStateException("Web session ${response.code}: ${text.take(180)}")
             }
-            return JSONObject(text)
+            return text
         }
     }
 

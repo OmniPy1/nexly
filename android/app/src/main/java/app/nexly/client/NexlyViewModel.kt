@@ -16,13 +16,17 @@ import app.nexly.client.auth.authorizeUrl
 import app.nexly.client.auth.codeChallenge
 import app.nexly.client.auth.randomToken
 import app.nexly.client.data.Account
+import app.nexly.client.data.CustomFeed
 import app.nexly.client.data.DownloadJob
+import app.nexly.client.data.Draft
 import app.nexly.client.data.Look
+import app.nexly.client.data.MuteRule
 import app.nexly.client.data.NList
 import app.nexly.client.data.Page
 import app.nexly.client.data.Post
 import app.nexly.client.data.Saver
 import app.nexly.client.data.Session
+import app.nexly.client.data.Trend
 import app.nexly.client.data.WebClient
 import app.nexly.client.data.XClient
 import kotlinx.coroutines.CancellationException
@@ -30,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 import kotlin.math.abs
@@ -102,13 +107,24 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         private set
     var error by mutableStateOf<String?>(null)
         private set
+    var trends by mutableStateOf<List<Trend>>(emptyList())
+        private set
+    var customFeeds by mutableStateOf<List<CustomFeed>>(emptyList())
+        private set
+    var drafts by mutableStateOf<List<Draft>>(emptyList())
+        private set
+    var muteRules by mutableStateOf<List<MuteRule>>(emptyList())
+        private set
 
+    private val labs = app.getSharedPreferences("nexly-labs", Context.MODE_PRIVATE)
     private var consumedCode: String? = null
+    private var webGate = false
     private var flight: Job? = null
     private var meFresh = false
     private val cursors = mutableMapOf<String, String?>()
 
     init {
+        loadLabs()
         if (session != null) refresh("home")
     }
 
@@ -151,17 +167,74 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     }
 
     fun finishWebSignIn(cookies: String) {
-        client.saveWeb(cookies)
-        // Minimal session so the app treats the user as signed in; real profile comes from GraphQL
-        val stub = Session(
-            accessToken = "web",
-            refreshToken = null,
-            account = Account(id = "web", name = "Web", handle = "web", portrait = null)
-        )
-        client.save(stub)
-        session = stub
-        accounts = client.loadAccounts().map { it.account }
-        refresh("home")
+        if (session != null || webGate) return
+        webGate = true
+        launchLoad {
+            try {
+                client.saveWeb(cookies)
+                val account = withContext(Dispatchers.IO) { web.viewer(cookies) }
+                if (account.id.isBlank() || account.handle.isBlank()) {
+                    throw IllegalStateException("X did not return an account from that session.")
+                }
+                val next = Session(accessToken = "web", refreshToken = null, account = account)
+                client.save(next)
+                session = next
+                accounts = client.loadAccounts().map { it.account }
+                load("home", "", "", false)
+            } finally {
+                if (session == null) webGate = false
+            }
+        }
+    }
+
+    fun loadTrends() {
+        val cookies = client.loadWeb()
+        if (cookies.isNullOrBlank()) return
+        viewModelScope.launch {
+            try {
+                val rows = withContext(Dispatchers.IO) { web.trends(cookies) }
+                if (rows.isNotEmpty()) trends = rows
+            } catch (caught: Exception) {
+                if (trends.isEmpty()) error = caught.message
+            }
+        }
+    }
+
+    fun saveDraft(text: String) {
+        val body = text.trim()
+        if (body.isBlank()) return
+        drafts = listOf(Draft(UUID.randomUUID().toString(), body)) + drafts
+        persistLabs()
+    }
+
+    fun deleteDraft(id: String) {
+        drafts = drafts.filter { it.id != id }
+        persistLabs()
+    }
+
+    fun addFeed(name: String, query: String) {
+        val title = name.trim().ifBlank { query.trim() }
+        val q = query.trim()
+        if (title.isBlank() || q.isBlank()) return
+        customFeeds = customFeeds + CustomFeed(UUID.randomUUID().toString(), title, q)
+        persistLabs()
+    }
+
+    fun removeFeed(id: String) {
+        customFeeds = customFeeds.filter { it.id != id }
+        persistLabs()
+    }
+
+    fun addMute(pattern: String, kind: String = "keyword") {
+        val value = pattern.trim()
+        if (value.isBlank()) return
+        muteRules = muteRules + MuteRule(UUID.randomUUID().toString(), value, kind)
+        persistLabs()
+    }
+
+    fun removeMute(id: String) {
+        muteRules = muteRules.filter { it.id != id }
+        persistLabs()
     }
 
     fun refresh(kind: String, query: String = "", listId: String = "", append: Boolean = false) {
@@ -211,7 +284,10 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         val id = profileId ?: return
         val current = session ?: return
         launchLoad {
-            val rows = withContext(Dispatchers.IO) { client.people(current.accessToken, id, kind) }
+            val rows = withContext(Dispatchers.IO) {
+                val cookies = client.loadWeb()
+                if (!cookies.isNullOrBlank()) web.people(cookies, id, kind) else client.people(current.accessToken, id, kind)
+            }
             if (kind == "following") following = rows else followers = rows
         }
     }
@@ -333,6 +409,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     }
 
     fun signOut() {
+        webGate = false
         flight?.cancel()
         val id = session?.account?.id
         if (id != null) client.forget(id)
@@ -548,17 +625,25 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
     private fun fetch(kind: String, current: Session, query: String, listId: String, page: String?): Page {
         val cookies = client.loadWeb()
-        if (!cookies.isNullOrBlank()) {
+        val webKind = kind == "home" || kind == "search" || kind == "profile"
+        if (!cookies.isNullOrBlank() && webKind) {
             return try {
                 when (kind) {
                     "search" -> web.search(cookies, query, page)
-                    "profile" -> web.userTweets(cookies, listId, page)
+                    "profile" -> {
+                        val posts = web.userTweets(cookies, listId, page)
+                        val account = runCatching { web.user(cookies, listId) }.getOrNull()
+                        if (account != null) posts.copy(account = account) else posts
+                    }
                     else -> web.home(cookies, page)
                 }
-            } catch (_: Exception) {
-                // fall through to official API
+            } catch (caught: Exception) {
+                if (current.accessToken == "web") throw caught
                 officialFetch(kind, current, query, listId, page)
             }
+        }
+        if (current.accessToken == "web") {
+            throw IllegalStateException("Home, search, and profiles use your X session. Mentions, bookmarks, and lists need Sign in with X.")
         }
         return officialFetch(kind, current, query, listId, page)
     }
@@ -634,6 +719,41 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         busy = false
         error = null
     }
+
+    private fun loadLabs() {
+        drafts = jsonRows(labs.getString("drafts", null)).mapNotNull { item ->
+            val id = item.optString("id")
+            val text = item.optString("text")
+            if (id.isBlank() || text.isBlank()) null else Draft(id, text, item.optLong("createdAt"))
+        }
+        customFeeds = jsonRows(labs.getString("feeds", null)).mapNotNull { item ->
+            val id = item.optString("id")
+            val query = item.optString("query")
+            if (id.isBlank() || query.isBlank()) null else CustomFeed(id, item.optString("name").ifBlank { query }, query)
+        }
+        muteRules = jsonRows(labs.getString("mutes", null)).mapNotNull { item ->
+            val id = item.optString("id")
+            val pattern = item.optString("pattern")
+            if (id.isBlank() || pattern.isBlank()) null else MuteRule(id, pattern, item.optString("kind").ifBlank { "keyword" })
+        }
+    }
+
+    private fun persistLabs() {
+        labs.edit()
+            .putString("drafts", rowsToJson(drafts.map { JSONObject().put("id", it.id).put("text", it.text).put("createdAt", it.createdAt) }))
+            .putString("feeds", rowsToJson(customFeeds.map { JSONObject().put("id", it.id).put("name", it.name).put("query", it.query) }))
+            .putString("mutes", rowsToJson(muteRules.map { JSONObject().put("id", it.id).put("pattern", it.pattern).put("kind", it.kind) }))
+            .apply()
+    }
+
+    private fun jsonRows(raw: String?): List<JSONObject> {
+        val rows = runCatching { JSONArray(raw ?: "[]") }.getOrNull() ?: return emptyList()
+        return buildList {
+            for (index in 0 until rows.length()) rows.optJSONObject(index)?.let { add(it) }
+        }
+    }
+
+    private fun rowsToJson(rows: List<JSONObject>) = JSONArray().apply { rows.forEach { put(it) } }.toString()
 
     private fun fileName(title: String, kind: String, format: String): String {
         val clean = title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "nexly" }.take(40)

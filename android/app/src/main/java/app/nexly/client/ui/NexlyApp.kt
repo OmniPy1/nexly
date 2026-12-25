@@ -5,6 +5,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
+import android.webkit.CookieManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.VideoView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -16,6 +19,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -82,6 +92,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -101,6 +112,7 @@ import app.nexly.client.NexlyViewModel
 import app.nexly.client.applyFps
 import app.nexly.client.data.Look
 import app.nexly.client.data.MediaItem
+import app.nexly.client.data.MuteRule
 import app.nexly.client.data.Post
 import app.nexly.client.panelHz
 import app.nexly.client.theme.NexlyPalette
@@ -130,8 +142,9 @@ fun NexlyApp(model: NexlyViewModel) {
     LaunchedEffect(Unit) { model.notePanel(panelHz(context)) }
     LaunchedEffect(model.look.fps) { (context as? Activity)?.let { applyFps(it, model.look.fps) } }
     val session = model.session
+    var cookieGate by remember { mutableStateOf(false) }
     if (session == null) {
-        Welcome(model, palette)
+        if (cookieGate) CookieLogin(model, palette) { cookieGate = false } else Welcome(model, palette) { cookieGate = true }
         return
     }
     val scope = rememberCoroutineScope()
@@ -186,12 +199,12 @@ fun NexlyApp(model: NexlyViewModel) {
             HorizontalPager(pager, Modifier.weight(1f).fillMaxSize(), userScrollEnabled = !overlay) { page ->
                 when (tabs[page]) {
                     "search" -> SearchTab(model, palette, draft, { draft = it }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, openLink)
-                    "media" -> Feed(model.home.filter { it.media.isNotEmpty() }, model.busy, model.homeMore, palette, model.look, mine, model.hidden, { model.refresh("home") }, { model.refresh("home", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink)
+                    "media" -> Feed(model.home.filter { it.media.isNotEmpty() }, model.busy, model.homeMore, palette, model.look, mine, model.hidden, model.muteRules, { model.refresh("home") }, { model.refresh("home", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink)
                     "alerts" -> Column(Modifier.fillMaxSize()) {
                         Text("Replies and mentions. Direct messages stay on X.", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                        Feed(model.alerts, model.busy, model.alertsMore, palette, model.look, mine, model.hidden, { model.refresh("alerts") }, { model.refresh("alerts", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink, Modifier.weight(1f))
+                        Feed(model.alerts, model.busy, model.alertsMore, palette, model.look, mine, model.hidden, model.muteRules, { model.refresh("alerts") }, { model.refresh("alerts", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink, Modifier.weight(1f))
                     }
-                    "saved" -> Feed(model.saved, model.busy, model.savedMore, palette, model.look, mine, model.hidden, { model.refresh("saved") }, { model.refresh("saved", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink)
+                    "saved" -> Feed(model.saved, model.busy, model.savedMore, palette, model.look, mine, model.hidden, model.muteRules, { model.refresh("saved") }, { model.refresh("saved", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink)
                     else -> Column(Modifier.fillMaxSize()) {
                         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Following", color = palette.accentInk, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(palette.accent).padding(horizontal = 12.dp, vertical = 6.dp))
@@ -199,7 +212,7 @@ fun NexlyApp(model: NexlyViewModel) {
                         }
                         if (forYou) Text("X does not give other apps the For You ranking. This is your Following timeline.", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                         if (!model.look.hideStories) Stories(model.home, palette) { model.openProfile(it) }
-                        Feed(model.home, model.busy, model.homeMore, palette, model.look, mine, model.hidden, { model.refresh("home") }, { model.refresh("home", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink, Modifier.weight(1f))
+                        Feed(model.home, model.busy, model.homeMore, palette, model.look, mine, model.hidden, model.muteRules, { model.refresh("home") }, { model.refresh("home", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink, Modifier.weight(1f))
                     }
                 }
             }
@@ -211,16 +224,16 @@ fun NexlyApp(model: NexlyViewModel) {
         Sheet(model.threadId != null, palette) { ThreadSheet(model, palette, { replyTo = it; composing = true }, { model.openProfile(it) }, { viewer = it }) }
         Sheet(model.listId != null, palette) { ListSheet(model, palette, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }) }
         viewer?.let { item ->
-            MediaViewer(item, palette, model.look.imageFormat, { scale ->
+            MediaViewer(item, palette, model.look.imageFormat, { scale, chosen ->
                 val video = item.type == "video" || item.type == "animated_gif"
-                model.download(item.type, item.url, if (video) "video" else "image", scale, if (video) "mp4" else model.look.imageFormat)
+                model.download(item.type, item.url, if (video) "video" else "image", scale, if (video) "mp4" else chosen)
             }) { viewer = null }
         }
     }
 }
 
 @Composable
-private fun Welcome(model: NexlyViewModel, palette: NexlyPalette) {
+private fun Welcome(model: NexlyViewModel, palette: NexlyPalette, onCookies: () -> Unit) {
     val context = LocalContext.current
     val scale = remember { Animatable(0.72f) }
     val fade = remember { Animatable(0f) }
@@ -228,8 +241,10 @@ private fun Welcome(model: NexlyViewModel, palette: NexlyPalette) {
         launch { scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
         fade.animateTo(1f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
     }
-    Column(
-        Modifier.fillMaxSize().background(palette.ink).statusBarsPadding().padding(28.dp).graphicsLayer { alpha = fade.value },
+    Box(Modifier.fillMaxSize().background(palette.ink)) {
+        WaveBackdrop(palette, Modifier.fillMaxSize())
+        Column(
+        Modifier.fillMaxSize().statusBarsPadding().padding(28.dp).graphicsLayer { alpha = fade.value },
         verticalArrangement = Arrangement.Center,
     ) {
         Box(
@@ -250,7 +265,74 @@ private fun Welcome(model: NexlyViewModel, palette: NexlyPalette) {
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(27.dp),
         ) { Text(if (model.busy) "Signing in" else "Sign in with X") }
-        Text("Nexly never asks for your password.", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
+        Button(
+            onClick = onCookies,
+            enabled = !model.busy,
+            colors = ButtonDefaults.buttonColors(containerColor = palette.raised, contentColor = palette.text),
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(54.dp),
+            shape = RoundedCornerShape(27.dp),
+        ) { Text("Use my X session") }
+        Text("The session button opens X in the app and keeps the login on this phone. Nexly never asks for your password.", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
+        }
+    }
+}
+
+@Composable
+private fun WaveBackdrop(palette: NexlyPalette, modifier: Modifier) {
+    val shift by rememberInfiniteTransition(label = "wave").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart),
+        label = "shift",
+    )
+    Canvas(modifier) {
+        val width = size.width
+        val height = size.height
+        repeat(3) { band ->
+            val path = Path()
+            val amp = 16f + band * 12f
+            val base = height * (0.58f + band * 0.1f)
+            path.moveTo(0f, height)
+            path.lineTo(0f, base)
+            var x = 0f
+            while (x <= width) {
+                val y = base + kotlin.math.sin((x / width + shift + band * 0.18f) * 6.28318f * 1.5f) * amp
+                path.lineTo(x, y)
+                x += 10f
+            }
+            path.lineTo(width, height)
+            path.close()
+            drawPath(path, palette.raised.copy(alpha = 0.72f - band * 0.16f))
+        }
+    }
+}
+
+@Composable
+private fun CookieLogin(model: NexlyViewModel, palette: NexlyPalette, close: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(palette.ink)) {
+        Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = close) { Text("Back", color = palette.accent) }
+            Text("Sign in on X", color = palette.text, fontWeight = FontWeight.SemiBold)
+        }
+        AndroidView(
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.userAgentString = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+                    CookieManager.getInstance().setAcceptCookie(true)
+                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            val jar = CookieManager.getInstance().getCookie("https://x.com").orEmpty()
+                            if (jar.contains("auth_token=") && jar.contains("ct0=")) model.finishWebSignIn(jar)
+                        }
+                    }
+                    loadUrl("https://x.com/i/flow/login")
+                }
+            },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        )
     }
 }
 
@@ -297,6 +379,7 @@ private fun Feed(
     look: Look,
     mine: String,
     hidden: Set<String>,
+    mutes: List<MuteRule>,
     onRefresh: () -> Unit,
     onMore: () -> Unit,
     onReply: (String) -> Unit,
@@ -311,7 +394,7 @@ private fun Feed(
     onLink: (String) -> Unit,
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
-    val rows = posts.filter { it.id !in hidden }
+    val rows = posts.filter { post -> post.id !in hidden && mutes.none { rule -> matchesMute(post, rule) } }
     val gap = when (look.density) {
         "compact" -> 4.dp
         "roomy" -> 16.dp
@@ -488,6 +571,23 @@ private fun SearchTab(
     onLink: (String) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
+        LaunchedEffect(Unit) { model.loadTrends() }
+        if (model.trends.isNotEmpty() || model.customFeeds.isNotEmpty()) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(model.trends, key = { "t:" + it.name }) { trend ->
+                    Text(trend.name, color = palette.text, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(palette.raised).bounce {
+                        onDraft(trend.name)
+                        model.refresh("search", trend.name.removePrefix("#"))
+                    }.padding(horizontal = 12.dp, vertical = 8.dp))
+                }
+                items(model.customFeeds, key = { "f:" + it.id }) { feed ->
+                    Text(feed.name, color = palette.accentInk, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(palette.accent).bounce {
+                        onDraft(feed.query)
+                        model.refresh("search", feed.query)
+                    }.padding(horizontal = 12.dp, vertical = 8.dp))
+                }
+            }
+        }
         OutlinedTextField(
             draft,
             onDraft,
@@ -503,7 +603,7 @@ private fun SearchTab(
             colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk),
             shape = RoundedCornerShape(18.dp),
         ) { Text("Search") }
-        Feed(model.found, model.busy, model.foundMore, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden, { model.refresh("search") }, { model.refresh("search", append = true) }, onReply, onAuthor, onThread, onMedia, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, onLink, Modifier.weight(1f))
+        Feed(model.found, model.busy, model.foundMore, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden, model.muteRules, { model.refresh("search") }, { model.refresh("search", append = true) }, onReply, onAuthor, onThread, onMedia, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, onLink, Modifier.weight(1f))
     }
 }
 
@@ -535,6 +635,7 @@ private fun Composer(model: NexlyViewModel, palette: NexlyPalette, replyTo: Stri
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("${text.length}", color = if (text.length > 280) palette.danger else palette.muted, fontSize = 12.sp)
             Row {
+                TextButton(onClick = { model.saveDraft(text) }) { Text("Draft", color = palette.muted) }
                 TextButton(onClick = close) { Text("Close", color = palette.muted) }
                 Button(onClick = { model.publish(text, replyTo, close) }, enabled = text.isNotBlank() && !model.busy, colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk)) { Text("Post") }
             }
@@ -609,6 +710,24 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
         model.lists.forEach { list ->
             TextButton(onClick = { model.openList(list); close() }) { Text(list.name, color = palette.text) }
         }
+        Section("Nexly Labs", palette)
+        Text("Mutes, drafts, and saved searches stay on this phone.", color = palette.muted, fontSize = 13.sp)
+        var muteText by remember { mutableStateOf("") }
+        var feedName by remember { mutableStateOf("") }
+        var feedQuery by remember { mutableStateOf("") }
+        OutlinedTextField(muteText, { muteText = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Mute a word or @handle") }, colors = fieldColors(palette), singleLine = true)
+        Row {
+            TextButton(onClick = { model.addMute(muteText, if (muteText.trim().startsWith("@")) "user" else "keyword"); muteText = "" }) { Text("Mute", color = palette.text) }
+        }
+        model.muteRules.forEach { rule ->
+            TextButton(onClick = { model.removeMute(rule.id) }) { Text("Remove ${rule.pattern}", color = palette.danger) }
+        }
+        OutlinedTextField(feedName, { feedName = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Saved search name") }, colors = fieldColors(palette), singleLine = true)
+        OutlinedTextField(feedQuery, { feedQuery = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Search query") }, colors = fieldColors(palette), singleLine = true)
+        TextButton(onClick = { model.addFeed(feedName, feedQuery); feedName = ""; feedQuery = "" }) { Text("Save search", color = palette.accent) }
+        model.drafts.take(6).forEach { item ->
+            TextButton(onClick = { model.deleteDraft(item.id) }) { Text("Draft · ${item.text.take(48)}", color = palette.text) }
+        }
         Section("Downloads", palette)
         Text("Photos save at 1x, 2x, or 3x. Streams that are not a direct file stay where they are.", color = palette.muted, fontSize = 13.sp)
         ChoiceRow(listOf("jpeg", "png", "webp"), look.imageFormat, palette) { model.updateLook(look.copy(imageFormat = it)) }
@@ -627,7 +746,7 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
         }) { Text("Copy settings", color = palette.accent) }
         OutlinedTextField(backup, { backup = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Paste a backup") }, colors = fieldColors(palette))
         TextButton(onClick = { if (backup.isNotBlank()) model.importLook(backup) }) { Text("Restore", color = palette.text) }
-        Text("Nexly 1.5.0", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
+        Text("Nexly 1.6.0", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
     }
 }
 
@@ -679,7 +798,7 @@ private fun ProfileSheet(model: NexlyViewModel, palette: NexlyPalette, onReply: 
             }
         }
         if (people == "posts") {
-            Feed(model.profilePosts, model.busy, model.profileMore, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden, { model.profileId?.let { model.refresh("profile", listId = it) } }, { model.profileId?.let { model.refresh("profile", listId = it, append = true) } }, onReply, { model.openProfile(it) }, onThread, onMedia, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, { model.openLink(context, it) }, Modifier.weight(1f))
+            Feed(model.profilePosts, model.busy, model.profileMore, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden, model.muteRules, { model.profileId?.let { model.refresh("profile", listId = it) } }, { model.profileId?.let { model.refresh("profile", listId = it, append = true) } }, onReply, { model.openProfile(it) }, onThread, onMedia, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, { model.openLink(context, it) }, Modifier.weight(1f))
         } else {
             val rows = if (people == "following") model.following else model.followers
             if (model.busy && rows.isEmpty()) {
@@ -713,7 +832,7 @@ private fun ThreadSheet(model: NexlyViewModel, palette: NexlyPalette, onReply: (
             TextButton(onClick = { model.closeThread() }) { Text("Back", color = palette.accent) }
             Text("Thread", color = palette.text, fontWeight = FontWeight.SemiBold)
         }
-        Feed(model.thread, model.busy, false, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden, { model.threadId?.let { model.refresh("thread", listId = it) } }, {}, onReply, onAuthor, {}, onMedia, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, { model.openLink(context, it) }, Modifier.weight(1f))
+        Feed(model.thread, model.busy, false, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden, model.muteRules, { model.threadId?.let { model.refresh("thread", listId = it) } }, {}, onReply, onAuthor, {}, onMedia, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, { model.openLink(context, it) }, Modifier.weight(1f))
     }
 }
 
@@ -725,12 +844,12 @@ private fun ListSheet(model: NexlyViewModel, palette: NexlyPalette, onReply: (St
             TextButton(onClick = { model.closeList() }) { Text("Back", color = palette.accent) }
             Text(model.listTitle, color = palette.text, fontWeight = FontWeight.SemiBold)
         }
-        Feed(model.listPosts, model.busy, model.listMore, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden, { model.listId?.let { model.refresh("list", listId = it) } }, { model.listId?.let { model.refresh("list", listId = it, append = true) } }, onReply, onAuthor, onThread, onMedia, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, { model.openLink(context, it) }, Modifier.weight(1f))
+        Feed(model.listPosts, model.busy, model.listMore, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden, model.muteRules, { model.listId?.let { model.refresh("list", listId = it) } }, { model.listId?.let { model.refresh("list", listId = it, append = true) } }, onReply, onAuthor, onThread, onMedia, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, { model.openLink(context, it) }, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun MediaViewer(item: MediaItem, palette: NexlyPalette, format: String, onSave: (Int) -> Unit, close: () -> Unit) {
+private fun MediaViewer(item: MediaItem, palette: NexlyPalette, format: String, onSave: (Int, String) -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     val video = item.type == "video" || item.type == "animated_gif"
     var scale by remember { mutableStateOf(0.86f) }
@@ -751,15 +870,35 @@ private fun MediaViewer(item: MediaItem, palette: NexlyPalette, format: String, 
         Row(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp)) {
             IconButton(onClick = close) { Icon(Icons.Filled.Close, "Close", tint = Color.White) }
         }
-        Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp)) {
-            Text(if (video) "Save the original video" else "Scale the photo, then save it as $format", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        var pick by remember { mutableIntStateOf(1) }
+        var chosen by remember { mutableStateOf(format) }
+        Column(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).clip(RoundedCornerShape(22.dp)).background(palette.surface).padding(16.dp),
+        ) {
+            Text(if (video) "Download video" else "Download photo", color = palette.text, fontWeight = FontWeight.SemiBold)
+            Text(if (video) "Saves the original stream." else "Pick a scale and format, then download.", color = palette.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
                 listOf(1, 2, 3).forEach { step ->
                     if (!video || step == 1) {
-                        Button(onClick = { onSave(step); close() }, colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk)) { Text("${step}x") }
+                        val on = pick == step
+                        Text("${step}x", color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { pick = step }.padding(horizontal = 14.dp, vertical = 8.dp))
                     }
                 }
             }
+            if (!video) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    listOf("jpeg", "png", "webp").forEach { kind ->
+                        val on = chosen == kind
+                        Text(kind, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { chosen = kind }.padding(horizontal = 12.dp, vertical = 8.dp))
+                    }
+                }
+            }
+            Button(
+                onClick = { onSave(pick, chosen); close() },
+                colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                shape = RoundedCornerShape(18.dp),
+            ) { Text("Download") }
         }
     }
 }
@@ -897,4 +1036,12 @@ private fun relTime(iso: String): String {
     } catch (_: Exception) {
         ""
     }
+}
+
+private fun matchesMute(post: Post, rule: MuteRule): Boolean {
+    val pattern = rule.pattern.trim()
+    if (pattern.isEmpty()) return false
+    val handle = pattern.removePrefix("@")
+    return if (rule.kind == "user" || pattern.startsWith("@")) post.authorHandle.equals(handle, true)
+    else post.text.contains(pattern, true) || post.authorHandle.contains(handle, true)
 }
