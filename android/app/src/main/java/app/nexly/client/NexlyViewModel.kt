@@ -243,13 +243,13 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         launchLoad { load(kind, q, listId.ifBlank { this.listId.orEmpty() }, append) }
     }
 
-    fun setSearchFilter(filter: String) {
+    fun pickSearchFilter(filter: String) {
         if (searchFilter == filter) return
         searchFilter = filter
         if (searchQuery.isNotBlank()) refresh("search")
     }
 
-    fun setAlertsKind(kind: String) {
+    fun pickAlertsKind(kind: String) {
         if (alertsKind == kind) return
         alertsKind = kind
         alerts = emptyList()

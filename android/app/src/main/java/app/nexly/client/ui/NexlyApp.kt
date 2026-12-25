@@ -232,7 +232,7 @@ fun NexlyApp(model: NexlyViewModel) {
                             listOf("mentions" to "Mentions", "replies" to "Replies", "all" to "All").forEach { (id, label) ->
                                 item {
                                     val on = model.alertsKind == id
-                                    Text(label, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { model.setAlertsKind(id) }.padding(horizontal = 12.dp, vertical = 6.dp))
+                                    Text(label, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { model.pickAlertsKind(id) }.padding(horizontal = 12.dp, vertical = 6.dp))
                                 }
                             }
                         }
@@ -633,7 +633,7 @@ private fun SearchTab(
             listOf("Latest", "Top", "People", "Media").forEach { filter ->
                 item {
                     val on = model.searchFilter == filter
-                    Text(filter, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { model.setSearchFilter(filter) }.padding(horizontal = 12.dp, vertical = 6.dp))
+                    Text(filter, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { model.pickSearchFilter(filter) }.padding(horizontal = 12.dp, vertical = 6.dp))
                 }
             }
         }
