@@ -68,7 +68,7 @@ export function ThemeStudio() {
   const resetAppearance = useNexly((state) => state.resetAppearance);
   return (
     <div className="px-4 py-4">
-      <p className="text-sm text-muted">Starts as AMOLED black and gray. An accent is optional, never required.</p>
+      <p className="text-sm text-muted">Nexly starts as AMOLED black and gray. Accent, type, and radius stay inside that system.</p>
       <p className="mt-5 text-xs font-medium tracking-wide text-muted uppercase">Appearance</p>
       <div className="mt-2 flex gap-2">
         {(["system", "dark", "light"] as Appearance[]).map((value) => (

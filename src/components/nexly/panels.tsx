@@ -173,7 +173,7 @@ export function ListDetail({ id }: { id: string }) {
   const toggleListMember = useNexly((state) => state.toggleListMember);
   const pushScreen = useNexly((state) => state.pushScreen);
   if (!list || list.ownerId !== activeId) {
-    return <EmptyState title="Wrong room" detail="This list belongs to another account. Switch back to open it." />;
+    return <EmptyState title="Wrong account" detail="This list belongs to another account. Switch back to open it." />;
   }
   const blocked = new Set(scopeFor(scopes, activeId).blockedIds);
   const members = list.memberIds

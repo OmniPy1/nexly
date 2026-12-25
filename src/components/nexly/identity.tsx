@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Account } from "@/lib/nexly/types";
 import { cn } from "@/lib/cn";
 
@@ -36,6 +37,45 @@ export function Avatar({ account, className }: { account: Account; className?: s
     >
       {initials}
     </span>
+  );
+}
+
+export function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-6">
+      <p className="px-1 text-xs font-medium tracking-wide text-muted uppercase">{title}</p>
+      <div className="mt-2 overflow-hidden rounded-[var(--nx-radius)] border border-line bg-surface">{children}</div>
+    </section>
+  );
+}
+
+export function Row({
+  title,
+  detail,
+  action,
+  onClick,
+}: {
+  title: string;
+  detail?: string;
+  action?: string;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{title}</span>
+        {detail ? <span className="block text-sm text-muted">{detail}</span> : null}
+      </span>
+      {action ? <span className="text-sm text-muted">{action}</span> : null}
+    </>
+  );
+  if (!onClick) {
+    return <div className="flex min-h-14 items-center gap-3 border-b border-line px-4 last:border-b-0">{body}</div>;
+  }
+  return (
+    <button type="button" onClick={onClick} className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 text-left last:border-b-0">
+      {body}
+    </button>
   );
 }
 

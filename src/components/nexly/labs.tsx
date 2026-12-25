@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Section, Row as SettingRow } from "@/components/nexly/identity";
 import { useNexly } from "@/lib/nexly/store";
 import { packs } from "@/lib/nexly/packs";
 import type { FrameRate, Screen, Smoothness } from "@/lib/nexly/types";
@@ -15,7 +16,7 @@ const ROWS: Row[] = [
   { title: "Downloads", detail: "Queue, upscale, format", category: "Media", screen: { name: "downloads" } },
   { title: "Smart", detail: "Filters and saved searches", category: "Smart", screen: { name: "smart" } },
   { title: "Assist", detail: "On-device writing tools", category: "Smart", screen: { name: "ai" } },
-  { title: "Accounts", detail: "Rooms stay separate", category: "Accounts", screen: { name: "accounts" } },
+  { title: "Accounts", detail: "The signed-in account stays separate", category: "Accounts", screen: { name: "accounts" } },
   { title: "Privacy", detail: "Confirm, hide, clear", category: "Privacy", screen: { name: "privacy" } },
   { title: "Performance", detail: "This device and storage", category: "Performance", screen: { name: "performance" } },
   { title: "Profiles", detail: "Save, export, restore", category: "Recovery", screen: { name: "mod" } },
@@ -52,8 +53,8 @@ export function LabsHub() {
   if ((labs.swipeBookmark || labs.swipeMute) && theme.reducedMotion) notes.push("Swipes still run. Motion is reduced.");
   return (
     <div className="px-4 py-4">
-      <p className="text-xs font-medium tracking-wide text-muted uppercase">Labs 1.0</p>
-      <p className="mt-2 text-sm text-muted">Every control here changes this client and is saved on this device.</p>
+      <p className="text-xs font-medium tracking-wide text-muted uppercase">Nexly Labs</p>
+      <p className="mt-2 text-sm text-muted">These controls are part of Nexly. They save on this phone.</p>
       <input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -67,19 +68,11 @@ export function LabsHub() {
           ))}
         </ul>
       ) : null}
-      <ul className="mt-3">
+      <Section title="Controls">
         {rows.map((row) => (
-          <li key={row.title}>
-            <button type="button" onClick={() => pushScreen(row.screen)} className="flex min-h-16 w-full items-center gap-3 border-b border-line text-left">
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs text-subtle">{row.category}</span>
-                <span className="block font-medium">{row.title}</span>
-                <span className="block text-sm text-muted">{row.detail}</span>
-              </span>
-            </button>
-          </li>
+          <SettingRow key={row.title} title={row.title} detail={`${row.category}. ${row.detail}`} onClick={() => pushScreen(row.screen)} />
         ))}
-      </ul>
+      </Section>
       {rows.length === 0 ? <p className="mt-4 text-sm text-muted">No match.</p> : null}
     </div>
   );
@@ -198,7 +191,7 @@ export function PerformanceView() {
       <ul className="mt-6">
         <li className="flex min-h-11 items-center justify-between border-b border-line text-sm"><span className="text-muted">Saved state</span><span className="nx-num">{stored} bytes</span></li>
         <li className="flex min-h-11 items-center justify-between border-b border-line text-sm"><span className="text-muted">Posts on device</span><span className="nx-num">{posts}</span></li>
-        <li className="flex min-h-11 items-center justify-between border-b border-line text-sm"><span className="text-muted">Connected rooms</span><span className="nx-num">{connected}</span></li>
+        <li className="flex min-h-11 items-center justify-between border-b border-line text-sm"><span className="text-muted">Signed-in accounts</span><span className="nx-num">{connected}</span></li>
       </ul>
       <div className="mt-4">
         <Toggle label="Data Saver" detail="Hides frame images. Titles stay." on={labs.dataSaver} onToggle={() => patchLabs({ dataSaver: !labs.dataSaver })} />

@@ -19,7 +19,7 @@ export function ProfileView({ handle }: { handle: string }) {
   const toggleBlock = useNexly((state) => state.toggleBlock);
   const [tab, setTab] = useState<Tab>("posts");
   const account = accountByHandle(accounts, handle);
-  if (!account) return <EmptyState title="No such account" detail="That handle is not in the rooms loaded on this device." />;
+  if (!account) return <EmptyState title="No such account" detail="That handle is not signed in on this phone." />;
 
   const mine = accounts.find((item) => item.id === activeId);
   const mineScope = scopeFor(scopes, activeId);
@@ -58,7 +58,7 @@ export function ProfileView({ handle }: { handle: string }) {
         <div className="-mt-6 flex items-end justify-between gap-3">
           <Avatar account={account} className="size-16 text-base" />
           {self ? (
-            <span className="mb-1 text-sm text-muted">This room</span>
+            <span className="mb-1 text-sm text-muted">This account</span>
           ) : blocked ? (
             <div className="mb-1 flex items-center gap-3">
               <span className="text-sm text-muted">Blocked</span>
