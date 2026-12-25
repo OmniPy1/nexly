@@ -8,7 +8,9 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 class XClient(context: Context) {
@@ -20,7 +22,10 @@ class XClient(context: Context) {
     private val lookPrefs = context.getSharedPreferences("nexly-look", Context.MODE_PRIVATE)
     private val jsonType = "application/json".toMediaType()
     private val fields =
-        "tweet.fields=created_at,author_id,attachments&expansions=author_id,attachments.media_keys&user.fields=name,username,profile_image_url&media.fields=url,preview_image_url,type,variants"
+        "tweet.fields=created_at,author_id,conversation_id,public_metrics,attachments,referenced_tweets" +
+            "&expansions=author_id,attachments.media_keys,referenced_tweets.id,referenced_tweets.id.author_id,referenced_tweets.id.attachments.media_keys" +
+            "&user.fields=name,username,profile_image_url" +
+            "&media.fields=url,preview_image_url,type,variants,alt_text"
 
     fun loadSession(): Session? {
         val token = prefs.getString("token", null) ?: return null
@@ -33,6 +38,9 @@ class XClient(context: Context) {
                 name = prefs.getString("name", "") ?: "",
                 handle = prefs.getString("handle", "") ?: "",
                 portrait = prefs.getString("portrait", null),
+                bio = prefs.getString("bio", "") ?: "",
+                followers = prefs.getInt("followers", 0),
+                following = prefs.getInt("following", 0),
             ),
         )
     }
@@ -45,11 +53,17 @@ class XClient(context: Context) {
             .putString("name", session.account.name)
             .putString("handle", session.account.handle)
             .putString("portrait", session.account.portrait)
+            .putString("bio", session.account.bio)
+            .putInt("followers", session.account.followers)
+            .putInt("following", session.account.following)
             .apply()
     }
 
     fun clearSession() {
-        prefs.edit().remove("token").remove("refresh").remove("id").remove("name").remove("handle").remove("portrait").apply()
+        prefs.edit()
+            .remove("token").remove("refresh").remove("id").remove("name").remove("handle")
+            .remove("portrait").remove("bio").remove("followers").remove("following")
+            .apply()
     }
 
     fun savePending(verifier: String, state: String) {
@@ -67,6 +81,7 @@ class XClient(context: Context) {
     }
 
     fun loadLook(): Look = Look(
+        theme = lookPrefs.getString("theme", "amoled") ?: "amoled",
         accent = lookPrefs.getString("accent", "ice") ?: "ice",
         smoothness = lookPrefs.getString("smooth", "balanced") ?: "balanced",
         fps = lookPrefs.getInt("fps", 60),
@@ -76,6 +91,7 @@ class XClient(context: Context) {
 
     fun saveLook(look: Look) {
         lookPrefs.edit()
+            .putString("theme", look.theme)
             .putString("accent", look.accent)
             .putString("smooth", look.smoothness)
             .putInt("fps", look.fps)
@@ -102,38 +118,61 @@ class XClient(context: Context) {
             .build(),
     )
 
-    fun me(token: String): Account {
-        val data = get(token, "https://api.x.com/2/users/me?user.fields=profile_image_url").getJSONObject("data")
+    fun me(token: String): Account = user(token, "me")
+
+    fun user(token: String, id: String): Account {
+        val data = get(token, "https://api.x.com/2/users/$id?user.fields=profile_image_url,description,public_metrics").getJSONObject("data")
         return account(data)
     }
 
-    fun home(token: String, userId: String) = posts(get(token, "https://api.x.com/2/users/$userId/timelines/reverse_chronological?max_results=20&$fields"))
+    fun home(token: String, userId: String, page: String?) =
+        read(token, "users/$userId/timelines/reverse_chronological?max_results=20", page)
 
-    fun mentions(token: String, userId: String) = posts(get(token, "https://api.x.com/2/users/$userId/mentions?max_results=20&$fields"))
+    fun mentions(token: String, userId: String, page: String?) =
+        read(token, "users/$userId/mentions?max_results=20", page)
 
-    fun bookmarks(token: String, userId: String) = posts(get(token, "https://api.x.com/2/users/$userId/bookmarks?max_results=20&$fields")).map { it.copy(saved = true) }
-
-    fun search(token: String, query: String): List<Post> {
-        val encoded = java.net.URLEncoder.encode(query, "UTF-8")
-        return posts(get(token, "https://api.x.com/2/tweets/search/recent?query=$encoded&max_results=20&$fields"))
+    fun bookmarks(token: String, userId: String, page: String?): Page {
+        val result = read(token, "users/$userId/bookmarks?max_results=20", page)
+        return result.copy(posts = result.posts.map { it.copy(saved = true) })
     }
 
+    fun search(token: String, query: String, page: String?): Page =
+        read(token, "tweets/search/recent?query=${enc(query)}&max_results=20", page)
+
+    fun userTweets(token: String, userId: String, page: String?) =
+        read(token, "users/$userId/tweets?max_results=20", page)
+
     fun lists(token: String, userId: String): List<NList> {
-        val data = get(token, "https://api.x.com/2/users/$userId/owned_lists").optJSONArray("data") ?: return emptyList()
+        val data = get(token, "https://api.x.com/2/users/$userId/owned_lists?max_results=100").optJSONArray("data") ?: return emptyList()
         return buildList {
             for (index in 0 until data.length()) {
-                val item = data.getJSONObject(index)
-                add(NList(item.getString("id"), item.optString("name"), item.optString("description")))
+                val item = data.optJSONObject(index) ?: continue
+                val id = item.optString("id")
+                if (id.isBlank()) continue
+                add(NList(id, item.optString("name").ifBlank { "List" }, item.optString("description")))
             }
         }
     }
 
-    fun listPosts(token: String, listId: String) = posts(get(token, "https://api.x.com/2/lists/$listId/tweets?max_results=20&$fields"))
+    fun listPosts(token: String, listId: String, page: String?) =
+        read(token, "lists/$listId/tweets?max_results=20", page)
+
+    fun thread(token: String, id: String): List<Post> {
+        val root = posts(asFeed(get(token, endpoint("tweets/$id", null))))
+        val replies = runCatching {
+            posts(get(token, endpoint("tweets/search/recent?query=${enc("conversation_id:$id")}&max_results=20", null)))
+        }.getOrDefault(emptyList())
+        return (root + replies).distinctBy { it.id }.sortedBy { it.createdAt }
+    }
 
     fun post(token: String, text: String, replyTo: String?) {
         val body = JSONObject().put("text", text)
         if (!replyTo.isNullOrBlank()) body.put("reply", JSONObject().put("in_reply_to_tweet_id", replyTo))
         send(token, "https://api.x.com/2/tweets", body)
+    }
+
+    fun remove(token: String, postId: String) {
+        call(Request.Builder().url("https://api.x.com/2/tweets/$postId").addHeader("authorization", "Bearer $token").delete().build())
     }
 
     fun like(token: String, userId: String, postId: String) = send(token, "https://api.x.com/2/users/$userId/likes", JSONObject().put("tweet_id", postId))
@@ -145,6 +184,16 @@ class XClient(context: Context) {
     fun unbookmark(token: String, userId: String, postId: String) = delete(token, "https://api.x.com/2/users/$userId/bookmarks/$postId")
 
     fun repost(token: String, userId: String, postId: String) = send(token, "https://api.x.com/2/users/$userId/retweets", JSONObject().put("tweet_id", postId))
+
+    fun unrepost(token: String, userId: String, postId: String) = delete(token, "https://api.x.com/2/users/$userId/retweets/$postId")
+
+    private fun read(token: String, path: String, page: String?) = readPage(get(token, endpoint(path, page)))
+
+    private fun endpoint(path: String, page: String?): String {
+        val join = if (path.contains("?")) "&" else "?"
+        val more = if (page.isNullOrBlank()) "" else "&pagination_token=${enc(page)}"
+        return "https://api.x.com/2/$path$join$fields$more"
+    }
 
     private fun token(body: FormBody) = call(Request.Builder().url("https://api.x.com/2/oauth2/token").post(body).build())
 
@@ -170,7 +219,7 @@ class XClient(context: Context) {
             val json = if (text.startsWith("{")) JSONObject(text) else JSONObject()
             if (!response.isSuccessful) {
                 val errors = json.optJSONArray("errors")
-                val fromErrors = if (errors != null && errors.length() > 0) errors.getJSONObject(0).optString("message") else ""
+                val fromErrors = if (errors != null && errors.length() > 0) errors.optJSONObject(0)?.optString("message").orEmpty() else ""
                 val detail = fromErrors.ifBlank { json.optString("detail") }.ifBlank { json.optString("title") }.ifBlank { json.optString("error_description") }
                 val message = when (response.code) {
                     402 -> "X credits are empty. Add credit on console.x.com."
@@ -183,76 +232,164 @@ class XClient(context: Context) {
         }
     }
 
+    private fun readPage(json: JSONObject) = Page(
+        posts = posts(json),
+        next = json.optJSONObject("meta")?.optString("next_token")?.ifBlank { null },
+    )
+
+    private fun asFeed(json: JSONObject): JSONObject {
+        if (json.opt("data") !is JSONObject) return json
+        val copy = JSONObject(json.toString())
+        copy.put("data", JSONArray().put(json.getJSONObject("data")))
+        return copy
+    }
+
     private fun posts(json: JSONObject): List<Post> {
         val users = mutableMapOf<String, JSONObject>()
         val media = mutableMapOf<String, JSONObject>()
+        val tweets = mutableMapOf<String, JSONObject>()
         val includes = json.optJSONObject("includes")
         includes?.optJSONArray("users")?.let { rows ->
             for (index in 0 until rows.length()) {
-                val user = rows.getJSONObject(index)
-                users[user.getString("id")] = user
+                val user = rows.optJSONObject(index) ?: continue
+                val id = user.optString("id")
+                if (id.isNotBlank()) users[id] = user
             }
         }
         includes?.optJSONArray("media")?.let { rows ->
             for (index in 0 until rows.length()) {
-                val item = rows.getJSONObject(index)
-                media[item.getString("media_key")] = item
+                val item = rows.optJSONObject(index) ?: continue
+                val key = item.optString("media_key")
+                if (key.isNotBlank()) media[key] = item
+            }
+        }
+        includes?.optJSONArray("tweets")?.let { rows ->
+            for (index in 0 until rows.length()) {
+                val item = rows.optJSONObject(index) ?: continue
+                val id = item.optString("id")
+                if (id.isNotBlank()) tweets[id] = item
             }
         }
         val data = json.optJSONArray("data") ?: return emptyList()
         return buildList {
             for (index in 0 until data.length()) {
-                val item = data.getJSONObject(index)
-                val author = users[item.optString("author_id")]
-                val keys = item.optJSONObject("attachments")?.optJSONArray("media_keys")
-                val files = buildList {
-                    if (keys != null) {
-                        for (keyIndex in 0 until keys.length()) {
-                            val file = media[keys.getString(keyIndex)] ?: continue
-                            val url = mediaUrl(file) ?: continue
-                            add(MediaItem(file.optString("type", "photo"), url))
-                        }
-                    }
-                }
-                add(
-                    Post(
-                        id = item.getString("id"),
-                        authorId = item.optString("author_id"),
-                        authorName = author?.optString("name").orEmpty(),
-                        authorHandle = author?.optString("username").orEmpty(),
-                        text = item.optString("text"),
-                        createdAt = item.optString("created_at"),
-                        media = files,
-                    ),
-                )
+                val item = data.optJSONObject(index) ?: continue
+                val post = postOf(item, users, media, tweets) ?: continue
+                add(post)
             }
         }
     }
 
-    private fun mediaUrl(item: JSONObject): String? {
-        val type = item.optString("type")
-        if (type == "video" || type == "animated_gif") {
-            val variants = item.optJSONArray("variants")
-            var best: String? = null
-            var rate = -1
-            if (variants != null) {
-                for (index in 0 until variants.length()) {
-                    val variant = variants.getJSONObject(index)
-                    if (variant.optString("content_type") == "video/mp4" && variant.optInt("bit_rate") >= rate) {
-                        rate = variant.optInt("bit_rate")
-                        best = variant.optString("url").ifBlank { null }
+    private fun postOf(
+        item: JSONObject,
+        users: Map<String, JSONObject>,
+        media: Map<String, JSONObject>,
+        tweets: Map<String, JSONObject>,
+    ): Post? {
+        var body = item
+        var repostedBy = ""
+        var quoteText = ""
+        var quoteHandle = ""
+        val refs = item.optJSONArray("referenced_tweets")
+        if (refs != null) {
+            for (index in 0 until refs.length()) {
+                val ref = refs.optJSONObject(index) ?: continue
+                val target = tweets[ref.optString("id")] ?: continue
+                when (ref.optString("type")) {
+                    "retweeted" -> {
+                        body = target
+                        repostedBy = person(users[item.optString("author_id")])
+                    }
+                    "quoted" -> {
+                        quoteText = target.optString("text")
+                        quoteHandle = users[target.optString("author_id")]?.optString("username").orEmpty()
                     }
                 }
             }
-            return best ?: item.optString("preview_image_url").ifBlank { null }
         }
-        return item.optString("url").ifBlank { item.optString("preview_image_url") }.ifBlank { null }
+        val id = body.optString("id").ifBlank { item.optString("id") }
+        if (id.isBlank()) return null
+        val author = users[body.optString("author_id")]
+        val metrics = body.optJSONObject("public_metrics")
+        return Post(
+            id = id,
+            authorId = body.optString("author_id"),
+            authorName = author?.optString("name").orEmpty(),
+            authorHandle = author?.optString("username").orEmpty(),
+            authorPortrait = https(author?.optString("profile_image_url")),
+            text = body.optString("text"),
+            createdAt = body.optString("created_at"),
+            media = attachments(body, media),
+            likes = metrics?.optInt("like_count") ?: 0,
+            reposts = metrics?.optInt("retweet_count") ?: 0,
+            replies = metrics?.optInt("reply_count") ?: 0,
+            repostedBy = repostedBy,
+            quoteText = quoteText,
+            quoteHandle = quoteHandle,
+        )
     }
 
-    private fun account(data: JSONObject) = Account(
-        id = data.getString("id"),
-        name = data.optString("name"),
-        handle = data.optString("username"),
-        portrait = data.optString("profile_image_url").ifBlank { null },
-    )
+    private fun attachments(item: JSONObject, media: Map<String, JSONObject>): List<MediaItem> {
+        val keys = item.optJSONObject("attachments")?.optJSONArray("media_keys") ?: return emptyList()
+        return buildList {
+            for (index in 0 until keys.length()) {
+                val file = media[keys.optString(index)] ?: continue
+                val type = file.optString("type", "photo")
+                val preview = https(file.optString("preview_image_url").ifBlank { null })
+                val photo = https(file.optString("url").ifBlank { null })
+                val video = if (type == "video" || type == "animated_gif") videoUrl(file) else null
+                val url = video ?: photo ?: preview ?: continue
+                add(MediaItem(type, url, preview ?: photo))
+            }
+        }
+    }
+
+    private fun videoUrl(item: JSONObject): String? {
+        val variants = item.optJSONArray("variants") ?: return null
+        var best: String? = null
+        var rate = -1
+        for (index in 0 until variants.length()) {
+            val variant = variants.optJSONObject(index) ?: continue
+            if (variant.optString("content_type") != "video/mp4") continue
+            val next = variant.optInt("bit_rate")
+            if (next >= rate) {
+                rate = next
+                best = https(variant.optString("url").ifBlank { null })
+            }
+        }
+        return best
+    }
+
+    private fun account(data: JSONObject): Account {
+        val metrics = data.optJSONObject("public_metrics")
+        return Account(
+            id = data.getString("id"),
+            name = data.optString("name"),
+            handle = data.optString("username"),
+            portrait = https(data.optString("profile_image_url").ifBlank { null }),
+            bio = data.optString("description"),
+            followers = metrics?.optInt("followers_count") ?: 0,
+            following = metrics?.optInt("following_count") ?: 0,
+        )
+    }
+
+    private fun person(user: JSONObject?): String {
+        if (user == null) return ""
+        val name = user.optString("name")
+        val handle = user.optString("username")
+        return when {
+            name.isNotBlank() && handle.isNotBlank() -> "$name @$handle"
+            handle.isNotBlank() -> "@$handle"
+            else -> name
+        }
+    }
+
+    private fun https(url: String?): String? {
+        val clean = url?.trim().orEmpty()
+        if (clean.isBlank()) return null
+        val secure = if (clean.startsWith("http://")) "https://" + clean.removePrefix("http://") else clean
+        return secure.replace("_normal.", "_bigger.")
+    }
+
+    private fun enc(value: String) = URLEncoder.encode(value, "UTF-8")
 }

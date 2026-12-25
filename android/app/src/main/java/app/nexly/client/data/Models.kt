@@ -5,11 +5,15 @@ data class Account(
     val name: String,
     val handle: String,
     val portrait: String? = null,
+    val bio: String = "",
+    val followers: Int = 0,
+    val following: Int = 0,
 )
 
 data class MediaItem(
     val type: String,
     val url: String,
+    val preview: String? = null,
 )
 
 data class Post(
@@ -17,11 +21,26 @@ data class Post(
     val authorId: String,
     val authorName: String = "",
     val authorHandle: String = "",
+    val authorPortrait: String? = null,
     val text: String,
     val createdAt: String = "",
     val media: List<MediaItem> = emptyList(),
+    val likes: Int = 0,
+    val reposts: Int = 0,
+    val replies: Int = 0,
     val liked: Boolean = false,
     val saved: Boolean = false,
+    val reposted: Boolean = false,
+    val repostedBy: String = "",
+    val quoteText: String = "",
+    val quoteHandle: String = "",
+)
+
+data class Page(
+    val posts: List<Post> = emptyList(),
+    val next: String? = null,
+    val lists: List<NList> = emptyList(),
+    val account: Account? = null,
 )
 
 data class NList(
@@ -47,6 +66,7 @@ data class Session(
 )
 
 data class Look(
+    val theme: String = "amoled",
     val accent: String = "ice",
     val smoothness: String = "balanced",
     val fps: Int = 60,

@@ -24,10 +24,23 @@ class Saver(private val context: Context) {
             response.body?.bytes() ?: throw IllegalStateException("The image was empty")
         }
         val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IllegalStateException("This is not an image Nexly can scale")
-        val scaled = Bitmap.createScaledBitmap(source, source.width * scale, source.height * scale, true)
+        val longest = maxOf(source.width, source.height).coerceAtLeast(1)
+        val factor = if (longest * scale > 4096) 4096f / longest else scale.toFloat()
+        val width = (source.width * factor).toInt().coerceAtLeast(1)
+        val height = (source.height * factor).toInt().coerceAtLeast(1)
+        val scaled = try {
+            if (width == source.width && height == source.height) source else Bitmap.createScaledBitmap(source, width, height, true)
+        } catch (_: OutOfMemoryError) {
+            source.recycle()
+            throw IllegalStateException("This image is too large to scale on this phone")
+        }
         if (scaled != source) source.recycle()
         val fileName = name.substringBeforeLast('.') + "-${scale}x.jpg"
-        return writeImage(scaled, fileName).also { scaled.recycle() }
+        return try {
+            writeImage(scaled, fileName)
+        } finally {
+            if (!scaled.isRecycled) scaled.recycle()
+        }
     }
 
     private fun enqueue(url: String, name: String): String {

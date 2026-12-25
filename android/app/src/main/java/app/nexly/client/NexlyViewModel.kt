@@ -1,9 +1,11 @@
 package app.nexly.client
 
-import android.app.Application
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.view.WindowManager
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,20 +15,25 @@ import androidx.lifecycle.viewModelScope
 import app.nexly.client.auth.authorizeUrl
 import app.nexly.client.auth.codeChallenge
 import app.nexly.client.auth.randomToken
+import app.nexly.client.data.Account
 import app.nexly.client.data.DownloadJob
 import app.nexly.client.data.Look
 import app.nexly.client.data.NList
+import app.nexly.client.data.Page
 import app.nexly.client.data.Post
 import app.nexly.client.data.Saver
 import app.nexly.client.data.Session
 import app.nexly.client.data.XClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.UUID
+import kotlin.math.abs
 
-class NexlyViewModel(app: Application) : AndroidViewModel(app) {
+class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     private val client = XClient(app)
     private val saver = Saver(app)
     var session by mutableStateOf(client.loadSession())
@@ -45,23 +52,53 @@ class NexlyViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var listPosts by mutableStateOf<List<Post>>(emptyList())
         private set
+    var listTitle by mutableStateOf("")
+        private set
+    var listId by mutableStateOf<String?>(null)
+        private set
+    var thread by mutableStateOf<List<Post>>(emptyList())
+        private set
+    var threadId by mutableStateOf<String?>(null)
+        private set
+    var profile by mutableStateOf<Account?>(null)
+        private set
+    var profilePosts by mutableStateOf<List<Post>>(emptyList())
+        private set
+    var profileId by mutableStateOf<String?>(null)
+        private set
     var downloads by mutableStateOf<List<DownloadJob>>(emptyList())
+        private set
+    var homeMore by mutableStateOf(false)
+        private set
+    var alertsMore by mutableStateOf(false)
+        private set
+    var savedMore by mutableStateOf(false)
+        private set
+    var foundMore by mutableStateOf(false)
+        private set
+    var listMore by mutableStateOf(false)
+        private set
+    var profileMore by mutableStateOf(false)
+        private set
+    var alertsReady by mutableStateOf(false)
+        private set
+    var savedReady by mutableStateOf(false)
+        private set
+    var listsReady by mutableStateOf(false)
+        private set
+    var searchQuery by mutableStateOf("")
         private set
     var busy by mutableStateOf(false)
         private set
     var error by mutableStateOf<String?>(null)
         private set
+
     private var consumedCode: String? = null
+    private var flight: Job? = null
+    private var meFresh = false
+    private val cursors = mutableMapOf<String, String?>()
 
     init {
-        if (look.panelHz == 60) {
-            val hz = panelHz()
-            if (hz != 60) {
-                val next = look.copy(panelHz = hz, fps = nearest(hz))
-                look = next
-                client.saveLook(next)
-            }
-        }
         if (session != null) refresh("home")
     }
 
@@ -69,12 +106,13 @@ class NexlyViewModel(app: Application) : AndroidViewModel(app) {
         val verifier = randomToken()
         val state = randomToken(16)
         client.savePending(verifier, state)
+        error = null
         open(authorizeUrl(state, codeChallenge(verifier)))
     }
 
     fun handleAuth(intent: Intent?) {
         val data = intent?.data ?: return
-        if (data.scheme != "nexly") return
+        if (data.scheme != "nexly" || data.host != "callback") return
         val code = data.getQueryParameter("code")
         val failure = data.getQueryParameter("error_description") ?: data.getQueryParameter("error")
         if (code.isNullOrBlank()) {
@@ -84,6 +122,7 @@ class NexlyViewModel(app: Application) : AndroidViewModel(app) {
         if (code == consumedCode) return
         val pending = client.pending()
         if (pending == null) {
+            if (session != null) return
             error = "Sign-in expired. Tap Sign in with X again."
             return
         }
@@ -93,96 +132,118 @@ class NexlyViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         consumedCode = code
-        viewModelScope.launch {
-            busy = true
-            error = null
-            try {
-                val token = withContext(Dispatchers.IO) { client.exchange(code, pending.first) }
-                store(token)
-                client.clearPending()
-                refresh("home")
-            } catch (caught: Exception) {
-                error = caught.message
-            } finally {
-                busy = false
-            }
+        launchLoad {
+            val token = withContext(Dispatchers.IO) { client.exchange(code, pending.first) }
+            store(token)
+            client.clearPending()
+            load("home", "", "", false)
         }
     }
 
-    fun refresh(kind: String, query: String = "", listId: String = "", retry: Boolean = true) {
-        val current = session ?: return
-        viewModelScope.launch {
-            busy = true
-            error = null
-            try {
-                val rows = withContext(Dispatchers.IO) {
-                    when (kind) {
-                        "alerts" -> client.mentions(current.accessToken, current.account.id)
-                        "saved" -> client.bookmarks(current.accessToken, current.account.id)
-                        "search" -> client.search(current.accessToken, query)
-                        "list" -> client.listPosts(current.accessToken, listId)
-                        "lists" -> emptyList()
-                        else -> client.home(current.accessToken, current.account.id)
-                    }
-                }
-                val owned = if (kind == "lists") withContext(Dispatchers.IO) { client.lists(current.accessToken, current.account.id) } else null
-                when (kind) {
-                    "alerts" -> alerts = rows
-                    "saved" -> saved = rows
-                    "search" -> found = rows
-                    "list" -> listPosts = rows
-                    "lists" -> lists = owned.orEmpty()
-                    else -> home = rows
-                }
-            } catch (caught: Exception) {
-                if (retry && recover(caught)) refresh(kind, query, listId, false) else error = caught.message
-            } finally {
-                busy = false
-            }
+    fun refresh(kind: String, query: String = "", listId: String = "", append: Boolean = false) {
+        if (session == null) return
+        val q = if (kind == "search") {
+            val next = if (append || query.isBlank()) searchQuery else query
+            if (next.isBlank()) return
+            if (!append) searchQuery = next
+            next
+        } else query
+        if (kind == "search" && !append) {
+            found = emptyList()
+            foundMore = false
         }
+        launchLoad { load(kind, q, listId.ifBlank { this.listId.orEmpty() }, append) }
     }
 
-    fun like(post: Post) = act(post, !post.liked, { it.copy(liked = !it.liked) }) { token, id ->
+    fun openThread(id: String) {
+        if (id.isBlank()) return
+        threadId = id
+        thread = emptyList()
+        refresh("thread", listId = id)
+    }
+
+    fun closeThread() {
+        threadId = null
+    }
+
+    fun openProfile(id: String) {
+        if (id.isBlank()) return
+        profileId = id
+        profile = null
+        profilePosts = emptyList()
+        profileMore = false
+        refresh("profile", listId = id)
+    }
+
+    fun closeProfile() {
+        profileId = null
+    }
+
+    fun openList(list: NList) {
+        listId = list.id
+        listTitle = list.name
+        listPosts = emptyList()
+        listMore = false
+        refresh("list", listId = list.id)
+    }
+
+    fun closeList() {
+        listId = null
+    }
+
+    fun like(post: Post) = act(post, { current ->
+        val on = !current.liked
+        current.copy(liked = on, likes = (current.likes + if (on) 1 else -1).coerceAtLeast(0))
+    }) { token, id ->
         if (post.liked) client.unlike(token, id, post.id) else client.like(token, id, post.id)
     }
 
-    fun savePost(post: Post) = act(post, !post.saved, { it.copy(saved = !it.saved) }) { token, id ->
+    fun savePost(post: Post) = act(post, { current ->
+        current.copy(saved = !current.saved)
+    }) { token, id ->
         if (post.saved) client.unbookmark(token, id, post.id) else client.bookmark(token, id, post.id)
     }
 
-    fun repost(post: Post) {
+    fun repost(post: Post) = act(post, { current ->
+        val on = !current.reposted
+        current.copy(reposted = on, reposts = (current.reposts + if (on) 1 else -1).coerceAtLeast(0))
+    }) { token, id ->
+        if (post.reposted) client.unrepost(token, id, post.id) else client.repost(token, id, post.id)
+    }
+
+    fun deletePost(post: Post) {
         val current = session ?: return
-        viewModelScope.launch {
-            error = null
-            try {
-                withContext(Dispatchers.IO) { client.repost(current.accessToken, current.account.id, post.id) }
-            } catch (caught: Exception) {
-                error = caught.message
-            }
+        launchLoad {
+            withContext(Dispatchers.IO) { client.remove(current.accessToken, post.id) }
+            fun drop(rows: List<Post>) = rows.filter { it.id != post.id }
+            home = drop(home)
+            alerts = drop(alerts)
+            saved = drop(saved)
+            found = drop(found)
+            listPosts = drop(listPosts)
+            thread = drop(thread)
+            profilePosts = drop(profilePosts)
         }
     }
 
     fun publish(text: String, replyTo: String?, done: () -> Unit) {
         val current = session ?: return
-        viewModelScope.launch {
-            busy = true
-            error = null
-            try {
-                withContext(Dispatchers.IO) { client.post(current.accessToken, text, replyTo) }
-                done()
-                refresh("home")
-            } catch (caught: Exception) {
-                error = caught.message
-            } finally {
-                busy = false
-            }
+        val body = text.trim()
+        if (body.isBlank()) return
+        launchLoad {
+            withContext(Dispatchers.IO) { client.post(current.accessToken, body, replyTo) }
+            done()
+            val active = session ?: return@launchLoad
+            load("home", "", "", false)
+            val open = threadId
+            if (!replyTo.isNullOrBlank() && open != null) load("thread", "", open, false)
+            if (active.account.id.isNotBlank() && profileId == active.account.id) load("profile", "", active.account.id, false)
         }
     }
 
     fun download(title: String, url: String, kind: String, scale: Int) {
         val id = UUID.randomUUID().toString()
-        val job = DownloadJob(id, title, url, kind, scale, "saving")
-        downloads = listOf(job) + downloads
+        downloads = listOf(DownloadJob(id, title, url, kind, scale, "saving")) + downloads
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { saver.save(url, fileName(title, kind), kind, scale) }
@@ -202,7 +263,40 @@ class NexlyViewModel(app: Application) : AndroidViewModel(app) {
         client.saveLook(next)
     }
 
+    fun notePanel(hz: Int) {
+        val detected = hz.coerceIn(30, 240)
+        val fpsWasAuto = look.fps == nearest(look.panelHz)
+        val next = look.copy(
+            panelHz = detected,
+            fps = if (fpsWasAuto) nearest(detected) else look.fps,
+            smoothness = if (fpsWasAuto && look.smoothness == "balanced" && detected >= 90) "fluid" else look.smoothness,
+        )
+        if (next != look) updateLook(next)
+    }
+
+    fun refreshMe() {
+        val current = session ?: return
+        if (meFresh) return
+        meFresh = true
+        viewModelScope.launch {
+            try {
+                val account = withContext(Dispatchers.IO) { client.me(current.accessToken) }
+                val next = (session ?: current).copy(account = account)
+                client.save(next)
+                session = next
+            } catch (caught: Exception) {
+                meFresh = false
+                if (caught.message?.contains("Sign-in expired") == true) recover(caught)
+            }
+        }
+    }
+
+    fun dismissError() {
+        error = null
+    }
+
     fun signOut() {
+        flight?.cancel()
         client.clearSession()
         session = null
         home = emptyList()
@@ -211,24 +305,62 @@ class NexlyViewModel(app: Application) : AndroidViewModel(app) {
         found = emptyList()
         lists = emptyList()
         listPosts = emptyList()
+        thread = emptyList()
+        profilePosts = emptyList()
+        profile = null
+        threadId = null
+        profileId = null
+        listId = null
+        homeMore = false
+        alertsMore = false
+        savedMore = false
+        foundMore = false
+        listMore = false
+        profileMore = false
+        alertsReady = false
+        savedReady = false
+        listsReady = false
+        searchQuery = ""
+        meFresh = false
+        cursors.clear()
+        busy = false
+        error = null
     }
 
-    fun openAuth(context: android.content.Context, url: String) {
+    fun openAuth(context: Context, url: String) {
         CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(url))
     }
 
-    private fun act(post: Post, on: Boolean, copy: (Post) -> Post, call: (String, String) -> Unit) {
+    fun openLink(context: Context, url: String) {
+        val target = if (url.startsWith("http://") || url.startsWith("https://")) url else return
+        CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(target))
+    }
+
+    private fun act(post: Post, copy: (Post) -> Post, call: (String, String) -> Unit) {
         val current = session ?: return
+        val before = find(post.id) ?: post
         patch(post.id, copy)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { call(current.accessToken, current.account.id) }
+                saved = saved.filter { it.saved }
+            } catch (caught: CancellationException) {
+                throw caught
             } catch (caught: Exception) {
-                patch(post.id) { post }
+                patch(post.id) { before }
                 error = caught.message
             }
         }
     }
+
+    private fun find(id: String): Post? =
+        home.find { it.id == id }
+            ?: alerts.find { it.id == id }
+            ?: saved.find { it.id == id }
+            ?: found.find { it.id == id }
+            ?: listPosts.find { it.id == id }
+            ?: thread.find { it.id == id }
+            ?: profilePosts.find { it.id == id }
 
     private fun patch(id: String, copy: (Post) -> Post) {
         home = home.map { if (it.id == id) copy(it) else it }
@@ -236,14 +368,117 @@ class NexlyViewModel(app: Application) : AndroidViewModel(app) {
         saved = saved.map { if (it.id == id) copy(it) else it }
         found = found.map { if (it.id == id) copy(it) else it }
         listPosts = listPosts.map { if (it.id == id) copy(it) else it }
+        thread = thread.map { if (it.id == id) copy(it) else it }
+        profilePosts = profilePosts.map { if (it.id == id) copy(it) else it }
     }
 
+    private fun launchLoad(block: suspend () -> Unit) {
+        flight?.cancel()
+        flight = viewModelScope.launch {
+            busy = true
+            error = null
+            try {
+                block()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (caught: Exception) {
+                error = caught.message
+            } finally {
+                if (flight == coroutineContext[Job]) busy = false
+            }
+        }
+    }
+
+    private suspend fun load(kind: String, query: String, listId: String, append: Boolean) {
+        val current = session ?: return
+        try {
+            apply(kind, query, listId, append, current)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (caught: Exception) {
+            if (!recover(caught)) throw caught
+            val latest = session ?: return
+            apply(kind, query, listId, append, latest)
+        }
+    }
+
+    private suspend fun apply(kind: String, query: String, listId: String, append: Boolean, current: Session) {
+        val key = when (kind) {
+            "search" -> "search:$query"
+            "list" -> "list:$listId"
+            "thread" -> "thread:$listId"
+            "profile" -> "profile:$listId"
+            else -> kind
+        }
+        val pageToken = if (append) cursors[key] else null
+        if (append && pageToken.isNullOrBlank()) return
+        val result = withContext(Dispatchers.IO) { fetch(kind, current, query, listId, pageToken) }
+        val next = result.next?.takeIf { it.isNotBlank() && it != pageToken }
+        cursors[key] = next
+        val more = next != null
+        when (kind) {
+            "alerts" -> {
+                alerts = place(append, alerts, result.posts)
+                alertsMore = more
+                alertsReady = true
+            }
+            "saved" -> {
+                saved = place(append, saved, result.posts)
+                savedMore = more
+                savedReady = true
+            }
+            "search" -> {
+                found = place(append, found, result.posts)
+                foundMore = more
+            }
+            "list" -> {
+                listPosts = place(append, listPosts, result.posts)
+                listMore = more
+            }
+            "lists" -> {
+                lists = result.lists
+                listsReady = true
+            }
+            "thread" -> thread = result.posts
+            "profile" -> {
+                profilePosts = place(append, profilePosts, result.posts)
+                result.account?.let { profile = it }
+                profileMore = more
+            }
+            else -> {
+                home = place(append, home, result.posts)
+                homeMore = more
+            }
+        }
+    }
+
+    private fun fetch(kind: String, current: Session, query: String, listId: String, page: String?): Page {
+        val token = current.accessToken
+        val userId = current.account.id
+        return when (kind) {
+            "alerts" -> client.mentions(token, userId, page)
+            "saved" -> client.bookmarks(token, userId, page)
+            "search" -> client.search(token, query, page)
+            "list" -> client.listPosts(token, listId, page)
+            "lists" -> Page(lists = client.lists(token, userId))
+            "thread" -> Page(posts = client.thread(token, listId))
+            "profile" -> client.userTweets(token, listId, page).copy(account = client.user(token, listId))
+            else -> client.home(token, userId, page)
+        }
+    }
+
+    private fun place(append: Boolean, current: List<Post>, incoming: List<Post>) =
+        (if (append) current + incoming else incoming).distinctBy { it.id }
+
     private suspend fun store(token: JSONObject) {
-        val access = token.getString("access_token")
+        val access = token.optString("access_token")
+        if (access.isBlank()) throw IllegalStateException("X did not return a token.")
         val account = withContext(Dispatchers.IO) { client.me(access) }
-        val next = Session(access, token.optString("refresh_token").ifBlank { session?.refreshToken }, account)
+        val refresh = token.optString("refresh_token").ifBlank { session?.refreshToken }
+        val next = Session(access, refresh, account)
         client.save(next)
         session = next
+        meFresh = true
     }
 
     private suspend fun recover(caught: Exception): Boolean {
@@ -259,25 +494,40 @@ class NexlyViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun panelHz(): Int {
-        val display = if (Build.VERSION.SDK_INT >= 30) {
-            getApplication<Application>().display
-        } else {
-            @Suppress("DEPRECATION")
-            (getApplication<Application>().getSystemService(android.content.Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay
-        }
-        return display?.refreshRate?.toInt() ?: 60
-    }
-
-    private fun nearest(hz: Int) = when {
-        hz >= 110 -> 120
-        hz >= 80 -> 90
-        hz >= 45 -> 60
-        else -> 30
-    }
-
     private fun fileName(title: String, kind: String): String {
         val clean = title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "nexly" }.take(40)
         return if (kind == "video") "$clean.mp4" else "$clean.jpg"
     }
+}
+
+fun panelHz(context: Context): Int {
+    val display = if (Build.VERSION.SDK_INT >= 30) {
+        context.display
+    } else {
+        @Suppress("DEPRECATION")
+        (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay
+    }
+    return display?.refreshRate?.toInt()?.takeIf { it > 0 } ?: 60
+}
+
+fun applyFps(activity: Activity, fps: Int) {
+    val attrs = activity.window.attributes
+    val modes = if (Build.VERSION.SDK_INT >= 30) {
+        activity.display?.supportedModes
+    } else {
+        @Suppress("DEPRECATION")
+        activity.windowManager.defaultDisplay.supportedModes
+    }
+    val mode = modes?.minByOrNull { abs(it.refreshRate - fps) }
+    if (mode != null) attrs.preferredDisplayModeId = mode.modeId
+    @Suppress("DEPRECATION")
+    attrs.preferredRefreshRate = fps.toFloat()
+    activity.window.attributes = attrs
+}
+
+private fun nearest(hz: Int) = when {
+    hz >= 110 -> 120
+    hz >= 80 -> 90
+    hz >= 45 -> 60
+    else -> 30
 }
