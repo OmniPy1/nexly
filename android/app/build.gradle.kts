@@ -12,13 +12,24 @@ android {
         applicationId = "app.nexly.client"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.7.0"
+        versionCode = 12
+        versionName = "1.7.6"
     }
 
+    signingConfigs {
+        create("nexly") {
+            storeFile = file("../keystore/nexly.keystore")
+            storePassword = "nexlypass"
+            keyAlias = "nexly"
+            keyPassword = "nexlypass"
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("nexly")
+        }
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("nexly")
             isMinifyEnabled = false
         }
     }
