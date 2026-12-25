@@ -21,17 +21,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Build the client into the APK
-        run: |
-          npm ci
-          npx vite build --config vite.apk.config.ts
-
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
