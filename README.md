@@ -10,7 +10,7 @@ Connect an account on the welcome screen. Following, bookmarks, drafts, and aler
 
 For You stays unavailable. The algorithmic feed is not part of the official client API.
 
-Nexly starts as AMOLED black and gray. The floating bar is solid and follows the theme you pick. Glass is optional in Navigation. Violet, ice, amber, and ink are accents, not the starting look.
+Settings opens Labs. The toggles there change the feed, bar, media, and Assist, and they stay on this device.
 
 ## What is implemented
 

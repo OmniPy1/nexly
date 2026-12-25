@@ -123,6 +123,8 @@ function splitThread(text: string) {
 }
 
 export function AiView() {
+  const enabled = useNexly((state) => state.labs.experimentalAssist);
+  const patchLabs = useNexly((state) => state.patchLabs);
   const draft = useNexly((state) => (state.activeAccountId ? (state.drafts[state.activeAccountId] ?? "") : ""));
   const setDraft = useNexly((state) => state.setDraft);
   const pushScreen = useNexly((state) => state.pushScreen);
@@ -133,7 +135,18 @@ export function AiView() {
   const fits = [...joined].length <= CHAR_LIMIT;
   return (
     <div className="px-4 py-4">
+      {!enabled ? (
+        <div>
+          <p className="text-sm text-muted">Assist is off. It stays on this device when you turn it on.</p>
+          <button type="button" className="mt-4 min-h-11 rounded-xl bg-fg px-4 text-sm text-bg" onClick={() => patchLabs({ experimentalAssist: true })}>
+            Turn on
+          </button>
+        </div>
+      ) : null}
+      {enabled ? (
+        <>
       <p className="text-sm text-muted">On this device. Nothing is sent to a model. It will not post for you.</p>
+      <button type="button" className="mt-2 min-h-11 text-sm text-muted" onClick={() => patchLabs({ experimentalAssist: false })}>Turn off</button>
       <textarea value={text} onChange={(event) => setText(event.target.value)} rows={5} className="mt-4 w-full rounded-xl border border-line bg-surface px-3 py-3" />
       <div className="mt-3 flex gap-2">
         <button type="button" className="min-h-11 flex-1 rounded-xl border border-line" onClick={() => setText(tighten(text))}>
@@ -167,6 +180,8 @@ export function AiView() {
       >
         Use in composer
       </button>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -203,9 +218,10 @@ export function ModView() {
   const nav = useNexly((state) => state.nav);
   const privacySnap = useNexly((state) => state.privacy);
   const smartSnap = useNexly((state) => state.smart);
+  const labsSnap = useNexly((state) => state.labs);
   const snapshot = useMemo(
-    () => ({ theme, nav, privacy: privacySnap, smart: smartSnap }),
-    [theme, nav, privacySnap, smartSnap],
+    () => ({ theme, nav, privacy: privacySnap, smart: smartSnap, labs: labsSnap }),
+    [theme, nav, privacySnap, smartSnap, labsSnap],
   );
   const [name, setName] = useState("");
   const [message, setMessage] = useState<string | null>(null);

@@ -61,6 +61,7 @@ export function currentKey(screen: Screen): NavKey | null {
 function Items({ prefs, vertical }: { prefs: NavPrefs; vertical?: boolean }) {
   const screen = useNexly((state) => state.screen);
   const openScreen = useNexly((state) => state.openScreen);
+  const iconStyle = useNexly((state) => state.theme.iconStyle);
   const unread = useNexly((state) =>
     state.notices.some((notice) => notice.accountId === state.activeAccountId && !notice.read),
   );
@@ -88,7 +89,11 @@ function Items({ prefs, vertical }: { prefs: NavPrefs; vertical?: boolean }) {
                 current && "bg-accent text-accent-fg",
               )}
             >
-              <Icon className="size-5" strokeWidth={current ? 2.25 : 1.75} />
+              <Icon
+                className="size-5"
+                strokeWidth={iconStyle === "filled" ? 2.4 : current ? 2.25 : 1.75}
+                fill={iconStyle === "filled" && current ? "currentColor" : "none"}
+              />
               {key === "alerts" && unread ? (
                 <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-fg" />
               ) : null}

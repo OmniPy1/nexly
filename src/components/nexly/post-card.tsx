@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Bookmark, Heart, MessageCircle, Quote, Repeat2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/nexly/identity";
@@ -48,6 +48,9 @@ export function PostCard({ post, viaName, pinned }: { post: Post; viaName?: stri
   const removePost = useNexly((state) => state.removePost);
   const toggleMute = useNexly((state) => state.toggleMute);
   const pinPost = useNexly((state) => state.pinPost);
+  const theme = useNexly((state) => state.theme);
+  const labs = useNexly((state) => state.labs);
+  const start = useRef<{ x: number; y: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const author = accountById(accounts, post.authorId);
   const quote = post.quoteId ? posts.find((item) => item.id === post.quoteId) : undefined;
@@ -72,8 +75,48 @@ export function PostCard({ post, viaName, pinned }: { post: Post; viaName?: stri
     }
   }
 
+  const frames = post.media?.map((media, index) => (
+    <MediaFrame key={media.id} media={media} onOpen={() => pushScreen({ name: "media", postId: post.id, index })} />
+  ));
+  const textBlock = (
+    <button type="button" onClick={() => pushScreen({ name: "thread", id: post.id })} className="block w-full text-left">
+      <span className="flex flex-wrap items-baseline gap-x-2">
+        <span className="font-semibold">{author.name}</span>
+        <span className="text-sm text-muted">
+          @{author.handle} · {relTime(post.createdAt)}
+        </span>
+      </span>
+      <p className="mt-1 whitespace-pre-wrap text-base leading-relaxed">{post.text}</p>
+    </button>
+  );
+
   return (
-    <article className="mx-3 mb-3 overflow-hidden rounded-card border border-line bg-surface px-3 py-3">
+    <article
+      className={cn(
+        "mx-3 overflow-hidden rounded-card border border-line bg-surface",
+        theme.density === "compact" && "mb-1 px-2 py-2",
+        theme.density === "regular" && "mb-3 px-3 py-3",
+        theme.density === "roomy" && "mb-5 px-4 py-4",
+      )}
+      onPointerDown={(event) => {
+        start.current = { x: event.clientX, y: event.clientY };
+      }}
+      onPointerUp={(event) => {
+        if (!start.current || (!labs.swipeBookmark && !labs.swipeMute)) return;
+        const dx = event.clientX - start.current.x;
+        const dy = event.clientY - start.current.y;
+        start.current = null;
+        if (Math.abs(dx) < labs.swipeThreshold || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        if (dx > 0 && labs.swipeBookmark) {
+          bookmark(post.id);
+          toast("Bookmarked", { description: `As @${handle}` });
+        }
+        if (dx < 0 && labs.swipeMute && !mine) {
+          toggleMute(author.id);
+          toast(muted ? "Unmuted" : "Muted", { description: `@${author.handle}` });
+        }
+      }}
+    >
       {viaName ? <p className="mb-2 text-xs text-muted">{viaName} reposted</p> : null}
       <div className="flex gap-3">
         <button type="button" onClick={() => pushScreen({ name: "profile", handle: author.handle })} aria-label={author.name}>
@@ -93,26 +136,9 @@ export function PostCard({ post, viaName, pinned }: { post: Post; viaName?: stri
             </>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={() => pushScreen({ name: "thread", id: post.id })}
-                className="block w-full text-left"
-              >
-                <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-semibold">{author.name}</span>
-                  <span className="text-sm text-muted">
-                    @{author.handle} · {relTime(post.createdAt)}
-                  </span>
-                </span>
-                <p className="mt-1 whitespace-pre-wrap text-base leading-relaxed">{post.text}</p>
-              </button>
-              {post.media?.map((media, index) => (
-                <MediaFrame
-                  key={media.id}
-                  media={media}
-                  onOpen={() => pushScreen({ name: "media", postId: post.id, index })}
-                />
-              ))}
+              {theme.mediaFirst ? frames : null}
+              {textBlock}
+              {theme.mediaFirst ? null : frames}
               {quote && quoteAuthor ? (
                 <button
                   type="button"

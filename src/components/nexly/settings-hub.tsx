@@ -3,6 +3,7 @@ import { useNexly } from "@/lib/nexly/store";
 import type { Screen } from "@/lib/nexly/types";
 
 const ROWS: { screen: Screen; title: string; detail: string }[] = [
+  { screen: { name: "labs" }, title: "Labs", detail: "Searchable mods. Every toggle is real." },
   { screen: { name: "theme" }, title: "Theme", detail: "AMOLED black, gray, or an accent" },
   { screen: { name: "navstudio" }, title: "Navigation", detail: "Solid bar that follows the theme" },
   { screen: { name: "playground" }, title: "Playground", detail: "Try a layout, then keep or drop it" },

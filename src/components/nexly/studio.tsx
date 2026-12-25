@@ -100,6 +100,32 @@ export function ThemeStudio() {
         <span className="text-sm text-muted">{theme.reducedMotion ? "On" : "Off"}</span>
       </button>
       <Slider label="Radius" min={16} max={28} step={1} value={theme.radius} onChange={(radius) => patchTheme({ radius })} />
+      <p className="mt-5 text-xs font-medium tracking-wide text-muted uppercase">Type</p>
+      <div className="mt-2 flex gap-2">
+        {(["sm", "md", "lg"] as const).map((typeScale) => (
+          <Choice key={typeScale} value={typeScale} current={theme.typeScale} onPick={(value) => patchTheme({ typeScale: value })} label={typeScale} />
+        ))}
+      </div>
+      <p className="mt-5 text-xs font-medium tracking-wide text-muted uppercase">Font</p>
+      <div className="mt-2 flex gap-2">
+        {(["manrope", "system"] as const).map((font) => (
+          <Choice key={font} value={font} current={theme.font} onPick={(value) => patchTheme({ font: value })} label={font} />
+        ))}
+      </div>
+      <p className="mt-5 text-xs font-medium tracking-wide text-muted uppercase">Icons</p>
+      <div className="mt-2 flex gap-2">
+        {(["outline", "filled"] as const).map((iconStyle) => (
+          <Choice key={iconStyle} value={iconStyle} current={theme.iconStyle} onPick={(value) => patchTheme({ iconStyle: value })} label={iconStyle} />
+        ))}
+      </div>
+      <button type="button" className="mt-4 flex min-h-11 w-full items-center justify-between border-b border-line text-left" onClick={() => patchTheme({ mediaFirst: !theme.mediaFirst })}>
+        <span>Media first</span>
+        <span className="text-sm text-muted">{theme.mediaFirst ? "On" : "Off"}</span>
+      </button>
+      <button type="button" className="flex min-h-11 w-full items-center justify-between border-b border-line text-left" onClick={() => patchTheme({ captions: !theme.captions })}>
+        <span>Frame captions</span>
+        <span className="text-sm text-muted">{theme.captions ? "On" : "Off"}</span>
+      </button>
       <div className="mt-6 rounded-card border border-line bg-surface p-4">
         <p className="text-xs text-muted">Preview</p>
         <p className="mt-2 font-display text-xl font-semibold">The page keeps its place.</p>

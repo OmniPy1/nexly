@@ -2,8 +2,8 @@ import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { CHAR_LIMIT, makeId } from "@/lib/nexly/format";
 import { buildWorld } from "@/lib/nexly/seed";
-import { defaultTheme } from "@/lib/nexly/theme";
-import { emptyScope, type ExperienceProfile, type Media, type NavKey, type NavPrefs, type NList, type Notice, type Post, type PrivacyPrefs, type Scope, type Screen, type SmartPrefs, type ThemePrefs } from "@/lib/nexly/types";
+import { defaultLabs, defaultTheme } from "@/lib/nexly/theme";
+import { emptyScope, type ExperienceProfile, type LabsPrefs, type Media, type NavKey, type NavPrefs, type NList, type Notice, type Post, type PrivacyPrefs, type Scope, type Screen, type SmartPrefs, type ThemePrefs } from "@/lib/nexly/types";
 
 const world = buildWorld(Date.now());
 
@@ -58,6 +58,7 @@ type Data = {
   profiles: ExperienceProfile[];
   smart: SmartPrefs;
   privacy: PrivacyPrefs;
+  labs: LabsPrefs;
   screen: Screen;
   stack: Screen[];
 };
@@ -93,6 +94,8 @@ type Actions = {
   toggleNavKey: (key: NavKey) => void;
   patchSmart: (patch: Partial<SmartPrefs>) => void;
   patchPrivacy: (patch: Partial<PrivacyPrefs>) => void;
+  patchLabs: (patch: Partial<LabsPrefs>) => void;
+  applyPack: (theme: Partial<ThemePrefs>, nav: Partial<NavPrefs>, labs: Partial<LabsPrefs>) => void;
   saveProfile: (name: string) => void;
   applyProfile: (id: string) => void;
   deleteProfile: (id: string) => void;
@@ -123,6 +126,7 @@ const initial: Data = {
   scopes: { nova: { mutedIds: [], blockedIds: [], pinnedPostId: "p1" } },
   smart: defaultSmart,
   privacy: defaultPrivacy,
+  labs: defaultLabs,
   screen: { name: "welcome" },
   stack: [],
 };
@@ -454,6 +458,14 @@ export const useNexly = create<NexlyState>()(
       },
       patchSmart: (patch) => set({ smart: { ...get().smart, ...patch } }),
       patchPrivacy: (patch) => set({ privacy: { ...get().privacy, ...patch } }),
+      patchLabs: (patch) => set({ labs: { ...get().labs, ...patch } }),
+      applyPack: (theme, nav, labs) =>
+        set({
+          theme: { ...get().theme, ...theme },
+          nav: { ...get().nav, ...nav },
+          labs: { ...get().labs, ...labs },
+          navDraft: null,
+        }),
       saveProfile: (name) => {
         const trimmed = name.trim();
         if (!trimmed) return;
@@ -462,16 +474,17 @@ export const useNexly = create<NexlyState>()(
           name: trimmed,
           theme: get().theme,
           nav: get().nav,
+          labs: get().labs,
         };
         set({ profiles: [...get().profiles, profile] });
       },
       applyProfile: (id) => {
         const profile = get().profiles.find((item) => item.id === id);
         if (!profile) return;
-        set({ theme: profile.theme, nav: profile.nav, navDraft: null });
+        set({ theme: profile.theme, nav: profile.nav, labs: profile.labs ? { ...defaultLabs, ...profile.labs } : get().labs, navDraft: null });
       },
       deleteProfile: (id) => set({ profiles: get().profiles.filter((item) => item.id !== id) }),
-      resetAppearance: () => set({ theme: { ...defaultTheme }, nav: { ...defaultNav }, navDraft: null }),
+      resetAppearance: () => set({ theme: { ...defaultTheme }, nav: { ...defaultNav }, labs: { ...defaultLabs }, navDraft: null }),
       addList: (name) => {
         const me = get().activeAccountId;
         const trimmed = name.trim();
@@ -486,6 +499,7 @@ export const useNexly = create<NexlyState>()(
           nav: NavPrefs;
           privacy: PrivacyPrefs;
           smart: SmartPrefs;
+          labs: LabsPrefs;
         }>;
         if (!bundle.theme || !bundle.nav) return false;
         set({
@@ -493,6 +507,7 @@ export const useNexly = create<NexlyState>()(
           nav: { ...defaultNav, ...bundle.nav },
           privacy: { ...defaultPrivacy, ...(bundle.privacy ?? {}) },
           smart: { ...defaultSmart, ...(bundle.smart ?? {}) },
+          labs: { ...defaultLabs, ...(bundle.labs ?? {}) },
           navDraft: null,
         });
         return true;
@@ -516,6 +531,7 @@ export const useNexly = create<NexlyState>()(
         profiles: state.profiles,
         smart: state.smart,
         privacy: state.privacy,
+        labs: state.labs,
         screen: state.screen,
         stack: state.stack,
       }),
@@ -528,6 +544,7 @@ export const useNexly = create<NexlyState>()(
           nav: { ...defaultNav, ...(saved.nav ?? {}) },
           smart: { ...defaultSmart, ...(saved.smart ?? {}) },
           privacy: { ...defaultPrivacy, ...(saved.privacy ?? {}) },
+          labs: { ...defaultLabs, ...(saved.labs ?? {}) },
           scopes: saved.scopes ?? current.scopes,
         };
       },
@@ -541,5 +558,6 @@ export function bundleSnapshot(state: NexlyState) {
     nav: state.nav,
     privacy: state.privacy,
     smart: state.smart,
+    labs: state.labs,
   };
 }

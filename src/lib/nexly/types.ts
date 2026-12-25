@@ -78,6 +78,22 @@ export type ThemePrefs = {
   amoled: boolean;
   reducedMotion: boolean;
   radius: number;
+  typeScale: "sm" | "md" | "lg";
+  density: "compact" | "regular" | "roomy";
+  mediaFirst: boolean;
+  captions: boolean;
+  iconStyle: "outline" | "filled";
+  font: "manrope" | "system";
+};
+
+export type LabsPrefs = {
+  stories: boolean;
+  swipeBookmark: boolean;
+  swipeMute: boolean;
+  swipeThreshold: number;
+  dataSaver: boolean;
+  experimentalAssist: boolean;
+  showForYou: boolean;
 };
 
 export type PrivacyPrefs = {
@@ -104,6 +120,7 @@ export type ExperienceProfile = {
   name: string;
   theme: ThemePrefs;
   nav: NavPrefs;
+  labs?: LabsPrefs;
 };
 
 export type Screen =
@@ -131,4 +148,9 @@ export type Screen =
   | { name: "diagnostics" }
   | { name: "accounts" }
   | { name: "communities" }
-  | { name: "messages" };
+  | { name: "messages" }
+  | { name: "labs" }
+  | { name: "feedstudio" }
+  | { name: "gestures" }
+  | { name: "performance" }
+  | { name: "store" };

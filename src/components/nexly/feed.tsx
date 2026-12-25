@@ -47,6 +47,7 @@ export function Feed() {
   const activeAccountId = useNexly((state) => state.activeAccountId);
   const scopes = useNexly((state) => state.scopes);
   const smart = useNexly((state) => state.smart);
+  const labs = useNexly((state) => state.labs);
   const items = useMemo(
     () => selectHome({ posts, accounts, activeAccountId, smart, scopes }),
     [posts, accounts, activeAccountId, smart, scopes],
@@ -59,15 +60,17 @@ export function Feed() {
 
   return (
     <div>
-      <Stories />
+      {labs.stories ? <Stories /> : null}
       <div className="flex items-end justify-between px-4 pb-2 pt-1">
         <div>
           <h2 className="font-display text-lg font-semibold tracking-tight">Following</h2>
           {account ? <p className="text-xs text-muted">@{account.handle}</p> : null}
         </div>
-        <button type="button" className="min-h-11 text-sm text-muted" onClick={() => openScreen({ name: "foryou" })}>
-          For you
-        </button>
+        {labs.showForYou ? (
+          <button type="button" className="min-h-11 text-sm text-muted" onClick={() => openScreen({ name: "foryou" })}>
+            For you
+          </button>
+        ) : null}
       </div>
       {filtering ? (
         <div className="flex items-center justify-between gap-3 px-4">

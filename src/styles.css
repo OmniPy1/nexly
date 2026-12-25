@@ -148,6 +148,10 @@
   }
 }
 
+:root[data-font="system"] {
+  --font-sans: system-ui, sans-serif;
+}
+
 .nx-frame {
   aspect-ratio: 4 / 5;
   width: 100%;

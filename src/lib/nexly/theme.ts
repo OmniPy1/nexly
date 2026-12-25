@@ -1,4 +1,4 @@
-import type { ThemePrefs } from "@/lib/nexly/types";
+import type { LabsPrefs, ThemePrefs } from "@/lib/nexly/types";
 
 export const defaultTheme: ThemePrefs = {
   appearance: "dark",
@@ -6,6 +6,22 @@ export const defaultTheme: ThemePrefs = {
   amoled: true,
   reducedMotion: false,
   radius: 22,
+  typeScale: "md",
+  density: "regular",
+  mediaFirst: true,
+  captions: true,
+  iconStyle: "outline",
+  font: "manrope",
+};
+
+export const defaultLabs: LabsPrefs = {
+  stories: true,
+  swipeBookmark: false,
+  swipeMute: false,
+  swipeThreshold: 72,
+  dataSaver: false,
+  experimentalAssist: true,
+  showForYou: true,
 };
 
 export function applyTheme(theme: ThemePrefs) {
@@ -17,5 +33,8 @@ export function applyTheme(theme: ThemePrefs) {
   root.dataset.accent = theme.accent;
   root.dataset.amoled = theme.amoled && dark ? "1" : "0";
   root.dataset.motion = theme.reducedMotion ? "reduce" : "full";
+  root.dataset.font = theme.font;
+  root.dataset.density = theme.density;
   root.style.setProperty("--nx-radius", `${theme.radius}px`);
+  root.style.fontSize = theme.typeScale === "sm" ? "15px" : theme.typeScale === "lg" ? "18px" : "16px";
 }

@@ -6,6 +6,7 @@ import { Feed, ForYouNotice } from "@/components/nexly/feed";
 import { Avatar, Mark } from "@/components/nexly/identity";
 import { MediaViewer } from "@/components/nexly/media-viewer";
 import { AiView, DiagnosticsView, MediaLab, ModView, PrivacyView, SmartView } from "@/components/nexly/modules";
+import { FeedStudio, GestureStudio, LabsHub, PerformanceView, StoreView } from "@/components/nexly/labs";
 import { FloatingNav, Rail } from "@/components/nexly/nav";
 import { BookmarksView, ListDetail, ListsView, NotificationsView } from "@/components/nexly/panels";
 import { ProfileView } from "@/components/nexly/profile";
@@ -80,6 +81,16 @@ function titleFor(screen: Screen) {
       return "Communities";
     case "messages":
       return "Messages";
+    case "labs":
+      return "Labs";
+    case "feedstudio":
+      return "Feed";
+    case "gestures":
+      return "Gestures";
+    case "performance":
+      return "Performance";
+    case "store":
+      return "Store";
     default:
       return "Nexly";
   }
@@ -154,6 +165,16 @@ function ScreenBody() {
           </p>
         </div>
       );
+    case "labs":
+      return <LabsHub />;
+    case "feedstudio":
+      return <FeedStudio />;
+    case "gestures":
+      return <GestureStudio />;
+    case "performance":
+      return <PerformanceView />;
+    case "store":
+      return <StoreView />;
     default:
       return null;
   }
