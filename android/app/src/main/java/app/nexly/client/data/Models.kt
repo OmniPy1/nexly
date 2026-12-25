@@ -84,3 +84,27 @@ data class Look(
     val gestures: Boolean = true,
     val imageFormat: String = "jpeg",
 )
+
+data class Trend(
+    val name: String,
+    val query: String,
+    val volume: Int = 0,
+)
+
+data class CustomFeed(
+    val id: String,
+    val name: String,
+    val query: String,
+)
+
+data class Draft(
+    val id: String,
+    val text: String,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+data class MuteRule(
+    val id: String,
+    val pattern: String,
+    val kind: String = "keyword",
+)
