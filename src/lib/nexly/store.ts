@@ -123,7 +123,11 @@ function toggleId(list: string[], id: string) {
   return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
 }
 
-const emptyConfig: XConfig = { clientId: "", clientSecret: "", redirectUri: "" };
+const emptyConfig: XConfig = {
+  clientId: "NGFueWVkWEZiUWFhSWp1SHBlYTU6MTpjaQ",
+  clientSecret: "",
+  redirectUri: "nexly://callback",
+};
 
 const initial: Data = {
   connectedIds: [],
@@ -572,7 +576,7 @@ export const useNexly = create<NexlyState>()(
         }),
     }),
     {
-      name: "nexly-v4",
+      name: "nexly-v5",
       storage: createJSONStorage(() => safeStorage),
       partialize: (state) => ({
         connectedIds: state.connectedIds,

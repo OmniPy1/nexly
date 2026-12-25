@@ -72,7 +72,7 @@ export function Welcome() {
       <Mark className="size-10" />
       <h1 className="mt-8 font-display text-4xl font-semibold tracking-tight">Nexly</h1>
       <p className="mt-3 max-w-[38ch] text-base leading-relaxed text-muted">
-        Sign in with the X account you already have. Create an app at developer.x.com, enable OAuth 2.0, and paste the Client ID.
+        Your NexlyClient app is connected. Tap Sign in with X and approve it. That opens your real account.
       </p>
       <label className="mt-8 block text-sm">
         Client ID
