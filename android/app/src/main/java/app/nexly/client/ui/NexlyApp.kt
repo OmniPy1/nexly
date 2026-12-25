@@ -217,7 +217,7 @@ fun NexlyApp(model: NexlyViewModel) {
             if (!model.usingWeb && model.session != null) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(palette.raised).padding(12.dp)) {
                     Text("This account is on the official API. Feeds stay empty without credits.", color = palette.text, fontSize = 13.sp)
-                    TextButton(onClick = { cookieLogin = true }) { Text("Switch to free web sign-in", color = palette.accent) }
+                    TextButton(onClick = { model.signOut() }) { Text("Sign out and use free web sign-in", color = palette.accent) }
                 }
             }
             if (model.offline) {
