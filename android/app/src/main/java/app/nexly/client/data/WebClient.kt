@@ -1,212 +1,373 @@
 package app.nexly.client.data
 
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
+/** Thrown when X answers 429. [resetAt] is epoch seconds when the window reopens, or 0. */
+class RateLimitedException(val resetAt: Long) : IllegalStateException(
+    if (resetAt > 0) {
+        val minutes = ((resetAt - System.currentTimeMillis() / 1000) / 60).coerceAtLeast(1)
+        "X is rate limiting this account. Try again in about $minutes min."
+    } else "X is rate limiting this account. Try again in a few minutes.",
+)
+
+/** Thrown when the web cookies no longer work (logged out on x.com, or locked). */
+class WebSessionExpiredException(detail: String) : IllegalStateException("Web sign-in expired. Sign in again with X. ($detail)")
+
+/**
+ * The free x.com web GraphQL path, the same one QuaX and other open-source clients use.
+ * Auth is the user's own auth_token + ct0 cookies plus the public web bearer token.
+ * Query IDs and feature flags live in [GraphQL].
+ */
 class WebClient {
     private val http = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
+    private val jsonType = "application/json".toMediaType()
+    private val agent = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
-    private val bearer = "Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
-    private val features = """
-        {
-          "rweb_video_screen_enabled": false,
-          "profile_label_improvements_pcf_label_in_post_enabled": true,
-          "responsive_web_profile_redirect_enabled": true,
-          "rweb_tipjar_consumption_enabled": true,
-          "verified_phone_label_enabled": false,
-          "creator_subscriptions_tweet_preview_api_enabled": true,
-          "responsive_web_graphql_timeline_navigation_enabled": true,
-          "responsive_web_graphql_skip_user_profile_image_extensions_enabled": false,
-          "premium_content_api_read_enabled": false,
-          "communities_web_enable_tweet_community_results_fetch": true,
-          "c9s_tweet_anatomy_moderator_badge_enabled": true,
-          "responsive_web_grok_analyze_button_fetch_trends_enabled": false,
-          "responsive_web_grok_analyze_post_followups_enabled": true,
-          "responsive_web_jetfuel_frame": true,
-          "responsive_web_grok_share_attachment_enabled": true,
-          "articles_preview_enabled": true,
-          "responsive_web_edit_tweet_api_enabled": true,
-          "graphql_is_translatable_rweb_tweet_is_translatable_enabled": true,
-          "view_counts_everywhere_api_enabled": true,
-          "longform_notetweets_consumption_enabled": true,
-          "responsive_web_twitter_article_tweet_consumption_enabled": true,
-          "tweet_awards_web_tipping_enabled": false,
-          "responsive_web_grok_show_grok_translated_post": false,
-          "responsive_web_grok_analysis_button_from_backend": true,
-          "creator_subscriptions_quote_tweet_preview_enabled": false,
-          "freedom_of_speech_not_reach_fetch_enabled": true,
-          "standardized_nudges_misinfo": true,
-          "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": true,
-          "longform_notetweets_rich_text_read_enabled": true,
-          "longform_notetweets_inline_media_enabled": true,
-          "responsive_web_grok_image_annotation_enabled": true,
-          "responsive_web_grok_community_note_auto_translation_is_enabled": false,
-          "responsive_web_enhance_cards_enabled": false
-        }
-    """.trimIndent()
+    // ---- reads ----
 
-    fun home(cookies: String, cursor: String?): Page {
+    fun home(cookies: String, cursor: String?, forYou: Boolean = false): Page {
         val variables = JSONObject()
             .put("count", 20)
-            .put("includePromotedContent", true)
-            .put("withQuickPromoteEligibilityTweetFields", true)
-            .put("withVoice", true)
-        if (!cursor.isNullOrBlank()) variables.put("cursor", cursor)
-        return timeline(cookies, "x_pyAlrvLS_gpSMHQGEoLQ", "HomeTimeline", variables)
+            .put("includePromotedContent", false)
+            .put("requestContext", "launch")
+            .put("withCommunity", true)
+        if (!forYou) variables.put("enableRanking", false)
+        cursor?.takeIf { it.isNotBlank() }?.let { variables.put("cursor", it) }
+        return timeline(cookies, if (forYou) GraphQL.HOME else GraphQL.HOME_LATEST, variables)
     }
 
     fun userTweets(cookies: String, userId: String, cursor: String?): Page {
         val variables = JSONObject()
             .put("userId", userId)
             .put("count", 20)
-            .put("includePromotedContent", true)
+            .put("includePromotedContent", false)
             .put("withQuickPromoteEligibilityTweetFields", true)
             .put("withVoice", true)
-            .put("withV2Timeline", true)
-        if (!cursor.isNullOrBlank()) variables.put("cursor", cursor)
-        return timeline(cookies, "7_KBXBpG0zBPRN6UCIV0-w", "UserTweets", variables)
+        cursor?.takeIf { it.isNotBlank() }?.let { variables.put("cursor", it) }
+        return timeline(cookies, GraphQL.USER_TWEETS, variables)
     }
 
-    fun search(cookies: String, query: String, cursor: String?): Page {
+    fun search(cookies: String, query: String, cursor: String?, product: String = "Latest"): Page {
         val variables = JSONObject()
             .put("rawQuery", query)
             .put("count", 20)
             .put("querySource", "typed_query")
-            .put("product", "Latest")
-        if (!cursor.isNullOrBlank()) variables.put("cursor", cursor)
-        return timeline(cookies, "vLHjqbDv7TPFMBkIIO1nOA", "SearchTimeline", variables)
+            .put("product", product)
+        cursor?.takeIf { it.isNotBlank() }?.let { variables.put("cursor", it) }
+        return timeline(cookies, GraphQL.SEARCH, variables)
     }
 
-    fun viewer(cookies: String): Account = legacyAccount(get(cookies, "https://x.com/i/api/1.1/account/verify_credentials.json?skip_status=true&include_entities=false"))
+    fun bookmarks(cookies: String, cursor: String?): Page {
+        val variables = JSONObject().put("count", 20).put("includePromotedContent", false)
+        cursor?.takeIf { it.isNotBlank() }?.let { variables.put("cursor", it) }
+        return timeline(cookies, GraphQL.BOOKMARKS, variables)
+    }
 
-    fun user(cookies: String, userId: String): Account =
-        legacyAccount(get(cookies, "https://x.com/i/api/1.1/users/show.json?user_id=${enc(userId)}"))
+    fun listPosts(cookies: String, listId: String, cursor: String?): Page {
+        val variables = JSONObject().put("listId", listId).put("count", 20)
+        cursor?.takeIf { it.isNotBlank() }?.let { variables.put("cursor", it) }
+        return timeline(cookies, GraphQL.LIST_TWEETS, variables)
+    }
 
-    fun people(cookies: String, userId: String, kind: String): List<Account> {
-        val path = if (kind == "following") "friends/list.json" else "followers/list.json"
-        val users = get(cookies, "https://x.com/i/api/1.1/$path?user_id=${enc(userId)}&count=50&skip_status=true").optJSONArray("users")
-            ?: return emptyList()
-        return buildList {
-            for (index in 0 until users.length()) {
-                val item = users.optJSONObject(index) ?: continue
-                if (item.optString("id_str").isBlank()) continue
-                add(legacyAccount(item))
-            }
+    fun thread(cookies: String, id: String): List<Post> {
+        val variables = JSONObject()
+            .put("focalTweetId", id)
+            .put("referrer", "tweet")
+            .put("with_rux_injections", false)
+            .put("rankingMode", "Relevance")
+            .put("includePromotedContent", false)
+            .put("withCommunity", true)
+            .put("withQuickPromoteEligibilityTweetFields", true)
+            .put("withBirdwatchNotes", true)
+            .put("withVoice", true)
+        return timeline(cookies, GraphQL.TWEET_DETAIL, variables).posts
+    }
+
+    fun user(cookies: String, userId: String): Account {
+        val variables = JSONObject().put("userId", userId).put("withSafetyModeUserFields", true)
+        val json = call(cookies, GraphQL.USER_BY_ID, variables)
+        val result = json.optJSONObject("data")?.optJSONObject("user")?.optJSONObject("result")
+            ?: throw IllegalStateException("X did not return that profile.")
+        return accountOf(result) ?: throw IllegalStateException("X did not return that profile.")
+    }
+
+    fun people(cookies: String, userId: String, kind: String, cursor: String? = null): Pair<List<Account>, String?> {
+        val variables = JSONObject().put("userId", userId).put("count", 40).put("includePromotedContent", false)
+        cursor?.takeIf { it.isNotBlank() }?.let { variables.put("cursor", it) }
+        val json = call(cookies, if (kind == "followers") GraphQL.FOLLOWERS else GraphQL.FOLLOWING, variables)
+        val people = mutableListOf<Account>()
+        var next: String? = null
+        walkEntries(json) { entryId, content ->
+            if (entryId.startsWith("cursor-bottom")) next = content.optString("value").ifBlank { null }
+            content.optJSONObject("itemContent")?.optJSONObject("user_results")?.optJSONObject("result")
+                ?.let { accountOf(it) }?.let { people.add(it) }
         }
+        return people.distinctBy { it.id } to next
     }
 
+    /** Trending topics from the web Explore "Trending" timeline. Empty when X changes its shape. */
     fun trends(cookies: String): List<Trend> {
-        val text = getRaw(cookies, "https://x.com/i/api/1.1/trends/place.json?id=1")
-        val root = JSONArray(text)
-        val items = root.optJSONObject(0)?.optJSONArray("trends") ?: return emptyList()
-        return buildList {
-            for (index in 0 until items.length()) {
-                val item = items.optJSONObject(index) ?: continue
-                val name = item.optString("name")
-                if (name.isBlank()) continue
-                add(Trend(name, item.optString("query").ifBlank { name }, item.optInt("tweet_volume")))
-            }
+        val variables = JSONObject().put("timelineId", GraphQL.TRENDING_TIMELINE).put("count", 30)
+            .put("withQuickPromoteEligibilityTweetFields", true)
+        val json = call(cookies, GraphQL.GENERIC_TIMELINE, variables)
+        val found = mutableListOf<Trend>()
+        collectTrends(json, found)
+        return found.distinctBy { it.name }
+    }
+
+    // ---- writes ----
+
+    fun like(cookies: String, postId: String) = mutate(cookies, GraphQL.FAVORITE, JSONObject().put("tweet_id", postId))
+    fun unlike(cookies: String, postId: String) = mutate(cookies, GraphQL.UNFAVORITE, JSONObject().put("tweet_id", postId))
+    fun repost(cookies: String, postId: String) = mutate(cookies, GraphQL.RETWEET, JSONObject().put("tweet_id", postId).put("dark_request", false))
+    fun unrepost(cookies: String, postId: String) = mutate(cookies, GraphQL.UNRETWEET, JSONObject().put("source_tweet_id", postId).put("dark_request", false))
+    fun bookmark(cookies: String, postId: String) = mutate(cookies, GraphQL.BOOKMARK, JSONObject().put("tweet_id", postId))
+    fun unbookmark(cookies: String, postId: String) = mutate(cookies, GraphQL.UNBOOKMARK, JSONObject().put("tweet_id", postId))
+    fun remove(cookies: String, postId: String) = mutate(cookies, GraphQL.DELETE_TWEET, JSONObject().put("tweet_id", postId).put("dark_request", false))
+
+    fun post(cookies: String, text: String, replyTo: String?, quoteOf: String?) {
+        val variables = JSONObject()
+            .put("tweet_text", text)
+            .put("dark_request", false)
+            .put("media", JSONObject().put("media_entities", JSONArray()).put("possibly_sensitive", false))
+            .put("semantic_annotation_ids", JSONArray())
+        if (!replyTo.isNullOrBlank()) {
+            variables.put("reply", JSONObject().put("in_reply_to_tweet_id", replyTo).put("exclude_reply_user_ids", JSONArray()))
+        }
+        if (!quoteOf.isNullOrBlank()) variables.put("attachment_url", "https://x.com/i/status/$quoteOf")
+        val json = call(cookies, GraphQL.CREATE_TWEET, variables)
+        val errors = json.optJSONArray("errors")
+        if (errors != null && errors.length() > 0) {
+            throw IllegalStateException(errors.optJSONObject(0)?.optString("message") ?: "X did not accept the post.")
         }
     }
 
-    private fun legacyAccount(data: JSONObject) = Account(
-        id = data.optString("id_str"),
-        name = data.optString("name"),
-        handle = data.optString("screen_name"),
-        portrait = data.optString("profile_image_url_https").ifBlank { null },
-        bio = data.optString("description"),
-        followers = data.optInt("followers_count"),
-        following = data.optInt("friends_count"),
-        youFollow = data.optBoolean("following"),
-    )
-
-    private fun timeline(cookies: String, queryId: String, operation: String, variables: JSONObject): Page {
-        val url = "https://x.com/i/api/graphql/$queryId/$operation?variables=${enc(variables.toString())}&features=${enc(features)}"
-        val json = get(cookies, url)
-        return parseTimeline(json)
-    }
-
-    private fun get(cookies: String, url: String): JSONObject = JSONObject(getRaw(cookies, url))
-
-    private fun getRaw(cookies: String, url: String): String {
-        val ct0 = cookies.split(";").map { it.trim() }.find { it.startsWith("ct0=") }?.substringAfter("=") ?: ""
-        val request = Request.Builder()
-            .url(url)
-            .addHeader("authorization", bearer)
-            .addHeader("cookie", cookies)
-            .addHeader("x-csrf-token", ct0)
-            .addHeader("x-twitter-active-user", "yes")
-            .addHeader("x-twitter-auth-type", "OAuth2Session")
-            .addHeader("user-agent", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
-            .addHeader("accept", "*/*")
-            .addHeader("referer", "https://x.com/")
-            .build()
-        http.newCall(request).execute().use { response ->
-            val text = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                throw IllegalStateException("Web session ${response.code}: ${text.take(180)}")
-            }
-            return text
+    private fun mutate(cookies: String, op: GqlOp, variables: JSONObject) {
+        val json = call(cookies, op, variables)
+        val errors = json.optJSONArray("errors")
+        if (errors != null && errors.length() > 0) {
+            val message = errors.optJSONObject(0)?.optString("message").orEmpty()
+            // Already liked / already bookmarked are fine.
+            if (!message.contains("already", ignoreCase = true)) throw IllegalStateException(message.ifBlank { "X refused that action." })
         }
     }
 
-    private fun parseTimeline(json: JSONObject): Page {
-        val instructions = json.optJSONObject("data")
-            ?.optJSONObject("home")?.optJSONObject("home_timeline_urt")
-            ?.optJSONArray("instructions")
-            ?: json.optJSONObject("data")
-                ?.optJSONObject("user")?.optJSONObject("result")?.optJSONObject("timeline_v2")?.optJSONObject("timeline")
-                ?.optJSONArray("instructions")
-            ?: json.optJSONObject("data")
-                ?.optJSONObject("search_by_raw_query")?.optJSONObject("search_timeline")?.optJSONObject("timeline")
-                ?.optJSONArray("instructions")
-            ?: return Page(emptyList(), null)
+    // ---- transport ----
 
+    private fun timeline(cookies: String, op: GqlOp, variables: JSONObject): Page {
+        val json = call(cookies, op, variables)
         val posts = mutableListOf<Post>()
         var next: String? = null
-        for (i in 0 until instructions.length()) {
-            val inst = instructions.optJSONObject(i) ?: continue
-            if (inst.optString("type") != "TimelineAddEntries") continue
-            val entries = inst.optJSONArray("entries") ?: continue
-            for (j in 0 until entries.length()) {
-                val entry = entries.optJSONObject(j) ?: continue
-                val content = entry.optJSONObject("content") ?: continue
-                val entryId = entry.optString("entryId")
-                if (entryId.startsWith("cursor-bottom")) {
-                    next = content.optString("value").ifBlank { null }
-                    continue
-                }
-                val item = content.optJSONObject("itemContent")?.optJSONObject("tweet_results")?.optJSONObject("result") ?: continue
-                postFrom(item)?.let { posts.add(it) }
+        walkEntries(json) { entryId, content ->
+            if (entryId.startsWith("cursor-bottom") || content.optString("cursorType") == "Bottom") {
+                next = content.optString("value").ifBlank { next }
+                return@walkEntries
+            }
+            if (entryId.startsWith("promoted")) return@walkEntries
+            val result = content.optJSONObject("itemContent")?.optJSONObject("tweet_results")?.optJSONObject("result")
+            if (result != null) {
+                if (content.optJSONObject("itemContent")?.has("promotedMetadata") == true) return@walkEntries
+                postFrom(result)?.let { posts.add(it) }
             }
         }
-        return Page(posts, next)
+        return Page(posts.distinctBy { it.id }, next)
     }
 
-    private fun postFrom(result: JSONObject): Post? {
+    fun call(cookies: String, op: GqlOp, variables: JSONObject): JSONObject {
+        val url = StringBuilder(GraphQL.BASE).append(op.path)
+        val request = Request.Builder()
+        if (op.method == "POST") {
+            val body = JSONObject().put("variables", variables).put("queryId", op.queryId)
+            op.features?.let { body.put("features", JSONObject(it)) }
+            op.fieldToggles?.let { body.put("fieldToggles", JSONObject(it)) }
+            request.url(url.toString()).post(body.toString().toRequestBody(jsonType))
+        } else {
+            url.append("?variables=").append(enc(variables.toString()))
+            op.features?.let { url.append("&features=").append(enc(it)) }
+            op.fieldToggles?.let { url.append("&fieldToggles=").append(enc(it)) }
+            request.url(url.toString()).get()
+        }
+        val ct0 = cookieValue(cookies, "ct0") ?: throw WebSessionExpiredException("missing ct0")
+        request
+            .header("authorization", GraphQL.BEARER)
+            .header("cookie", cookies)
+            .header("x-csrf-token", ct0)
+            .header("x-twitter-active-user", "yes")
+            .header("x-twitter-auth-type", "OAuth2Session")
+            .header("x-twitter-client-language", Locale.getDefault().language.ifBlank { "en" })
+            .header("user-agent", agent)
+            .header("accept", "*/*")
+            .header("origin", "https://x.com")
+            .header("referer", "https://x.com/")
+        http.newCall(request.build()).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            when (response.code) {
+                429 -> throw RateLimitedException(response.header("x-rate-limit-reset")?.toLongOrNull() ?: 0)
+                401, 403 -> throw WebSessionExpiredException("HTTP ${response.code}")
+            }
+            if (!response.isSuccessful) throw IllegalStateException("X web ${op.name} failed (${response.code}). If this keeps happening, the query id may need updating.")
+            return try { JSONObject(text) } catch (_: Exception) { throw IllegalStateException("X sent an unreadable answer for ${op.name}.") }
+        }
+    }
+
+    // ---- parsing ----
+
+    private fun walkEntries(json: JSONObject, visit: (String, JSONObject) -> Unit) {
+        val instructions = findInstructions(json) ?: return
+        for (i in 0 until instructions.length()) {
+            val inst = instructions.optJSONObject(i) ?: continue
+            val entries = when (inst.optString("type")) {
+                "TimelineAddEntries" -> inst.optJSONArray("entries")
+                "TimelinePinEntry", "TimelineReplaceEntry" -> JSONArray().put(inst.optJSONObject("entry"))
+                else -> null
+            } ?: continue
+            for (j in 0 until entries.length()) {
+                val entry = entries.optJSONObject(j) ?: continue
+                val entryId = entry.optString("entryId")
+                val content = entry.optJSONObject("content") ?: continue
+                visit(entryId, content)
+                val items = content.optJSONArray("items") ?: continue
+                for (k in 0 until items.length()) {
+                    val item = items.optJSONObject(k)?.optJSONObject("item") ?: continue
+                    visit(items.optJSONObject(k)?.optString("entryId").orEmpty(), item)
+                }
+            }
+        }
+    }
+
+    private fun findInstructions(node: Any?, depth: Int = 0): JSONArray? {
+        if (depth > 8) return null
+        when (node) {
+            is JSONObject -> {
+                node.optJSONArray("instructions")?.let { return it }
+                val keys = node.keys()
+                while (keys.hasNext()) findInstructions(node.opt(keys.next()), depth + 1)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun collectTrends(node: Any?, out: MutableList<Trend>, depth: Int = 0) {
+        if (depth > 14) return
+        when (node) {
+            is JSONObject -> {
+                if (node.optString("itemType") == "TimelineTrend" || node.optString("__typename") == "TimelineTrend") {
+                    val name = node.optString("name")
+                    if (name.isNotBlank()) {
+                        val meta = node.optJSONObject("trend_metadata")
+                        out.add(
+                            Trend(
+                                name = name,
+                                context = meta?.optString("domain_context").orEmpty(),
+                                postCount = meta?.optString("meta_description").orEmpty(),
+                                query = trendQuery(node) ?: name,
+                            ),
+                        )
+                    }
+                    return
+                }
+                val keys = node.keys()
+                while (keys.hasNext()) collectTrends(node.opt(keys.next()), out, depth + 1)
+            }
+            is JSONArray -> for (i in 0 until node.length()) collectTrends(node.opt(i), out, depth + 1)
+        }
+    }
+
+    private fun trendQuery(node: JSONObject): String? {
+        val url = node.optJSONObject("trend_url")?.optString("url") ?: return null
+        val q = Regex("[?&]query=([^&]+)").find(url)?.groupValues?.get(1) ?: return null
+        return runCatching { URLDecoder.decode(q, "UTF-8") }.getOrNull()
+    }
+
+    private fun unwrap(result: JSONObject): JSONObject =
+        if (result.optString("__typename") == "TweetWithVisibilityResults") result.optJSONObject("tweet") ?: result else result
+
+    private fun postFrom(raw: JSONObject): Post? {
+        val result = unwrap(raw)
         val legacy = result.optJSONObject("legacy") ?: return null
-        val core = result.optJSONObject("core")?.optJSONObject("user_results")?.optJSONObject("result")
-        val userLegacy = core?.optJSONObject("legacy")
+        val retweeted = legacy.optJSONObject("retweeted_status_result")?.optJSONObject("result")
+        if (retweeted != null) {
+            val inner = postFrom(retweeted) ?: return null
+            val by = authorOf(result)
+            return inner.copy(repostedBy = by?.name ?: "")
+        }
+        val author = authorOf(result)
         val id = legacy.optString("id_str").ifBlank { result.optString("rest_id") }
         if (id.isBlank()) return null
+        val note = result.optJSONObject("note_tweet")?.optJSONObject("note_tweet_results")?.optJSONObject("result")?.optString("text")
+        val quoted = result.optJSONObject("quoted_status_result")?.optJSONObject("result")?.let { unwrap(it) }
+        val quotedLegacy = quoted?.optJSONObject("legacy")
         return Post(
             id = id,
-            authorId = core?.optString("rest_id") ?: "",
-            authorName = userLegacy?.optString("name") ?: "",
-            authorHandle = userLegacy?.optString("screen_name") ?: "",
-            authorPortrait = userLegacy?.optString("profile_image_url_https"),
-            text = legacy.optString("full_text") ?: legacy.optString("text"),
-            createdAt = legacy.optString("created_at"),
+            authorId = author?.id ?: legacy.optString("user_id_str"),
+            authorName = author?.name.orEmpty(),
+            authorHandle = author?.handle.orEmpty(),
+            authorPortrait = author?.portrait,
+            text = cleanText(note?.takeIf { it.isNotBlank() } ?: legacy.optString("full_text", legacy.optString("text")), legacy),
+            createdAt = isoDate(legacy.optString("created_at")),
             media = mediaOf(legacy),
             likes = legacy.optInt("favorite_count"),
             reposts = legacy.optInt("retweet_count"),
             replies = legacy.optInt("reply_count"),
+            liked = legacy.optBoolean("favorited"),
+            saved = legacy.optBoolean("bookmarked"),
+            reposted = legacy.optBoolean("retweeted"),
+            quoteText = quotedLegacy?.optString("full_text").orEmpty(),
+            quoteHandle = quoted?.let { authorOf(it)?.handle }.orEmpty(),
+        )
+    }
+
+    private fun cleanText(text: String, legacy: JSONObject): String {
+        var out = text
+        // Drop the trailing t.co link X appends for attached media; expand other links.
+        legacy.optJSONObject("entities")?.optJSONArray("urls")?.let { urls ->
+            for (i in 0 until urls.length()) {
+                val u = urls.optJSONObject(i) ?: continue
+                val short = u.optString("url")
+                val long = u.optString("expanded_url")
+                if (short.isNotBlank() && long.isNotBlank()) out = out.replace(short, long)
+            }
+        }
+        legacy.optJSONObject("extended_entities")?.optJSONArray("media")?.optJSONObject(0)?.optString("url")?.let { mediaLink ->
+            if (mediaLink.isNotBlank()) out = out.replace(mediaLink, "").trim()
+        }
+        return out.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+    }
+
+    private fun authorOf(result: JSONObject): Account? =
+        result.optJSONObject("core")?.optJSONObject("user_results")?.optJSONObject("result")?.let { accountOf(it) }
+
+    private fun accountOf(user: JSONObject): Account? {
+        val id = user.optString("rest_id").ifBlank { return null }
+        val legacy = user.optJSONObject("legacy") ?: JSONObject()
+        val core = user.optJSONObject("core")
+        val name = core?.optString("name")?.ifBlank { null } ?: legacy.optString("name")
+        val handle = core?.optString("screen_name")?.ifBlank { null } ?: legacy.optString("screen_name")
+        val portrait = user.optJSONObject("avatar")?.optString("image_url")?.ifBlank { null }
+            ?: legacy.optString("profile_image_url_https").ifBlank { null }
+        return Account(
+            id = id,
+            name = name,
+            handle = handle,
+            portrait = portrait?.replace("_normal.", "_bigger."),
+            bio = user.optJSONObject("profile_bio")?.optString("description")?.ifBlank { null } ?: legacy.optString("description"),
+            followers = legacy.optInt("followers_count"),
+            following = legacy.optInt("friends_count"),
+            youFollow = user.optJSONObject("relationship_perspectives")?.optBoolean("following") ?: legacy.optBoolean("following"),
         )
     }
 
@@ -218,19 +379,54 @@ class WebClient {
             for (i in 0 until entities.length()) {
                 val m = entities.optJSONObject(i) ?: continue
                 val type = m.optString("type", "photo")
-                val url = m.optString("media_url_https").ifBlank { m.optString("media_url") }
-                if (url.isBlank()) continue
-                val video = if (type == "video" || type == "animated_gif") {
+                val still = m.optString("media_url_https").ifBlank { m.optString("media_url") }
+                if (still.isBlank()) continue
+                val variants = if (type == "video" || type == "animated_gif") {
                     m.optJSONObject("video_info")?.optJSONArray("variants")?.let { vars ->
                         (0 until vars.length()).mapNotNull { vars.optJSONObject(it) }
-                            .filter { it.optString("content_type") == "video/mp4" }
-                            .maxByOrNull { it.optInt("bitrate") }?.optString("url")
-                    }
-                } else null
-                add(MediaItem(type, video ?: url, url, m.optString("ext_alt_text")))
+                            .filter { it.optString("content_type") == "video/mp4" && it.optString("url").isNotBlank() }
+                            .map { VideoVariant(it.optString("url"), it.optInt("bitrate")) }
+                            .sortedByDescending { it.bitrate }
+                    } ?: emptyList()
+                } else emptyList()
+                add(MediaItem(type, variants.firstOrNull()?.url ?: still, still, m.optString("ext_alt_text"), variants))
             }
         }
     }
 
-    private fun enc(value: String) = java.net.URLEncoder.encode(value, "UTF-8")
+    private fun enc(value: String) = URLEncoder.encode(value, "UTF-8")
+
+    companion object {
+        fun cookieValue(cookies: String, name: String): String? =
+            cookies.split(";").map { it.trim() }.firstOrNull { it.startsWith("$name=") }?.substringAfter("=")?.ifBlank { null }
+
+        /** The signed-in user id from the twid cookie (u%3D123 / "u=123"). */
+        fun userIdFrom(cookies: String): String? {
+            val raw = cookieValue(cookies, "twid") ?: return null
+            val decoded = runCatching { URLDecoder.decode(raw.trim('"'), "UTF-8") }.getOrDefault(raw)
+            return decoded.substringAfter("u=", "").takeIf { it.isNotBlank() && it.all(Char::isDigit) }
+        }
+
+        /** Keeps only the cookies the GraphQL path needs, so nothing else from the login page is stored. */
+        fun essential(cookies: String): String? {
+            val auth = cookieValue(cookies, "auth_token") ?: return null
+            val ct0 = cookieValue(cookies, "ct0") ?: return null
+            val twid = cookieValue(cookies, "twid")
+            return buildString {
+                append("auth_token=").append(auth).append("; ct0=").append(ct0)
+                if (twid != null) append("; twid=").append(twid)
+            }
+        }
+
+        fun isoDate(raw: String): String {
+            if (raw.isBlank()) return ""
+            return try {
+                val input = SimpleDateFormat("EEE MMM dd HH:mm:ss Z yyyy", Locale.US)
+                val output = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+                output.format(input.parse(raw)!!)
+            } catch (_: Exception) {
+                raw
+            }
+        }
+    }
 }

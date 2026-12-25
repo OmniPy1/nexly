@@ -21,31 +21,21 @@ class XClient(context: Context) {
     private val prefs = context.getSharedPreferences("nexly", Context.MODE_PRIVATE)
     private val lookPrefs = context.getSharedPreferences("nexly-look", Context.MODE_PRIVATE)
     private val jsonType = "application/json".toMediaType()
+    private val vault = CookieVault(context)
     private val fields =
         "tweet.fields=created_at,author_id,conversation_id,public_metrics,attachments,referenced_tweets" +
             "&expansions=author_id,attachments.media_keys,referenced_tweets.id,referenced_tweets.id.author_id,referenced_tweets.id.attachments.media_keys" +
             "&user.fields=name,username,profile_image_url" +
             "&media.fields=url,preview_image_url,type,variants,alt_text"
 
-    private var webCookies: String? = null
-    fun isWeb() = !webCookies.isNullOrBlank()
-    fun webCookies() = webCookies
-
-    fun saveWeb(cookies: String) {
-        prefs.edit().putString("web_cookies", cookies).putBoolean("is_web", true).apply()
-        webCookies = cookies
-    }
-
-    fun loadWeb(): String? {
-        webCookies = prefs.getString("web_cookies", null)
-        return webCookies
-    }
-
     fun loadSession(): Session? {
         val token = prefs.getString("token", null) ?: return null
         val id = prefs.getString("id", null) ?: return null
+        val web = prefs.getBoolean("web", false)
+        val cookies = if (web) vault.get(id) ?: return null else null
         return Session(
             accessToken = token,
+            cookies = cookies,
             refreshToken = prefs.getString("refresh", null),
             account = Account(
                 id = id,
@@ -74,6 +64,7 @@ class XClient(context: Context) {
     }
 
     fun forget(id: String) {
+        vault.remove(id)
         val left = readAccounts().filter { it.account.id != id }
         writeAccounts(left)
         if (prefs.getString("id", null) != id) return
@@ -84,9 +75,8 @@ class XClient(context: Context) {
         prefs.edit()
             .remove("token").remove("refresh").remove("id").remove("name").remove("handle")
             .remove("portrait").remove("bio").remove("followers").remove("following")
-            .remove("web_cookies").remove("is_web")
+            .remove("web_cookies").remove("is_web").remove("web")
             .apply()
-        webCookies = null
     }
 
     fun savePending(verifier: String, state: String) {
@@ -117,7 +107,13 @@ class XClient(context: Context) {
         mediaFirst = lookPrefs.getBoolean("mediaFirst", false),
         captions = lookPrefs.getBoolean("captions", true),
         gestures = lookPrefs.getBoolean("gestures", true),
-        imageFormat = lookPrefs.getString("format", "jpeg") ?: "jpeg",
+        imageFormat = (lookPrefs.getString("format", "jpg") ?: "jpg").let { if (it == "jpeg") "jpg" else it },
+        actionBar = lookPrefs.getString("actionBar", "full") ?: "full",
+        mediaGrid = lookPrefs.getString("mediaGrid", "grid") ?: "grid",
+        saveTarget = lookPrefs.getString("saveTarget", "x") ?: "x",
+        navLabels = lookPrefs.getBoolean("navLabels", false),
+        doubleTapLike = lookPrefs.getBoolean("doubleTapLike", true),
+        offlineCache = lookPrefs.getBoolean("offlineCache", true),
     )
 
     fun saveLook(look: Look) {
@@ -136,6 +132,12 @@ class XClient(context: Context) {
             .putBoolean("captions", look.captions)
             .putBoolean("gestures", look.gestures)
             .putString("format", look.imageFormat)
+            .putString("actionBar", look.actionBar)
+            .putString("mediaGrid", look.mediaGrid)
+            .putString("saveTarget", look.saveTarget)
+            .putBoolean("navLabels", look.navLabels)
+            .putBoolean("doubleTapLike", look.doubleTapLike)
+            .putBoolean("offlineCache", look.offlineCache)
             .apply()
     }
 
@@ -210,8 +212,9 @@ class XClient(context: Context) {
         return (root + replies).distinctBy { it.id }.sortedBy { it.createdAt }
     }
 
-    fun post(token: String, text: String, replyTo: String?) {
+    fun post(token: String, text: String, replyTo: String?, quoteOf: String? = null) {
         val body = JSONObject().put("text", text)
+        if (!quoteOf.isNullOrBlank()) body.put("quote_tweet_id", quoteOf)
         if (!replyTo.isNullOrBlank()) body.put("reply", JSONObject().put("in_reply_to_tweet_id", replyTo))
         send(token, "https://api.x.com/2/tweets", body)
     }
@@ -455,8 +458,10 @@ class XClient(context: Context) {
     }
 
     private fun writeActive(session: Session) {
+        session.cookies?.takeIf { it.isNotBlank() }?.let { vault.put(session.account.id, it) }
         prefs.edit()
-            .putString("token", session.accessToken)
+            .putString("token", session.accessToken.ifBlank { "web" })
+            .putBoolean("web", session.isWeb)
             .putString("refresh", session.refreshToken)
             .putString("id", session.account.id)
             .putString("name", session.account.name)
@@ -477,9 +482,12 @@ class XClient(context: Context) {
                 val token = item.optString("token")
                 val id = item.optString("id")
                 if (token.isBlank() || id.isBlank()) continue
+                val web = item.optBoolean("web", false)
+                val cookies = if (web) vault.get(id) ?: continue else null
                 add(
                     Session(
                         accessToken = token,
+                        cookies = cookies,
                         refreshToken = item.optString("refresh").ifBlank { null },
                         account = Account(
                             id = id,
@@ -499,9 +507,11 @@ class XClient(context: Context) {
     private fun writeAccounts(list: List<Session>) {
         val rows = JSONArray()
         list.forEach { session ->
+            session.cookies?.takeIf { it.isNotBlank() }?.let { vault.put(session.account.id, it) }
             rows.put(
                 JSONObject()
-                    .put("token", session.accessToken)
+                    .put("token", session.accessToken.ifBlank { "web" })
+                    .put("web", session.isWeb)
                     .put("refresh", session.refreshToken ?: "")
                     .put("id", session.account.id)
                     .put("name", session.account.name)

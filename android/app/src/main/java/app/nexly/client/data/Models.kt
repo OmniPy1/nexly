@@ -11,12 +11,27 @@ data class Account(
     val youFollow: Boolean = false,
 )
 
+data class VideoVariant(
+    val url: String,
+    val bitrate: Int = 0,
+) {
+    /** "1280x720" from X's /vid/.../1280x720/ path, when present. */
+    val size: String get() = Regex("/(\\d{2,5}x\\d{2,5})/").find(url)?.groupValues?.get(1).orEmpty()
+    val label: String get() = buildString {
+        append(size.ifBlank { "mp4" })
+        if (bitrate > 0) append(" · ").append(bitrate / 1000).append(" kbps")
+    }
+}
+
 data class MediaItem(
     val type: String,
     val url: String,
     val preview: String? = null,
     val alt: String = "",
-)
+    val variants: List<VideoVariant> = emptyList(),
+) {
+    val isVideo get() = type == "video" || type == "animated_gif"
+}
 
 data class Post(
     val id: String,
@@ -51,22 +66,69 @@ data class NList(
     val description: String = "",
 )
 
+/** A trending topic from Explore. [query] is what tapping it searches for. */
+data class Trend(
+    val name: String,
+    val context: String = "",
+    val postCount: String = "",
+    val query: String = name,
+)
+
+/** A saved search that shows up as its own chip on Home. */
+data class CustomFeed(
+    val id: String,
+    val name: String,
+    val query: String,
+    val mediaOnly: Boolean = false,
+)
+
+/** An unsent post kept on this phone. */
+data class Draft(
+    val id: String,
+    val text: String,
+    val replyTo: String? = null,
+    val quoteOf: String? = null,
+    val updatedAt: Long = System.currentTimeMillis(),
+)
+
+/** Hides posts locally. kind is "word", "user" (handle without @) or "regex". */
+data class MuteRule(
+    val id: String,
+    val pattern: String,
+    val kind: String = "word",
+    val active: Boolean = true,
+) {
+    fun matches(post: Post): Boolean {
+        if (!active || pattern.isBlank()) return false
+        return when (kind) {
+            "user" -> post.authorHandle.equals(pattern.removePrefix("@"), ignoreCase = true)
+            "regex" -> runCatching { Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(post.text) }.getOrDefault(false)
+            else -> post.text.contains(pattern, ignoreCase = true) || post.quoteText.contains(pattern, ignoreCase = true)
+        }
+    }
+}
+
 data class DownloadJob(
     val id: String,
     val title: String,
     val url: String,
     val kind: String,
-    val scale: Int,
-    val format: String = "jpeg",
+    val size: String,
+    val format: String = "jpg",
     val status: String,
     val detail: String = "",
+    val progress: Float = 0f,
 )
 
+/** One signed-in account. Web sessions carry [cookies] (auth_token + ct0) and use the free GraphQL path. */
 data class Session(
     val accessToken: String,
     val refreshToken: String?,
     val account: Account,
-)
+    val cookies: String? = null,
+) {
+    val isWeb get() = !cookies.isNullOrBlank()
+}
 
 data class Look(
     val theme: String = "amoled",
@@ -82,29 +144,19 @@ data class Look(
     val mediaFirst: Boolean = false,
     val captions: Boolean = true,
     val gestures: Boolean = true,
-    val imageFormat: String = "jpeg",
-)
-
-data class Trend(
-    val name: String,
-    val query: String,
-    val volume: Int = 0,
-)
-
-data class CustomFeed(
-    val id: String,
-    val name: String,
-    val query: String,
-)
-
-data class Draft(
-    val id: String,
-    val text: String,
-    val createdAt: Long = System.currentTimeMillis(),
-)
-
-data class MuteRule(
-    val id: String,
-    val pattern: String,
-    val kind: String = "keyword",
+    val imageFormat: String = "jpg",
+    /** Labs: "full", "compact" (no counts) or "minimal" (like + reply only). */
+    val actionBar: String = "full",
+    /** Labs: "grid", "carousel" or "stack". */
+    val mediaGrid: String = "grid",
+    /** Labs: where Save goes: "x" (bookmark on X), "local" (this phone only) or "both". */
+    val saveTarget: String = "x",
+    /** Labs: label under the active capsule tab. */
+    val navLabels: Boolean = false,
+    /** Labs: double-tap a post to like it. */
+    val doubleTapLike: Boolean = true,
+    /** Labs: keep the last Home timeline for offline reading. */
+    val offlineCache: Boolean = true,
+    /** Set from the device: low-RAM phones get calmer motion. */
+    val lowRam: Boolean = false,
 )
