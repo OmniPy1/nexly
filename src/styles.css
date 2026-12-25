@@ -1,0 +1,224 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --nx-stage: #07060c;
+  --nx-bg: #07060c;
+  --nx-surface: #14121c;
+  --nx-fg: #f6f3fb;
+  --nx-muted: #b3abc4;
+  --nx-subtle: #847c96;
+  --nx-line: color-mix(in oklab, #f6f3fb 14%, transparent);
+  --nx-accent: #8d6bff;
+  --nx-accent-fg: #140f22;
+  --nx-danger: #e2b1b1;
+  --nx-radius: 22px;
+}
+
+:root[data-appearance="light"] {
+  color-scheme: light;
+  --nx-stage: #ece8f4;
+  --nx-bg: #f7f4fb;
+  --nx-surface: #ffffff;
+  --nx-fg: #16141c;
+  --nx-muted: #5c5668;
+  --nx-subtle: #8a8496;
+  --nx-line: color-mix(in oklab, #16141c 12%, transparent);
+  --nx-accent: #5b3fd4;
+  --nx-accent-fg: #f6f3fb;
+  --nx-danger: #8d3b3b;
+}
+
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+  --nx-stage: #100e18;
+  --nx-bg: #100e18;
+  --nx-surface: #1b1824;
+  --nx-fg: #f6f3fb;
+  --nx-muted: #b3abc4;
+  --nx-subtle: #847c96;
+  --nx-line: color-mix(in oklab, #f6f3fb 14%, transparent);
+  --nx-accent: #8d6bff;
+  --nx-accent-fg: #140f22;
+  --nx-danger: #e2b1b1;
+}
+
+:root[data-amoled="1"] {
+  --nx-stage: #05040a;
+  --nx-bg: #05040a;
+  --nx-surface: #120f18;
+}
+
+:root[data-accent="violet"] {
+  --nx-accent: #8d6bff;
+  --nx-accent-fg: #140f22;
+}
+
+:root[data-appearance="light"][data-accent="violet"] {
+  --nx-accent: #5b3fd4;
+  --nx-accent-fg: #f6f3fb;
+}
+
+:root[data-accent="ice"] {
+  --nx-accent: #4e5966;
+  --nx-accent-fg: #f4f3ef;
+}
+
+:root[data-appearance="dark"][data-accent="ice"] {
+  --nx-accent: #c9d0d8;
+  --nx-accent-fg: #121316;
+}
+
+:root[data-accent="amber"] {
+  --nx-accent: #7a5b38;
+  --nx-accent-fg: #f4f3ef;
+}
+
+:root[data-appearance="dark"][data-accent="amber"] {
+  --nx-accent: #c6a27a;
+  --nx-accent-fg: #1a140e;
+}
+
+:root[data-accent="ink"] {
+  --nx-accent: #161616;
+  --nx-accent-fg: #f4f3ef;
+}
+
+:root[data-appearance="dark"][data-accent="ink"] {
+  --nx-accent: #f2f2f3;
+  --nx-accent-fg: #121316;
+}
+
+@theme inline {
+  --color-stage: var(--nx-stage);
+  --color-bg: var(--nx-bg);
+  --color-surface: var(--nx-surface);
+  --color-fg: var(--nx-fg);
+  --color-muted: var(--nx-muted);
+  --color-subtle: var(--nx-subtle);
+  --color-line: var(--nx-line);
+  --color-accent: var(--nx-accent);
+  --color-accent-fg: var(--nx-accent-fg);
+  --color-danger: var(--nx-danger);
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --font-display: "Syne", system-ui, sans-serif;
+  --radius-card: var(--nx-radius);
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+    opacity: 0.42;
+  }
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--nx-stage);
+    color: var(--nx-fg);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--nx-accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--nx-accent);
+    color: var(--nx-accent-fg);
+  }
+  input,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  input[type="range"] {
+    accent-color: var(--nx-accent);
+    width: 100%;
+  }
+  img {
+    max-width: 100%;
+  }
+}
+
+.nx-frame {
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  object-fit: cover;
+}
+
+@media (min-width: 40rem) {
+  .nx-frame {
+    aspect-ratio: 16 / 10;
+  }
+}
+.nx-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.nx-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.nx-nav-btn {
+  color: var(--nx-muted);
+  background: transparent;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms ease;
+}
+
+.nx-nav-btn[data-current="true"] {
+  color: var(--nx-accent);
+  background: transparent;
+  transform: translateY(-1px) scale(1.06);
+}
+
+@media (hover: hover) {
+  .nx-nav-btn:hover {
+    color: var(--nx-fg);
+  }
+  .nx-nav-btn[data-current="true"]:hover {
+    color: var(--nx-accent);
+  }
+}
+
+.nx-in {
+  animation: nx-in 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes nx-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-in,
+  .nx-nav-btn {
+    animation: none;
+    transition: none;
+  }
+}
+
+:root[data-motion="reduce"] .nx-in,
+:root[data-motion="reduce"] .nx-nav-btn {
+  animation: none;
+  transition: none;
+}

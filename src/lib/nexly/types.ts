@@ -1,0 +1,131 @@
+export type AccentId = "violet" | "ice" | "amber" | "ink";
+export type Appearance = "system" | "dark" | "light";
+
+export type Account = {
+  id: string;
+  handle: string;
+  name: string;
+  bio: string;
+  location: string;
+  joined: string;
+  followers: number;
+  followingIds: string[];
+  portrait?: string;
+};
+
+export type MediaTone = "ink" | "paper" | "line" | "dusk";
+
+export type Media = {
+  id: string;
+  tone: MediaTone;
+  kicker: string;
+  title: string;
+  src?: string;
+};
+
+export type Post = {
+  id: string;
+  authorId: string;
+  text: string;
+  createdAt: number;
+  replyToId?: string;
+  quoteId?: string;
+  media?: Media[];
+  likeIds: string[];
+  repostIds: string[];
+  bookmarkIds: string[];
+  removed?: boolean;
+};
+
+export type NList = {
+  id: string;
+  ownerId: string;
+  name: string;
+  description: string;
+  memberIds: string[];
+};
+
+export type NoticeKind = "like" | "repost" | "reply" | "follow";
+
+export type Notice = {
+  id: string;
+  accountId: string;
+  kind: NoticeKind;
+  actorId: string;
+  postId?: string;
+  createdAt: number;
+  read: boolean;
+};
+
+export type NavKey = "home" | "search" | "alerts" | "bookmarks" | "lists";
+
+export type NavPrefs = {
+  order: NavKey[];
+  hidden: NavKey[];
+  side: "bottom" | "left" | "right";
+  offset: number;
+  size: number;
+  opacity: number;
+  blur: number;
+  showLabels: boolean;
+  radius: number;
+};
+
+export type ThemePrefs = {
+  appearance: Appearance;
+  accent: AccentId;
+  amoled: boolean;
+  reducedMotion: boolean;
+  radius: number;
+};
+
+export type PrivacyPrefs = {
+  confirmPost: boolean;
+  hideOnLeave: boolean;
+};
+
+export type SmartPrefs = {
+  hideReposts: boolean;
+  mediaOnly: boolean;
+  muteWords: string[];
+};
+
+export type Scope = {
+  mutedIds: string[];
+  blockedIds: string[];
+  pinnedPostId: string | null;
+};
+
+export const emptyScope: Scope = { mutedIds: [], blockedIds: [], pinnedPostId: null };
+
+export type ExperienceProfile = {
+  id: string;
+  name: string;
+  theme: ThemePrefs;
+  nav: NavPrefs;
+};
+
+export type Screen =
+  | { name: "welcome" }
+  | { name: "home" }
+  | { name: "foryou" }
+  | { name: "search" }
+  | { name: "notifications" }
+  | { name: "bookmarks" }
+  | { name: "lists" }
+  | { name: "list"; id: string }
+  | { name: "profile"; handle: string }
+  | { name: "thread"; id: string }
+  | { name: "compose"; replyToId?: string; quoteId?: string }
+  | { name: "media"; postId: string; index: number }
+  | { name: "settings" }
+  | { name: "theme" }
+  | { name: "navstudio" }
+  | { name: "playground" }
+  | { name: "smart" }
+  | { name: "ai" }
+  | { name: "medialab" }
+  | { name: "mod" }
+  | { name: "privacy" }
+  | { name: "diagnostics" }
+  | { name: "accounts" };

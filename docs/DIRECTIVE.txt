@@ -1,0 +1,916 @@
+NEXLY ANDROID
+FINAL UNIFIED MASTER BUILD DIRECTIVE
+Grok Build + Grok 4.7 | Maximum Practical AI Swarm | Complete Design | Native Implementation | Testing | Release Delivery
+
+MISSION
+
+Transform the actual Nexly Android project into a complete, professionally designed, fully implemented, tested and packaged native Android social application centered on users' existing X (formerly Twitter) accounts.
+
+This is a complete product-development assignment. Do not deliver merely a plan, prototype, visual mockup, partially functional collection of screens or unsupported claims.
+
+Nexly is an independent native Android client for authorized X account access. It is not a separate social network, does not require inventing Nexly user accounts, and is not a streaming or movie application. Do not import Zenvora-only features or content.
+
+The final deliverables must include:
+1. Complete Nexly visual identity and high-fidelity screen mockups.
+2. Centralized design-system documentation.
+3. Actual native Android implementation.
+4. All supported and authorized social features integrated.
+5. Complete multi-account support.
+6. Adaptive themes, customization and motion systems.
+7. Navigation Studio and Navigation Playground.
+8. NEXCORE, NEXSTYLE, NEXVIEW, NEXSMART, NEXAI, NEXMEDIA, NEXMOD and NEXPRIVACY.
+9. Responsive device adaptation and performance optimization.
+10. Comprehensive automated and manual testing.
+11. Independent bug-hunting, security and privacy reviews.
+12. Installable Release APK and Debug APK.
+13. SHA-256 checksums and build evidence.
+14. Actual application screenshots and visual QA.
+15. Architecture, API capability, privacy and release documentation.
+
+Never claim work is complete unless it has actually been implemented and verified.
+
+PART 1 — MODEL, ENVIRONMENT AND EXECUTION
+
+Use Grok 4.7 as the primary engineering, architecture, orchestration and reasoning model wherever available. Use Extra High reasoning effort for demanding tasks wherever supported. Execute inside Grok Build wherever available, using actual repository access, terminal, Git, file editing, build tools, parallel agents, isolated worktrees, testing and visual inspection.
+
+Use the maximum practical number of genuinely available specialized agents. Do not fabricate agent counts, model access or tool usage.
+
+Start in planning mode:
+1. Confirm access to the actual Nexly repository.
+2. Inspect the complete project.
+3. Audit architecture, dependencies and current behavior.
+4. Identify working features, defects and missing functionality.
+5. Establish specialized teams and a central integration authority.
+6. Define ownership, dependencies and shared interfaces.
+7. Produce the master execution plan.
+8. Establish acceptance, testing and release criteria.
+
+After the plan is established and authorized, proceed without repeatedly requesting approval for ordinary implementation decisions already covered by this directive. Request input only when genuinely necessary, such as missing repository access, unavailable credentials or an irreversible decision that cannot safely be inferred.
+
+If a requested model, tool, agent or capability is unavailable, explain the limitation, use the strongest available alternative and document what remains unavailable.
+
+PART 2 — PRODUCT IDENTITY AND NON-NEGOTIABLE REQUIREMENTS
+
+Application name: Nexly.
+
+Nexly is a native Android social client for users' existing X accounts. Its purpose is to provide a cohesive, customizable and polished experience for accessing authorized X functionality through supported official APIs and authorization methods.
+
+Design direction:
+- Hybrid Nuvio-inspired and OxygenOS-inspired visual polish.
+- Adaptive Material You colors.
+- Premium dark and AMOLED-friendly surfaces.
+- Rounded Material Expressive geometry.
+- Minimal, coherent color use.
+- Fluid, interruptible motion.
+- Floating navigation.
+- High-quality media and typography.
+- Responsive phone, tablet and foldable layouts.
+
+Non-negotiable requirements:
+1. Build the actual Nexly project, not Zenvora or another application.
+2. Preserve and improve existing working functionality.
+3. Support multiple existing X accounts where official authorization and API access permit.
+4. Make account switching safe and effortless.
+5. Never perform actions on the wrong active account.
+6. Do not use scraping, private reverse-engineered APIs or access-control circumvention.
+7. Verify current official X API availability, permissions, pricing, scopes and rate limits before implementation.
+8. Do not fabricate unsupported features or API access.
+9. Every visible control must have real behavior or be clearly identified as unavailable.
+10. Centralize design, navigation, account state, API access, persistence and error handling.
+11. Preserve UI and playback-free social state during navigation, theme and account changes.
+12. Test performance and compatibility across supported Android devices.
+13. Deliver both Release and Debug APKs with verification evidence.
+
+PART 3 — SWARM ORGANIZATION
+
+Establish a central Nexly Swarm Commander and Chief Integration Architect.
+
+Required workstreams:
+1. Repository and architecture audit.
+2. Creative direction and design system.
+3. Screen design and Compose implementation.
+4. NEXCORE architecture and shared services.
+5. NEXSTYLE themes and components.
+6. NEXVIEW feeds and social interactions.
+7. NEXSMART customization and productivity.
+8. NEXAI privacy-aware AI assistance.
+9. NEXMEDIA media and local media tools.
+10. NEXMOD profiles and advanced customization.
+11. NEXPRIVACY security and privacy.
+12. X API, OAuth and multi-account integration.
+13. Navigation, gestures and motion.
+14. Device adaptation and performance.
+15. QA, red-team testing and bug hunting.
+16. Build and release engineering.
+
+Use parallel agents where genuinely available. Give each clear module/file ownership, dependencies, interfaces, outputs and acceptance criteria. Use isolated branches or worktrees where available. No agent may be the sole reviewer of its own work.
+
+For every major subsystem require implementation, independent review, testing, integration review, defect correction and retesting.
+
+Maintain a task dashboard. Statuses: Not started, In progress, Awaiting dependency, Implemented, Under review, Testing, Failed, Fixed and Verified. Only reviewed and tested work may be marked Verified.
+
+PART 4 — COMPLETE REPOSITORY AUDIT
+
+Inspect:
+- Kotlin source and Compose UI.
+- Gradle configuration and dependencies.
+- Manifest and permissions.
+- Navigation and deep links.
+- ViewModels, repositories and services.
+- OAuth and account/session management.
+- API clients, interceptors and rate-limit handling.
+- Feed, search, profile and social interaction implementations.
+- Media upload and rendering.
+- Notifications and background work.
+- Room, DataStore and persistence.
+- Themes, settings and animations.
+- Caching and image loading.
+- Tests and CI workflows.
+- Signing and release configuration.
+
+Produce:
+- Functionality inventory.
+- Architecture and dependency maps.
+- API capability inventory.
+- Missing functionality list.
+- Defect and regression list.
+- Security and privacy report.
+- Performance report.
+- Device compatibility report.
+- Integration risks.
+- Test coverage assessment.
+
+Preserve working functionality and distinguish verified findings from assumptions.
+
+PART 5 — COMPLETE VISUAL DESIGN
+
+Create a unified Nexly visual identity and actual high-fidelity mockups. The design must be coherent from splash screen through every screen, menu, dialog, sheet, button, loading state and error state.
+
+Visual direction:
+- Nuvio-inspired visual refinement and motion.
+- OxygenOS-inspired polish and interaction quality.
+- Adaptive Material You color.
+- Premium AMOLED dark surfaces.
+- Rounded geometry and carefully controlled translucency.
+- Subtle glass effects only where they improve hierarchy.
+- Minimal and coordinated color use.
+- A geometric N identity.
+- Optional subdued amber styling, never a mandatory permanent accent.
+- Wallpaper-derived, Material You or manually selected accent colors.
+- Theme-aware or manually selectable app icon variants.
+- Rich but restrained ribbons/particles where appropriate.
+
+Required mockups:
+1. Splash and startup.
+2. Welcome and onboarding.
+3. Account connection and account switching.
+4. Home timeline.
+5. Following feed.
+6. For You feed only if officially supported.
+7. Post composer.
+8. Post detail and conversation thread.
+9. Replies.
+10. Profile.
+11. Search.
+12. Search results and trends where available.
+13. Notifications.
+14. Bookmarks.
+15. Lists.
+16. Communities only where API access supports them.
+17. Direct Messages only where official API access supports them.
+18. Media viewer.
+19. Settings Hub.
+20. NEXCORE screens.
+21. NEXSTYLE Theme Studio.
+22. Navigation Studio.
+23. Navigation Playground.
+24. NEXSMART.
+25. NEXAI.
+26. NEXMEDIA.
+27. NEXMOD.
+28. NEXPRIVACY.
+29. Diagnostics.
+30. Responsive tablet and foldable layouts.
+
+For every screen specify hierarchy, layout, dimensions, spacing, typography, colors, components, interaction states, loading, empty, error, navigation, animations and accessibility.
+
+Clearly distinguish mockups from actual application screenshots.
+
+PART 6 — NEXLY DESIGN SYSTEM
+
+Build a centralized design system with:
+- Color tokens and adaptive accent generation.
+- Typography and type scales.
+- Spacing and layout dimensions.
+- Corner radii and shapes.
+- Borders, shadows and elevation.
+- Blur and transparency.
+- Icon system.
+- Motion tokens and theme-specific motion identities.
+- Component states and accessibility behavior.
+
+Create reusable Compose components for buttons, icon buttons, cards, post cards, media cards, profile headers, avatars, navigation, settings rows, toggles, sliders, search fields, dialogs, sheets, menus, tabs, loading, empty and error states.
+
+Avoid screen-specific one-off styling that causes visual drift.
+
+PART 7 — THEMES AND APPEARANCE
+
+Implement a complete theme architecture that supports:
+- Adaptive Material You/wallpaper-derived colors.
+- Manual accent selection.
+- Light, dark and system appearance.
+- AMOLED-friendly dark surfaces.
+- Theme-specific motion identity.
+- Transparency and blur controls where appropriate.
+- Component shape and radius customization.
+- Icon variants.
+- Animation preferences.
+- Reduced-motion and performance modes.
+- Live previews.
+- Save, reset, import and export where appropriate.
+
+Do not assume or invent a fixed set of eight named Nexly themes. Use the user's established adaptive Material You, custom color, Nuvio/OxygenOS-inspired and AMOLED direction. Additional named presets may be offered as optional presets, not treated as previously approved mandatory theme names.
+
+Theme changes must not unnecessarily recreate the app or lose active account, screen, feed position, draft, search state, scroll position or other user state.
+
+PART 8 — MULTIPLE X ACCOUNTS
+
+Multi-account support is a core Nexly requirement.
+
+Where authorized by official X authentication and API access, implement:
+- Connect existing X account.
+- Supported OAuth authorization.
+- Secure session/token storage.
+- Multiple connected accounts.
+- Clear active-account identification.
+- Fast account switching.
+- Account-specific feeds and profile data.
+- Account-specific notifications where available.
+- Account-specific bookmarks where available.
+- Account-specific drafts where supported by Nexly's local functionality.
+- Account-specific preferences where appropriate.
+- Session expiration detection.
+- Reauthorization and recovery.
+- Disconnect and remove account.
+- Safe handling of revoked authorization.
+
+Switching accounts must not accidentally perform an action under the wrong identity.
+
+Use account-scoped repositories, caches, state and request context. Cancel or isolate stale in-flight requests when switching. Display clear active-account confirmation before high-impact actions where appropriate.
+
+Never store credentials in plaintext or logs. Never claim support for an authentication flow unless verified against current official documentation.
+
+PART 9 — X API RESEARCH AND CAPABILITY MATRIX
+
+Before implementation, research current official X developer documentation and current access/pricing information.
+
+Verify:
+- OAuth flows.
+- Read and write permissions.
+- User and post lookup.
+- Home and user timelines.
+- Search.
+- Likes.
+- Reposts.
+- Quotes.
+- Replies.
+- Bookmarks.
+- Follows.
+- Profiles.
+- Lists.
+- Communities.
+- Notifications or event availability.
+- Direct Messages.
+- Media upload.
+- Images, video and GIF support.
+- Rate limits.
+- API pricing and access tiers.
+- Required scopes and approvals.
+
+Produce a capability matrix classifying each feature:
+1. Fully supported with current authorized access.
+2. Supported with restrictions.
+3. Requires additional permission or elevated access.
+4. Requires a paid tier.
+5. Not available through the official API.
+6. Alternative authorized approach.
+
+Do not assume historical endpoints remain available. Do not fabricate access, endpoints, scopes or entitlements. Implement only verified authorized methods. For unavailable features, provide an honest limitation and a safe alternative where possible.
+
+PART 10 — NEXVIEW: SOCIAL EXPERIENCE
+
+Implement supported X functionality, including:
+
+Feeds and timelines:
+- Home timeline.
+- Following feed where available.
+- For You only if officially available through authorized means.
+- User timelines.
+- Lists and custom feed arrangements where supported.
+- Account-specific feed state.
+- Refresh and pagination.
+- Loading, empty, offline and error states.
+
+Post interactions:
+- Create posts.
+- Replies.
+- Reposts.
+- Quotes.
+- Likes.
+- Bookmarks.
+- Sharing.
+- Post details.
+- Conversation threads.
+- Supported reply controls.
+
+Profiles:
+- Avatar and header.
+- Display name and handle.
+- Bio.
+- Follower/following information where available.
+- Posts, replies and media.
+- Follow/unfollow where authorized.
+- Profile actions supported by current API access.
+
+Search:
+- Posts.
+- Users.
+- Hashtags where supported.
+- Trending where available.
+- Search history.
+- Filters.
+- Saved searches where supported.
+
+Other modules:
+- Lists.
+- Communities where permitted.
+- Notifications where available.
+- Direct Messages only if current official API and account access support them.
+
+Do not fabricate unsupported feed types, notifications or social capabilities.
+
+PART 11 — POST COMPOSER AND MEDIA
+
+Create a polished composer with:
+- Text input.
+- Character and API limit awareness.
+- Media attachments where supported.
+- Image/video previews.
+- Alt-text/accessibility descriptions where supported.
+- Reply settings where supported.
+- Draft saving where supported or safely implemented locally.
+- Upload progress.
+- Retry and error recovery.
+- Clear active-account context.
+- Confirmation before publishing when appropriate.
+
+Handle media permissions and uploads securely. Do not claim an upload succeeded until the API confirms it.
+
+PART 12 — NEXCORE
+
+Build NEXCORE as the foundational architecture and shared services layer.
+
+It owns:
+- Application architecture.
+- Dependency injection.
+- Account-aware state.
+- Authentication and authorization.
+- API client and request policies.
+- Persistence.
+- Navigation foundations.
+- Settings.
+- Theme management.
+- Error handling.
+- Background tasks.
+- Notifications.
+- Caching.
+- Diagnostics.
+- Permissions.
+- Lifecycle and process recovery.
+
+Use a single consistent source of truth for shared application state. Prevent stale account state, race conditions, duplicate requests, memory leaks and inconsistent persistence.
+
+PART 13 — NEXSTYLE
+
+Build NEXSTYLE as the centralized design and appearance system.
+
+It owns:
+- Design tokens.
+- Colors and adaptive accent generation.
+- Typography.
+- Spacing.
+- Shapes and radii.
+- Shadows.
+- Blur and transparency.
+- Icons.
+- Reusable Compose components.
+- Theme previews.
+- Theme customization.
+- Motion identity.
+- Accessibility and contrast.
+
+All Nexly screens must consume NEXSTYLE components and tokens rather than duplicating visual logic.
+
+PART 14 — NEXSMART
+
+Build NEXSMART for smart organization, customization and productivity.
+
+Where supported and appropriate, include:
+- Feed organization.
+- Quick actions.
+- Saved searches.
+- Content organization.
+- Custom shortcuts.
+- User-defined experience profiles.
+- Supported automation.
+- Context-aware controls.
+- Productivity preferences.
+- Customizable workflows.
+
+Do not perform hidden actions or violate X API restrictions.
+
+PART 15 — NEXAI
+
+Build optional, privacy-aware AI assistance.
+
+Potential features:
+- Post drafting and refinement.
+- Thread summaries.
+- Summaries of content the user is authorized to access.
+- Search assistance.
+- Translation.
+- Alt-text assistance.
+- Media descriptions where available.
+- Draft suggestions.
+- Content organization.
+
+AI must be optional and user-controlled. Disclose when content is sent to an external AI provider. Do not silently upload private account data, credentials or private messages. Never expose API tokens. Require explicit user action before posting or sending content. Do not impersonate users or perform hidden actions.
+
+PART 16 — NEXMEDIA
+
+Build NEXMEDIA for media presentation and authorized local media workflows.
+
+Include:
+- High-quality image viewer.
+- Galleries.
+- Zoom and pan.
+- Fullscreen.
+- Video playback where supported.
+- GIF presentation where supported.
+- Media previews.
+- Metadata.
+- Accessibility descriptions.
+- Sharing.
+- Local media management.
+- Caching and organization.
+
+Local media tools may include trimming, frame extraction, resizing, compression, metadata inspection, duplicate detection and batch operations where technically supported.
+
+Do not download or extract protected X media through unauthorized methods. Saving must comply with official API permissions and platform terms. Clearly distinguish local-media operations from restrictions on X-hosted content.
+
+PART 17 — NEXMOD
+
+Build NEXMOD for supported customization and experience profiles.
+
+Include:
+- User-defined experience profiles.
+- Interface preferences.
+- Feed preferences.
+- Media preferences.
+- Navigation preferences.
+- Gesture preferences.
+- Motion preferences.
+- Quick actions.
+- Presets.
+- Import/export.
+- Reset and restore.
+
+Do not patch or modify the official X app or circumvent X service restrictions. Nexly is an independent native client.
+
+PART 18 — NEXPRIVACY
+
+Build NEXPRIVACY for security, permissions and privacy controls.
+
+Include:
+- Authorization visibility.
+- Permission management.
+- Secure token handling.
+- Local data controls.
+- Cache management.
+- Search history controls.
+- Draft controls.
+- Privacy-safe diagnostics.
+- Export and deletion where supported.
+- AI privacy controls.
+- Notification privacy.
+- App lock/biometrics where appropriate.
+- Account disconnection.
+- Clear explanations of data use.
+
+Never place tokens, passwords or sensitive account information in logs.
+
+PART 19 — NAVIGATION STUDIO AND PLAYGROUND
+
+Create a fully customizable floating navigation system.
+
+Support:
+- Adjustable navigation positioning.
+- Adjustable dimensions and spacing.
+- Icon and label customization.
+- Background and transparency.
+- Blur and shadow.
+- Radius and border.
+- Destination ordering and visibility.
+- Expandable contextual shortcuts.
+- Context-aware navigation.
+- Gesture destination preview.
+- Interruptible animations.
+- Predictive-back integration.
+- Accessibility and gesture safeguards.
+- Responsive tablet and large-screen navigation rail.
+
+IMPORTANT ACTIVE-INDICATOR CORRECTION:
+There must be absolutely no visible active navigation indicator. Do not implement an underline, pill, moving highlight, background highlight, bubble, finger-following shape or equivalent. This requirement supersedes any earlier concept of a morphing active indicator.
+
+Communicate selection through subtle icon animation, tint/brightness and coordinated screen transitions.
+
+Navigation Playground must support:
+- Live experimentation.
+- Theme comparisons.
+- Animation testing.
+- Saved experiments.
+- Instant restore.
+- Safe preview without losing current navigation state.
+
+PART 20 — ANIMATION AND PERFORMANCE
+
+Provide coherent animations across startup, onboarding, buttons, tabs, navigation, dialogs, sheets, feeds, media, settings, theme switching and account switching.
+
+Support:
+- Theme-specific motion identities.
+- Interruptible transitions.
+- Reduced motion.
+- Performance-aware effects.
+- Haptic preferences.
+- Predictive back.
+- Responsive high-refresh rendering.
+
+Target the highest sustainable frame rate, including 120 FPS where supported, with 60 FPS fallback where appropriate. Do not promise a fixed frame rate on hardware that cannot sustain it.
+
+Avoid jank, unnecessary recomposition, overdraw, expensive blur, memory leaks, excessive background work and animation conflicts.
+
+PART 21 — DEVICE ADAPTATION
+
+Primary physical testing reference:
+- OnePlus 15.
+- Android 17.
+- OxygenOS.
+- 16 GB RAM.
+- 512 GB storage.
+- High-refresh display.
+
+This is not the only supported device.
+
+Adapt to screen dimensions, density, resolution, aspect ratio, orientation, insets, cutouts, foldables, multi-window, external displays, CPU/GPU, memory, refresh rate, battery, thermal state, network and storage.
+
+Support compact, standard and large phones, tablets, foldables and landscape. Do not merely scale phone UI for tablets.
+
+Preserve feed position, account context, composer state, search state and navigation during configuration changes.
+
+Create Device & Performance diagnostics with detected capabilities and optimization recommendations.
+
+PART 22 — ARCHITECTURE AND IMPLEMENTATION
+
+Preferred technologies, subject to existing repository compatibility:
+- Kotlin.
+- Jetpack Compose.
+- Material 3.
+- Clean Architecture.
+- MVVM.
+- Hilt.
+- Retrofit and OkHttp.
+- Room.
+- DataStore.
+- Coroutines and Flow.
+- WorkManager.
+- Coil.
+
+Centralize API, account sessions, persistence, navigation, themes, animation, media, settings, error handling, logging and caching.
+
+Use account-scoped state and repositories. Implement lifecycle-safe request handling, cancellation, retry policies, rate-limit awareness and clear error mapping.
+
+Do not replace working architecture without a demonstrated reason.
+
+PART 23 — TESTING AND QUALITY ASSURANCE
+
+Unit tests:
+- API clients and request policies.
+- OAuth/session handling.
+- Multi-account switching.
+- Account-scoped state.
+- Feed repositories.
+- Persistence.
+- ViewModels.
+- Navigation.
+- Themes and settings.
+- Media.
+- Errors and rate limits.
+- Privacy controls.
+
+Integration tests:
+- X authorization where credentials and access permit.
+- Multiple accounts.
+- Feed loading and pagination.
+- Post actions.
+- Search.
+- Profiles.
+- Notifications where supported.
+- Media.
+- Bookmarks.
+- Lists.
+- Messages only if supported.
+- Settings.
+- Theme switching.
+- Account switching.
+- Session expiration and recovery.
+
+UI tests:
+- Startup and onboarding.
+- Home and feeds.
+- Composer.
+- Post detail and replies.
+- Profiles.
+- Search.
+- Notifications.
+- Media viewer.
+- Settings.
+- Navigation Studio.
+- Theme Studio.
+- All NEX modules.
+- Accessibility.
+- Responsive layouts.
+
+Stability tests:
+- Switch accounts while loading.
+- Expired and revoked sessions.
+- API rate limits.
+- Network loss and recovery.
+- Rapid navigation.
+- Theme changes.
+- Rotation.
+- Multi-window.
+- Process recreation.
+- Background/foreground.
+- Animation interruption.
+- Media recovery.
+- Storage and memory pressure.
+- Duplicate request prevention.
+- Wrong-account action prevention.
+
+Performance tests:
+- Startup.
+- Feed scrolling.
+- Image loading.
+- Media presentation.
+- Frame performance.
+- Memory.
+- CPU.
+- Network.
+- Caching.
+- Background work.
+- Account switching responsiveness.
+
+Do not report tests as passed unless actually run. Clearly identify tests blocked by unavailable API credentials, access tiers or service limitations.
+
+PART 24 — INDEPENDENT RED-TEAM AND SECURITY REVIEW
+
+Deploy independent reviewers to actively attempt to break:
+- Authentication.
+- Account isolation.
+- Account switching.
+- API request routing.
+- Token storage.
+- Feed state.
+- Posting and interactions.
+- Search.
+- Media.
+- Navigation.
+- Themes.
+- Persistence.
+- AI privacy.
+- Permissions.
+- Caching.
+- Background tasks.
+- Error recovery.
+
+Review for:
+- Cross-account data leakage.
+- Actions sent from the wrong account.
+- Token exposure.
+- Insecure storage.
+- Sensitive logs.
+- Broken authorization.
+- Excessive permissions.
+- API misuse.
+- Race conditions.
+- Data loss.
+- Privacy disclosure failures.
+
+Record severity, evidence, fix and retest. Fix critical and high-priority defects before release. Do not hide unresolved issues.
+
+PART 25 — GITHUB AND CONTINUOUS INTEGRATION
+
+Use the actual authorized Nexly repository.
+
+Maintain main, development, feature, release and hotfix branches.
+
+Automate with GitHub Actions:
+- Dependency resolution.
+- Compilation.
+- Unit tests.
+- Lint.
+- Static analysis.
+- Supported integration tests.
+- Debug APK.
+- Release APK.
+- Artifact upload.
+- Build metadata.
+- SHA-256 generation.
+
+Run checks continuously. Protect secrets and signing credentials.
+
+PART 26 — REQUIRED APK DELIVERY
+
+Both builds are mandatory.
+
+Release APK:
+- Optimized production configuration.
+- Correct signing.
+- Verified package ID and version.
+- Verified permissions.
+- Installation and launch verification.
+- Core screen and workflow checks.
+
+Debug APK:
+- Debuggable configuration.
+- Debug signing.
+- Structured logs and crash diagnostics.
+- Build identification.
+- No production secrets.
+
+If both builds share an application ID, explain replacement behavior. If simultaneous installation is desirable and safe, use a debug application ID suffix and verify it.
+
+For each APK provide the actual file, package ID, version name, version code, signing verification, certificate fingerprint where applicable, installation/launch results, SHA-256 and checksum text file.
+
+Never invent artifact paths.
+
+PART 27 — FINAL DESIGN AND DOCUMENTATION PACKAGE
+
+Deliver:
+- Visual identity and design-system documentation.
+- High-fidelity mockups.
+- Theme and navigation previews.
+- Actual application screenshots.
+- Visual QA comparison.
+- Architecture diagrams.
+- API capability matrix.
+- OAuth and account-flow documentation.
+- Privacy and security documentation.
+- Test plan and actual results.
+- Known issues and limitations.
+- Installation instructions.
+- Release notes.
+- Build report.
+- Debug instructions.
+- Signing verification.
+- APK checksums.
+
+Clearly distinguish planned, implemented, tested, partially supported and unavailable features.
+
+PART 28 — FINAL EXECUTION SEQUENCE
+
+Phase 1: Confirm repository access and audit source.
+Phase 2: Establish swarm, ownership and integration interfaces.
+Phase 3: Research current official X API capabilities and access requirements.
+Phase 4: Produce visual identity, design system and foundational mockups.
+Phase 5: Establish architecture, NEXCORE and shared state.
+Phase 6: Implement NEXSTYLE, themes, navigation and motion.
+Phase 7: Implement OAuth, secure sessions and multiple accounts.
+Phase 8: Implement NEXVIEW social features according to verified API capabilities.
+Phase 9: Implement NEXSMART, NEXAI, NEXMEDIA, NEXMOD and NEXPRIVACY.
+Phase 10: Implement responsive device adaptation and performance systems.
+Phase 11: Integrate and independently review all modules.
+Phase 12: Compare actual screens with approved mockups.
+Phase 13: Run unit, integration, UI, stability, performance, accessibility and security tests.
+Phase 14: Run independent red-team testing and fix/retest defects.
+Phase 15: Prepare and verify Release and Debug builds.
+Phase 16: Deliver artifacts, screenshots, documentation, test evidence and checksums.
+
+Do not skip phases. If a dependency blocks one phase, continue independent work and return when it is resolved.
+
+PART 29 — FINAL QUALITY GATES
+
+Gate A: Correct repository and architecture reviewed.
+Gate B: Complete design system and required mockups.
+Gate C: Genuine features and working settings.
+Gate D: No visible active navigation indicator; navigation, gestures and predictive back verified.
+Gate E: Multiple accounts, secure isolation and safe account switching verified where API access permits.
+Gate F: API features match current official capabilities and access restrictions.
+Gate G: Security, privacy and permissions reviewed.
+Gate H: Responsive and performance checks completed.
+Gate I: Critical tests pass and high-priority defects are fixed.
+Gate J: Release and Debug APKs verified, signed, installable and checksummed.
+Gate K: Documentation and evidence delivered.
+
+Never declare production readiness if a critical gate fails.
+
+PART 30 — FINAL DELIVERY REPORT
+
+Project:
+- Repository URL.
+- Branch.
+- Final commit.
+- Version.
+- Build date.
+
+Swarm:
+- Actual agents used.
+- Teams activated.
+- Tasks completed.
+- Independent reviews.
+- Integration results.
+
+Design:
+- Mockup locations.
+- Design-system completion.
+- Screen status.
+- Theme status.
+- Visual QA.
+
+Engineering:
+- Completed features.
+- Partial features.
+- Unimplemented features.
+- External dependencies.
+- API limitations.
+
+Accounts and API:
+- OAuth flow verified.
+- Scopes and permissions.
+- Multi-account behavior.
+- API access tier and restrictions.
+- Capability matrix.
+- Unsupported features.
+
+Testing:
+- Tests executed.
+- Passed and failed.
+- Defects found and fixed.
+- Remaining defects.
+- Performance results.
+- Device compatibility.
+- Security and privacy results.
+
+Release:
+- Release APK location.
+- Debug APK location.
+- Application IDs.
+- Versions.
+- Signing verification.
+- Certificate fingerprints.
+- SHA-256 checksums.
+- Installation results.
+
+Choose final status honestly:
+- Production ready.
+- Ready for user testing with documented limitations.
+- Build successful but not fully verified.
+- Not ready for release.
+
+Never fabricate evidence.
+
+PART 31 — FINAL COMMAND
+
+Build Nexly as one complete, original, professionally designed native Android social application centered on users' existing X accounts.
+
+Use Grok Build and Grok 4.7 as the primary development configuration wherever available. Use Extra High reasoning effort for demanding engineering tasks wherever supported. Deploy the maximum practical AI swarm.
+
+Design every major screen. Implement every supported and authorized feature. Integrate all modules into one cohesive architecture. Preserve existing working functionality. Respect official X API and Android restrictions. Optimize across supported Android devices.
+
+Use the OnePlus 15 as an important physical testing reference without compromising compatibility with other devices.
+
+Make multi-account support safe, reliable and effortless. Ensure account isolation and prevent actions from being sent through the wrong account.
+
+Keep the navigation free of any visible active indicator.
+
+Perform independent design, architecture, API, security, privacy, performance and QA reviews. Actively hunt for bugs. Fix and retest discovered problems. Compare the actual application with its mockups.
+
+Build and verify both Release and Debug APKs.
+
+Deliver the complete visual design package, source commit, APKs, checksums, documentation and evidence.
+
+Do not stop at planning, mockups, compilation or agent-reported success.
+
+The mission is complete only when the integrated application passes the required design, implementation, testing and release gates and the actual deliverables are available.
+
+BEGIN by confirming repository access, starting the source audit, establishing the AI swarm and producing the master execution plan. Then execute the phases in order.
