@@ -245,6 +245,12 @@ class XClient(context: Context) {
     fun unfollow(token: String, userId: String, target: String) =
         delete(token, "https://api.x.com/2/users/$userId/following/$target")
 
+    fun block(token: String, userId: String, target: String) =
+        send(token, "https://api.x.com/2/users/$userId/blocking", JSONObject().put("target_user_id", target))
+
+    fun unblock(token: String, userId: String, target: String) =
+        delete(token, "https://api.x.com/2/users/$userId/blocking/$target")
+
     fun people(token: String, userId: String, kind: String): List<Account> {
         val data = get(
             token,

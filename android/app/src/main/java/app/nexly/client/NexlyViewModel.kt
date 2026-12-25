@@ -57,6 +57,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     var accounts by mutableStateOf(client.loadAccounts().map { it.account })
         private set
     var hidden by mutableStateOf(client.loadHidden())
+    var blocked by mutableStateOf(emptySet<String>())
         private set
     var home by mutableStateOf<List<Post>>(emptyList())
         private set
@@ -408,7 +409,8 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         if (body.isBlank() && image == null) return
         launchLoad {
             withContext(Dispatchers.IO) {
-                if (image != null && current.isWeb) {
+                if (image != null) {
+                    if (!current.isWeb) throw IllegalStateException("Photo posts need the free web sign-in.")
                     val id = web.uploadImage(current.cookies!!, image, mime)
                     web.postWithMedia(current.cookies, body, replyTo, quoteOf, listOf(id))
                 } else {
@@ -519,7 +521,12 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
                     okhttp3.OkHttpClient().newCall(req).execute().use { it.body?.string().orEmpty() }
                 }
                 val tag = org.json.JSONObject(latest).optString("tag_name")
-                updateNote = if (tag.isBlank()) "Could not check for updates." else if (tag == "v1.7.7") "You're on the latest." else "Update $tag is available."
+                val current = "v" + app.nexly.client.BuildConfig.VERSION_NAME
+                updateNote = when {
+                    tag.isBlank() -> "Could not check for updates."
+                    tag == current -> "You're on the latest ($current)."
+                    else -> "Update $tag is ready. Install it from the GitHub release."
+                }
             } catch (caught: Exception) {
                 updateNote = caught.message
             }
@@ -636,6 +643,27 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     fun muteProfile(account: Account) {
         addMute("@${account.handle}", "handle")
         say("Muted @${account.handle}")
+    }
+
+    fun blockProfile(account: Account) {
+        val current = session ?: return
+        if (account.id == current.account.id) return
+        val on = account.id !in blocked
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    if (current.isWeb) web.block(current.cookies!!, account.id, on)
+                    else if (on) client.block(current.accessToken, current.account.id, account.id)
+                    else client.unblock(current.accessToken, current.account.id, account.id)
+                }
+                blocked = if (on) blocked + account.id else blocked - account.id
+                say(if (on) "Blocked @${account.handle}" else "Unblocked @${account.handle}")
+            } catch (caught: CancellationException) {
+                throw caught
+            } catch (caught: Exception) {
+                error = caught.message
+            }
+        }
     }
 
     fun exportLook(): String = JSONObject()

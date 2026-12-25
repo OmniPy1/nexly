@@ -58,6 +58,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Repeat
@@ -796,7 +797,7 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
                     Spacer(Modifier.fillMaxWidth().height(1.dp).background(palette.line))
                     SettingsNavRow("Check for updates", model.updateNote ?: "Look for a newer build", "↻", palette) { model.checkUpdate() }
                 }
-                Text("Nexly 1.7.7", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+                Text("Nexly 1.7.8", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
             } else when (section) {
                 "account" -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -882,7 +883,7 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
                     }) { Text("Copy settings", color = palette.accent) }
                     OutlinedTextField(backup, { backup = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Paste a backup") }, colors = fieldColors(palette))
                     TextButton(onClick = { if (backup.isNotBlank()) model.importLook(backup) }) { Text("Restore", color = palette.text) }
-                    Text("Nexly 1.7.0", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
+                    Text("Nexly 1.7.8", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
                 }
             }
         }
@@ -909,54 +910,75 @@ private fun ProfileSheet(model: NexlyViewModel, palette: NexlyPalette, onReply: 
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 48.dp)) {
             item {
-                Box(Modifier.fillMaxWidth().height(140.dp).background(palette.accent.copy(alpha = 0.35f)))
-                Box(Modifier.offset(x = 20.dp, y = (-48).dp)) {
-                    Box(Modifier.size(96.dp).clip(CircleShape).border(4.dp, palette.ink, CircleShape)) {
-                        Avatar(account?.portrait, account?.name ?: "", 96.dp, palette)
+                Column(Modifier.fillMaxWidth()) {
+                    Box(Modifier.fillMaxWidth().height(168.dp)) {
+                        val banner = account?.banner
+                        if (!banner.isNullOrBlank()) {
+                            AsyncImage(banner, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        } else {
+                            Box(Modifier.fillMaxSize().background(palette.accent.copy(alpha = 0.35f)))
+                        }
+                        Box(
+                            Modifier.align(Alignment.BottomStart).offset(x = 16.dp, y = 40.dp)
+                                .size(88.dp).clip(CircleShape).border(4.dp, palette.ink, CircleShape),
+                        ) {
+                            Avatar(account?.portrait, account?.name ?: "", 88.dp, palette)
+                        }
                     }
-                }
-                Column(Modifier.padding(horizontal = 20.dp).offset(y = (-36).dp)) {
-                    Text(account?.name ?: "", color = palette.text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-                    Text("@${account?.handle ?: ""}", color = palette.muted, fontSize = 14.sp)
-                    if (!account?.bio.isNullOrBlank()) Text(account?.bio ?: "", color = palette.text, fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp))
-                    Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        Text("${compact(account?.following ?: 0)} following", color = palette.text, fontSize = 14.sp, modifier = Modifier.bounce { tab = "following"; model.loadPeople("following") })
-                        Text("${compact(account?.followers ?: 0)} followers", color = palette.text, fontSize = 14.sp, modifier = Modifier.bounce { tab = "followers"; model.loadPeople("followers") })
-                    }
-                    Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 48.dp)) {
+                        Text(account?.name ?: "", color = palette.text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                        Text("@${account?.handle ?: ""}", color = palette.muted, fontSize = 14.sp)
+                        if (!account?.bio.isNullOrBlank()) Text(account?.bio ?: "", color = palette.text, fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp))
+                        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                            Text("${compact(account?.following ?: 0)} following", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.bounce { tab = "following"; model.loadPeople("following") })
+                            Text("${compact(account?.followers ?: 0)} followers", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.bounce { tab = "followers"; model.loadPeople("followers") })
+                        }
                         val mine = account?.id == model.session?.account?.id
                         if (!mine && account != null) {
                             val following = account.youFollow
-                            Button(
-                                onClick = { model.follow(account) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (following) palette.surface else palette.accent,
-                                    contentColor = if (following) palette.text else palette.accentInk,
-                                ),
-                                shape = RoundedCornerShape(20.dp),
-                                modifier = Modifier.height(40.dp),
-                            ) { Text(if (following) "Following" else "Follow", fontWeight = FontWeight.SemiBold) }
-                            TextButton(onClick = { model.muteProfile(account) }) { Text("Mute", color = palette.muted) }
+                            val blocked = account.id in model.blocked
+                            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { model.follow(account) },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (following) palette.surface else palette.accent,
+                                        contentColor = if (following) palette.text else palette.accentInk,
+                                    ),
+                                    shape = RoundedCornerShape(20.dp),
+                                    modifier = Modifier.height(40.dp),
+                                ) { Text(if (following) "Following" else "Follow", fontWeight = FontWeight.SemiBold) }
+                                TextButton(onClick = { model.muteProfile(account) }) { Text("Mute", color = palette.muted) }
+                                TextButton(onClick = { model.blockProfile(account) }) { Text(if (blocked) "Unblock" else "Block", color = palette.danger) }
+                            }
                         }
-                    }
-                    Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("posts" to "Posts", "media" to "Media").forEach { (id, label) ->
-                            val on = tab == id
-                            Text(label, color = if (on) palette.accentInk else palette.text, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                                modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) palette.accent else palette.surface).border(1.dp, if (on) palette.accent else palette.line, RoundedCornerShape(999.dp)).bounce { tab = id }.padding(horizontal = 16.dp, vertical = 8.dp))
+                        Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("posts" to "Posts", "media" to "Media", "following" to "Following", "followers" to "Followers").forEach { (id, label) ->
+                                val on = tab == id
+                                Text(
+                                    label,
+                                    color = if (on) palette.accentInk else palette.text,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) palette.accent else palette.surface).border(1.dp, if (on) palette.accent else palette.line, RoundedCornerShape(999.dp)).bounce {
+                                        tab = id
+                                        if (id == "following" || id == "followers") model.loadPeople(id)
+                                    }.padding(horizontal = 14.dp, vertical = 8.dp),
+                                )
+                            }
                         }
                     }
                 }
             }
             when (tab) {
                 "posts" -> {
-                    if (model.profilePosts.isEmpty()) item { EmptyHint("No posts yet.", palette) }
-                    items(model.profilePosts, key = { it.id }) { post ->
+                    val posts = model.profilePosts.filter { !model.isMuted(it) }
+                    if (posts.isEmpty()) item { EmptyHint("No posts yet.", palette) }
+                    items(posts, key = { it.id }) { post ->
                         PostCard(post, palette, model.look, model.session?.account?.id ?: "", if (model.look.density == "compact") 6.dp else if (model.look.density == "roomy") 16.dp else 10.dp, onReply, { model.openProfile(it) }, onThread, onMedia, model::like, model::repost, model::savePost, model::hidePost, model::deletePost) {}
                     }
                 }
                 "media" -> {
-                    val media = model.profilePosts.filter { it.media.isNotEmpty() }
+                    val media = model.profilePosts.filter { it.media.isNotEmpty() && !model.isMuted(it) }
                     if (media.isEmpty()) item { EmptyHint("No media yet.", palette) }
                     items(media, key = { it.id }) { post ->
                         PostCard(post, palette, model.look, model.session?.account?.id ?: "", if (model.look.density == "compact") 6.dp else if (model.look.density == "roomy") 16.dp else 10.dp, onReply, { model.openProfile(it) }, onThread, onMedia, model::like, model::repost, model::savePost, model::hidePost, model::deletePost) {}
@@ -1059,6 +1081,8 @@ private fun MediaViewer(item: MediaItem, palette: NexlyPalette, look: Look, onSa
                 ) {
                     if (!playing) {
                         Icon(Icons.Filled.PlayArrow, "Play", tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(72.dp))
+                    } else {
+                        Icon(Icons.Filled.Pause, "Pause", tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(48.dp))
                     }
                 }
             }

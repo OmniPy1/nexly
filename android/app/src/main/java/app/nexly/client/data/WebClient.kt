@@ -1,5 +1,7 @@
 package app.nexly.client.data
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -7,6 +9,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
@@ -162,15 +165,25 @@ class WebClient {
         rest(cookies, "https://x.com/i/api/1.1/friendships/$path.json", "user_id=$userId")
     }
 
+    fun block(cookies: String, userId: String, on: Boolean) {
+        val path = if (on) "create" else "destroy"
+        rest(cookies, "https://x.com/i/api/1.1/blocks/$path.json", "user_id=$userId")
+    }
+
     fun uploadImage(cookies: String, bytes: ByteArray, mime: String): String {
-        val init = rest(cookies, "https://upload.twitter.com/i/media/upload.json", "command=INIT&total_bytes=${bytes.size}&media_type=${java.net.URLEncoder.encode(mime, "UTF-8")}")
+        val jpeg = jpegForUpload(bytes)
+        val init = rest(
+            cookies,
+            "https://upload.twitter.com/i/media/upload.json",
+            "command=INIT&total_bytes=${jpeg.size}&media_type=image%2Fjpeg&media_category=tweet_image",
+        )
         val id = init.optString("media_id_string").ifBlank { throw IllegalStateException("X did not accept the image.") }
-        val part = bytes.toRequestBody(mime.toMediaType())
+        val part = jpeg.toRequestBody("image/jpeg".toMediaType())
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("command", "APPEND")
             .addFormDataPart("media_id", id)
             .addFormDataPart("segment_index", "0")
-            .addFormDataPart("media", "image", part)
+            .addFormDataPart("media", "image.jpg", part)
             .build()
         restRaw(cookies, "https://upload.twitter.com/i/media/upload.json", body)
         rest(cookies, "https://upload.twitter.com/i/media/upload.json", "command=FINALIZE&media_id=$id")
@@ -203,6 +216,7 @@ class WebClient {
             .header("authorization", GraphQL.BEARER)
             .header("cookie", cookies)
             .header("x-csrf-token", ct0)
+            .header("x-twitter-active-user", "yes")
             .header("x-twitter-auth-type", "OAuth2Session")
             .header("user-agent", agent)
             .header("origin", "https://x.com")
@@ -210,9 +224,37 @@ class WebClient {
             .build()
         http.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw IllegalStateException("X refused that (${response.code}).")
+            if (!response.isSuccessful) {
+                val message = runCatching {
+                    JSONObject(text).optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                }.getOrNull().orEmpty()
+                throw IllegalStateException(message.ifBlank { "X refused that (${response.code})." })
+            }
             return if (text.isBlank()) JSONObject() else try { JSONObject(text) } catch (_: Exception) { JSONObject() }
         }
+    }
+
+    private fun jpegForUpload(bytes: ByteArray): ByteArray {
+        val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IllegalStateException("That file is not a photo Nexly can post.")
+        val longest = maxOf(source.width, source.height).coerceAtLeast(1)
+        val factor = if (longest > 2048) 2048f / longest else 1f
+        val scaled = if (factor == 1f) source else Bitmap.createScaledBitmap(
+            source,
+            (source.width * factor).toInt().coerceAtLeast(1),
+            (source.height * factor).toInt().coerceAtLeast(1),
+            true,
+        )
+        if (scaled != source) source.recycle()
+        var quality = 90
+        var out: ByteArray
+        do {
+            val stream = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, quality, stream)
+            out = stream.toByteArray()
+            quality -= 10
+        } while (out.size > 4_500_000 && quality >= 40)
+        scaled.recycle()
+        return out
     }
 
     private fun mutate(cookies: String, op: GqlOp, variables: JSONObject) {
@@ -418,11 +460,13 @@ class WebClient {
         val handle = core?.optString("screen_name")?.ifBlank { null } ?: legacy.optString("screen_name")
         val portrait = user.optJSONObject("avatar")?.optString("image_url")?.ifBlank { null }
             ?: legacy.optString("profile_image_url_https").ifBlank { null }
+        val banner = legacy.optString("profile_banner_url").ifBlank { null }
         return Account(
             id = id,
             name = name,
             handle = handle,
             portrait = portrait?.replace("_normal.", "_bigger."),
+            banner = banner?.let { "$it/1500x500" },
             bio = user.optJSONObject("profile_bio")?.optString("description")?.ifBlank { null } ?: legacy.optString("description"),
             followers = legacy.optInt("followers_count"),
             following = legacy.optInt("friends_count"),

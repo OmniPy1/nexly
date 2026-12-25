@@ -5,6 +5,7 @@ data class Account(
     val name: String,
     val handle: String,
     val portrait: String? = null,
+    val banner: String? = null,
     val bio: String = "",
     val followers: Int = 0,
     val following: Int = 0,
@@ -101,7 +102,7 @@ data class MuteRule(
     fun matches(post: Post): Boolean {
         if (!active || pattern.isBlank()) return false
         return when (kind) {
-            "user" -> post.authorHandle.equals(pattern.removePrefix("@"), ignoreCase = true)
+            "user", "handle" -> post.authorHandle.equals(pattern.removePrefix("@"), ignoreCase = true)
             "regex" -> runCatching { Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(post.text) }.getOrDefault(false)
             else -> post.text.contains(pattern, ignoreCase = true) || post.quoteText.contains(pattern, ignoreCase = true)
         }

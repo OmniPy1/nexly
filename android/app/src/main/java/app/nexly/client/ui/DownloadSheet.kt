@@ -104,6 +104,7 @@ fun DownloadSheet(
                 Chips(photoFormats, format, palette) { format = it }
                 Text(
                     when (size) {
+                        "upscale" -> "Saves a 2× copy, up to 4096 px. This is a local upscale, not a new photo from X."
                         "original" -> "Full resolution straight from X."
                         "large" -> "Up to 2048 px on the long side."
                         "medium" -> "Up to 1200 px. Good for sharing."

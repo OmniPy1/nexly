@@ -16,7 +16,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /** Photo sizes X's image CDN serves directly (name=orig|large|medium|small). */
-val photoSizes = listOf("original", "large", "medium", "small")
+val photoSizes = listOf("upscale", "original", "large", "medium", "small")
 val photoFormats = listOf("jpg", "png", "webp")
 
 class Saver(private val context: Context) {
@@ -32,8 +32,10 @@ class Saver(private val context: Context) {
     /** Downloads a photo at [size] in [format], reporting 0..1 progress, and saves it to Pictures/Nexly. */
     fun saveImage(url: String, name: String, size: String, format: String, onProgress: (Float) -> Unit): String {
         if (!url.startsWith("https://")) throw IllegalStateException("Nexly only saves a direct file.")
-        val direct = photoUrl(url, size, format)
-        val bytes = if (direct != null) {
+        val direct = photoUrl(url, if (size == "upscale") "original" else size, format)
+        val bytes = if (size == "upscale") {
+            upscale(fetch(photoUrl(url, "original", "jpg") ?: url, onProgress), format)
+        } else if (direct != null) {
             runCatching { fetch(direct, onProgress) }.getOrNull()
                 ?: reencode(fetch(photoUrl(url, size, "jpg") ?: url, onProgress), format, 0)
         } else {
@@ -94,6 +96,19 @@ class Saver(private val context: Context) {
             }
             return out.toByteArray()
         }
+    }
+
+    private fun upscale(bytes: ByteArray, format: String): ByteArray {
+        val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IllegalStateException("This is not an image Nexly can save")
+        val longest = maxOf(source.width, source.height).coerceAtLeast(1)
+        val target = minOf(longest * 2, 4096)
+        val factor = target.toFloat() / longest
+        val scaled = Bitmap.createScaledBitmap(source, (source.width * factor).toInt().coerceAtLeast(1), (source.height * factor).toInt().coerceAtLeast(1), true)
+        if (scaled != source) source.recycle()
+        val out = ByteArrayOutputStream()
+        scaled.compress(compressFormat(format), if (format == "png") 100 else 92, out)
+        scaled.recycle()
+        return out.toByteArray()
     }
 
     private fun reencode(bytes: ByteArray, format: String, limit: Int): ByteArray {
