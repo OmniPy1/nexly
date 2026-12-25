@@ -9,7 +9,7 @@ const ROWS: { screen: Screen; title: string; detail: string }[] = [
   { screen: { name: "playground" }, title: "Playground", detail: "Try a layout, then keep or drop it" },
   { screen: { name: "smart" }, title: "Smart", detail: "Filters, shortcuts, saved searches" },
   { screen: { name: "ai" }, title: "Assist", detail: "On-device writing tools" },
-  { screen: { name: "medialab" }, title: "Media", detail: "Frames already on this device" },
+  { screen: { name: "downloads" }, title: "Downloads", detail: "Queue and saved files" },
   { screen: { name: "mod" }, title: "Profiles", detail: "Save and restore an experience" },
   { screen: { name: "privacy" }, title: "Privacy", detail: "Hide, drafts, disconnection" },
   { screen: { name: "communities" }, title: "Communities", detail: "Not on the public client API" },

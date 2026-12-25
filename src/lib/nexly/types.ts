@@ -21,6 +21,27 @@ export type Media = {
   kicker: string;
   title: string;
   src?: string;
+  kind?: "image" | "video";
+};
+
+export type DownloadScale = 1 | 2 | 3;
+export type DownloadFormat = "png" | "jpeg" | "webp";
+export type DownloadStatus = "queued" | "preparing" | "done" | "failed";
+
+export type DownloadJob = {
+  id: string;
+  title: string;
+  kicker: string;
+  src?: string;
+  kind: "image" | "video";
+  scale: DownloadScale;
+  format: DownloadFormat;
+  quality: number;
+  filename: string;
+  status: DownloadStatus;
+  error?: string;
+  createdAt: number;
+  bytes?: number;
 };
 
 export type Post = {
@@ -153,4 +174,5 @@ export type Screen =
   | { name: "feedstudio" }
   | { name: "gestures" }
   | { name: "performance" }
-  | { name: "store" };
+  | { name: "store" }
+  | { name: "downloads" };

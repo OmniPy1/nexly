@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { DownloadOptions } from "@/components/nexly/downloads";
 import { MediaFrame } from "@/components/nexly/media-frame";
 import { useNexly } from "@/lib/nexly/store";
 
@@ -34,7 +35,7 @@ export function MediaViewer({ postId, index }: { postId: string; index: number }
           <MediaFrame media={media} className="min-h-72 rounded-none border-0" />
         </div>
       </div>
-      <p className="mt-3 text-sm text-muted">{media.kicker}. {media.title}.</p>
+      <DownloadOptions title={media.title} kicker={media.kicker} src={media.src} kind={media.kind ?? "image"} />
       <div className="mt-4 flex gap-2">
         <button type="button" className="min-h-11 flex-1 rounded-xl border border-line" onClick={() => setScale((value) => Math.max(1, value - 0.25))}>
           Smaller

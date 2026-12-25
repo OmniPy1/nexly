@@ -12,7 +12,7 @@ const ROWS: Row[] = [
   { title: "Playground", detail: "Try a bar, then keep or drop it", category: "Navigation", screen: { name: "playground" } },
   { title: "Feed", detail: "Stories, density, For You", category: "Feed", screen: { name: "feedstudio" } },
   { title: "Gestures", detail: "Swipe bookmark and mute", category: "Feed", screen: { name: "gestures" } },
-  { title: "Media", detail: "Frames, captions, data saver", category: "Media", screen: { name: "medialab" } },
+  { title: "Downloads", detail: "Queue, upscale, format", category: "Media", screen: { name: "downloads" } },
   { title: "Smart", detail: "Filters and saved searches", category: "Smart", screen: { name: "smart" } },
   { title: "Assist", detail: "On-device writing tools", category: "Smart", screen: { name: "ai" } },
   { title: "Accounts", detail: "Rooms stay separate", category: "Accounts", screen: { name: "accounts" } },

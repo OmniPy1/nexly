@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DownloadOptions } from "@/components/nexly/downloads";
 import { Avatar, EmptyState, Mark } from "@/components/nexly/identity";
 import { PostCard } from "@/components/nexly/post-card";
 import { cn } from "@/lib/cn";
@@ -82,6 +83,9 @@ export function ProfileView({ handle }: { handle: string }) {
         <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight">{account.name}</h2>
         <p className="text-sm text-muted">@{account.handle}</p>
         <p className="mt-3 max-w-[42ch] leading-relaxed">{account.bio}</p>
+        {account.portrait ? (
+          <DownloadOptions title={account.name} kicker="Portrait" src={account.portrait} />
+        ) : null}
         <p className="mt-2 text-sm text-muted">
           {account.location} · Joined {account.joined}
         </p>

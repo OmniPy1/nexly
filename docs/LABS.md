@@ -13,7 +13,7 @@ Labs is a layer on the existing preview client. It does not replace the feed, ac
 - Data Saver hides frame images and keeps titles.
 - Assist can be turned off. When on, it only rewrites text on this device.
 - Profiles save theme, navigation, and Labs. Export and import keep the same fields. A file without theme and navigation is rejected.
-- The store applies four versioned packs. It does not download or run code.
+- Downloads queue images and videos the client already holds. Images can be upscaled to 2x or 3x and saved as PNG, JPEG, or WebP. DRM and protected media are not fetched.
 
 ## What is not in this client
 

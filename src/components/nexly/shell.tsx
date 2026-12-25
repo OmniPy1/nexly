@@ -6,6 +6,7 @@ import { Feed, ForYouNotice } from "@/components/nexly/feed";
 import { Avatar, Mark } from "@/components/nexly/identity";
 import { MediaViewer } from "@/components/nexly/media-viewer";
 import { AiView, DiagnosticsView, MediaLab, ModView, PrivacyView, SmartView } from "@/components/nexly/modules";
+import { DownloadsView } from "@/components/nexly/downloads";
 import { FeedStudio, GestureStudio, LabsHub, PerformanceView, StoreView } from "@/components/nexly/labs";
 import { FloatingNav, Rail } from "@/components/nexly/nav";
 import { BookmarksView, ListDetail, ListsView, NotificationsView } from "@/components/nexly/panels";
@@ -91,6 +92,8 @@ function titleFor(screen: Screen) {
       return "Performance";
     case "store":
       return "Store";
+    case "downloads":
+      return "Downloads";
     default:
       return "Nexly";
   }
@@ -175,6 +178,8 @@ function ScreenBody() {
       return <PerformanceView />;
     case "store":
       return <StoreView />;
+    case "downloads":
+      return <DownloadsView />;
     default:
       return null;
   }

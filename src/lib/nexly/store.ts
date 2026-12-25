@@ -3,7 +3,7 @@ import { createJSONStorage, persist, type StateStorage } from "zustand/middlewar
 import { CHAR_LIMIT, makeId } from "@/lib/nexly/format";
 import { buildWorld } from "@/lib/nexly/seed";
 import { defaultLabs, defaultTheme } from "@/lib/nexly/theme";
-import { emptyScope, type ExperienceProfile, type LabsPrefs, type Media, type NavKey, type NavPrefs, type NList, type Notice, type Post, type PrivacyPrefs, type Scope, type Screen, type SmartPrefs, type ThemePrefs } from "@/lib/nexly/types";
+import { emptyScope, type DownloadJob, type ExperienceProfile, type LabsPrefs, type Media, type NavKey, type NavPrefs, type NList, type Notice, type Post, type PrivacyPrefs, type Scope, type Screen, type SmartPrefs, type ThemePrefs } from "@/lib/nexly/types";
 
 const world = buildWorld(Date.now());
 
@@ -59,6 +59,7 @@ type Data = {
   smart: SmartPrefs;
   privacy: PrivacyPrefs;
   labs: LabsPrefs;
+  downloads: DownloadJob[];
   screen: Screen;
   stack: Screen[];
 };
@@ -102,6 +103,11 @@ type Actions = {
   resetAppearance: () => void;
   addList: (name: string) => void;
   importBundle: (data: unknown) => boolean;
+  addDownload: (job: DownloadJob) => void;
+  patchDownload: (id: string, patch: Partial<DownloadJob>) => void;
+  retryDownload: (id: string) => void;
+  removeDownload: (id: string) => void;
+  clearDownloads: () => void;
 };
 
 export type NexlyState = Data & Actions;
@@ -127,6 +133,7 @@ const initial: Data = {
   smart: defaultSmart,
   privacy: defaultPrivacy,
   labs: defaultLabs,
+  downloads: [],
   screen: { name: "welcome" },
   stack: [],
 };
@@ -512,6 +519,13 @@ export const useNexly = create<NexlyState>()(
         });
         return true;
       },
+      addDownload: (job) => set({ downloads: [job, ...get().downloads].slice(0, 40) }),
+      patchDownload: (id, patch) =>
+        set({ downloads: get().downloads.map((item) => (item.id === id ? { ...item, ...patch } : item)) }),
+      retryDownload: (id) =>
+        set({ downloads: get().downloads.map((item) => (item.id === id ? { ...item, status: "queued", error: undefined } : item)) }),
+      removeDownload: (id) => set({ downloads: get().downloads.filter((item) => item.id !== id) }),
+      clearDownloads: () => set({ downloads: get().downloads.filter((item) => item.status === "queued" || item.status === "preparing") }),
     }),
     {
       name: "nexly-v3",
@@ -532,6 +546,7 @@ export const useNexly = create<NexlyState>()(
         smart: state.smart,
         privacy: state.privacy,
         labs: state.labs,
+        downloads: state.downloads,
         screen: state.screen,
         stack: state.stack,
       }),
@@ -545,6 +560,7 @@ export const useNexly = create<NexlyState>()(
           smart: { ...defaultSmart, ...(saved.smart ?? {}) },
           privacy: { ...defaultPrivacy, ...(saved.privacy ?? {}) },
           labs: { ...defaultLabs, ...(saved.labs ?? {}) },
+          downloads: saved.downloads ?? [],
           scopes: saved.scopes ?? current.scopes,
         };
       },
