@@ -1,9 +1,10 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Avatar, EmptyState } from "@/components/nexly/identity";
 import { PostCard } from "@/components/nexly/post-card";
 import { accountById, scopeFor, selectHome } from "@/lib/nexly/select";
 import { useNexly } from "@/lib/nexly/store";
-import type { SmartPrefs } from "@/lib/nexly/types";
+import type { Account, Post, SmartPrefs } from "@/lib/nexly/types";
+import { xApi } from "@/lib/nexly/x-auth";
 
 function filterLine(smart: SmartPrefs) {
   const parts: string[] = [];
@@ -48,6 +49,75 @@ export function Feed() {
   const scopes = useNexly((state) => state.scopes);
   const smart = useNexly((state) => state.smart);
   const labs = useNexly((state) => state.labs);
+  const session = useNexly((state) => state.xSession);
+  const setLiveFeed = useNexly((state) => state.setLiveFeed);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!session) return;
+    let stop = false;
+    setLoading(true);
+    xApi<{
+      data?: { id: string; text: string; author_id?: string; created_at?: string }[];
+      includes?: { users?: { id: string; name: string; username: string; profile_image_url?: string }[] };
+    }>(
+      session.accessToken,
+      `/2/users/${session.userId}/timelines/reverse_chronological?max_results=20&tweet.fields=created_at,author_id&expansions=author_id&user.fields=name,username,profile_image_url`,
+    )
+      .then((result) => {
+        if (stop) return;
+        const users = result.includes?.users ?? [];
+        setLiveFeed(
+          [
+            {
+              id: session.userId,
+              handle: session.handle,
+              name: session.name,
+              bio: "",
+              location: "",
+              joined: "",
+              followers: 0,
+              followingIds: [],
+              portrait: session.portrait,
+            },
+            ...users
+              .filter((user) => user.id !== session.userId)
+              .map((user) => ({
+                id: user.id,
+                handle: user.username,
+                name: user.name,
+                bio: "",
+                location: "",
+                joined: "",
+                followers: 0,
+                followingIds: [],
+                portrait: user.profile_image_url,
+              })),
+          ],
+          (result.data ?? []).map((tweet) => ({
+            id: tweet.id,
+            authorId: tweet.author_id ?? session.userId,
+            text: tweet.text,
+            createdAt: tweet.created_at ? Date.parse(tweet.created_at) : Date.now(),
+            likeIds: [],
+            repostIds: [],
+            bookmarkIds: [],
+          })),
+        );
+        setError(null);
+      })
+      .catch((caught: unknown) => {
+        if (!stop) setError(caught instanceof Error ? caught.message : "Could not load the timeline");
+      })
+      .finally(() => {
+        if (!stop) setLoading(false);
+      });
+    return () => {
+      stop = true;
+    };
+  }, [session, setLiveFeed]);
+
   const items = useMemo(
     () => selectHome({ posts, accounts, activeAccountId, smart, scopes }),
     [posts, accounts, activeAccountId, smart, scopes],
@@ -72,6 +142,8 @@ export function Feed() {
           </button>
         ) : null}
       </div>
+      {loading ? <p className="px-4 py-3 text-sm text-muted">Loading your timeline.</p> : null}
+      {error ? <p className="px-4 py-3 text-sm text-danger">{error}</p> : null}
       {filtering ? (
         <div className="flex items-center justify-between gap-3 px-4">
           <p className="min-w-0 text-xs leading-relaxed text-muted">{filterLine(smart)}</p>
@@ -84,16 +156,11 @@ export function Feed() {
           </button>
         </div>
       ) : null}
-      {items.length === 0 ? (
-        <EmptyState title="Nothing in this room" detail="Follow someone from their profile, or post as this account. The other accounts keep their own feeds." />
+      {items.length === 0 && !loading ? (
+        <EmptyState title="Nothing yet" detail="Your Following timeline will show here after X returns it." />
       ) : (
         items.map((item) => (
-          <PostCard
-            key={`${item.viaName ?? "own"}-${item.post.id}`}
-            post={item.post}
-            viaName={item.viaName}
-            pinned={item.post.id === pinnedId}
-          />
+          <PostCard key={`${item.viaName ?? "own"}-${item.post.id}`} post={item.post} viaName={item.viaName} pinned={item.post.id === pinnedId} />
         ))
       )}
     </div>

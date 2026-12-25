@@ -3,7 +3,8 @@ import { createJSONStorage, persist, type StateStorage } from "zustand/middlewar
 import { CHAR_LIMIT, makeId } from "@/lib/nexly/format";
 import { buildWorld } from "@/lib/nexly/seed";
 import { defaultLabs, defaultTheme } from "@/lib/nexly/theme";
-import { emptyScope, type DownloadJob, type ExperienceProfile, type LabsPrefs, type Media, type NavKey, type NavPrefs, type NList, type Notice, type Post, type PrivacyPrefs, type Scope, type Screen, type SmartPrefs, type ThemePrefs } from "@/lib/nexly/types";
+import { emptyScope, type Account, type DownloadJob, type ExperienceProfile, type LabsPrefs, type Media, type NavKey, type NavPrefs, type NList, type Notice, type Post, type PrivacyPrefs, type Scope, type Screen, type SmartPrefs, type ThemePrefs } from "@/lib/nexly/types";
+import type { XConfig, XSession } from "@/lib/nexly/x-auth";
 
 const world = buildWorld(Date.now());
 
@@ -60,6 +61,8 @@ type Data = {
   privacy: PrivacyPrefs;
   labs: LabsPrefs;
   downloads: DownloadJob[];
+  xConfig: XConfig;
+  xSession: XSession | null;
   screen: Screen;
   stack: Screen[];
 };
@@ -108,6 +111,10 @@ type Actions = {
   retryDownload: (id: string) => void;
   removeDownload: (id: string) => void;
   clearDownloads: () => void;
+  setXConfig: (patch: Partial<XConfig>) => void;
+  finishSignIn: (session: XSession) => void;
+  setLiveFeed: (accounts: Account[], posts: Post[]) => void;
+  signOut: () => void;
 };
 
 export type NexlyState = Data & Actions;
@@ -116,24 +123,28 @@ function toggleId(list: string[], id: string) {
   return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
 }
 
+const emptyConfig: XConfig = { clientId: "", clientSecret: "", redirectUri: "" };
+
 const initial: Data = {
   connectedIds: [],
   activeAccountId: null,
-  accounts: world.accounts,
-  posts: world.posts,
-  notices: world.notices,
-  lists: world.lists,
+  accounts: [],
+  posts: [],
+  notices: [],
+  lists: [],
   theme: defaultTheme,
   nav: defaultNav,
   navDraft: null,
   drafts: {},
   searches: {},
   profiles: [],
-  scopes: { nova: { mutedIds: [], blockedIds: [], pinnedPostId: "p1" } },
+  scopes: {},
   smart: defaultSmart,
   privacy: defaultPrivacy,
   labs: defaultLabs,
   downloads: [],
+  xConfig: emptyConfig,
+  xSession: null,
   screen: { name: "welcome" },
   stack: [],
 };
@@ -526,9 +537,42 @@ export const useNexly = create<NexlyState>()(
         set({ downloads: get().downloads.map((item) => (item.id === id ? { ...item, status: "queued", error: undefined } : item)) }),
       removeDownload: (id) => set({ downloads: get().downloads.filter((item) => item.id !== id) }),
       clearDownloads: () => set({ downloads: get().downloads.filter((item) => item.status === "queued" || item.status === "preparing") }),
+      setXConfig: (patch) => set({ xConfig: { ...get().xConfig, ...patch } }),
+      finishSignIn: (session) =>
+        set({
+          xSession: session,
+          accounts: [
+            {
+              id: session.userId,
+              handle: session.handle,
+              name: session.name,
+              bio: "",
+              location: "",
+              joined: "",
+              followers: 0,
+              followingIds: [],
+              portrait: session.portrait,
+            },
+          ],
+          connectedIds: [session.userId],
+          activeAccountId: session.userId,
+          screen: { name: "home" },
+          stack: [],
+        }),
+      setLiveFeed: (accounts, posts) => set({ accounts, posts }),
+      signOut: () =>
+        set({
+          xSession: null,
+          accounts: [],
+          posts: [],
+          connectedIds: [],
+          activeAccountId: null,
+          screen: { name: "welcome" },
+          stack: [],
+        }),
     }),
     {
-      name: "nexly-v3",
+      name: "nexly-v4",
       storage: createJSONStorage(() => safeStorage),
       partialize: (state) => ({
         connectedIds: state.connectedIds,
@@ -547,6 +591,8 @@ export const useNexly = create<NexlyState>()(
         privacy: state.privacy,
         labs: state.labs,
         downloads: state.downloads,
+        xConfig: state.xConfig,
+        xSession: state.xSession,
         screen: state.screen,
         stack: state.stack,
       }),
@@ -561,6 +607,8 @@ export const useNexly = create<NexlyState>()(
           privacy: { ...defaultPrivacy, ...(saved.privacy ?? {}) },
           labs: { ...defaultLabs, ...(saved.labs ?? {}) },
           downloads: saved.downloads ?? [],
+          xConfig: { ...emptyConfig, ...(saved.xConfig ?? {}) },
+          xSession: saved.xSession ?? null,
           scopes: saved.scopes ?? current.scopes,
         };
       },

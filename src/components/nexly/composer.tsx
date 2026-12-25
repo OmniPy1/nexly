@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CHAR_LIMIT } from "@/lib/nexly/format";
+import { xApi } from "@/lib/nexly/x-auth";
 import { accountById } from "@/lib/nexly/select";
 import { useNexly } from "@/lib/nexly/store";
 import type { Media } from "@/lib/nexly/types";
@@ -21,6 +22,7 @@ export function Composer() {
   const publishChain = useNexly((state) => state.publishChain);
   const confirmPost = useNexly((state) => state.privacy.confirmPost);
   const account = useNexly((state) => accountById(state.accounts, state.activeAccountId));
+  const session = useNexly((state) => state.xSession);
   const posts = useNexly((state) => state.posts);
   const accounts = useNexly((state) => state.accounts);
   const [extraParts, setExtraParts] = useState<string[]>([]);
@@ -40,14 +42,26 @@ export function Composer() {
   const frame = FRAMES.find((item) => item.id === frameId) ?? null;
   const draftCount = counts[0] ?? 0;
 
-  function send() {
-    const media = frame ? [{ ...frame, id: `${frame.id}-${Date.now()}` }] : undefined;
-    const result = publishChain(parts, media);
-    if (!result.ok) setError(result.error);
-    else {
+  async function send() {
+    const text = parts.map((part) => part.trim()).filter(Boolean)[0] ?? "";
+    if (!session) {
+      setError("Sign in with X first.");
+      setAsk(false);
+      return;
+    }
+    if (!text) {
+      setError("Write something first.");
+      setAsk(false);
+      return;
+    }
+    try {
+      await xApi(session.accessToken, "/2/tweets", { method: "POST", body: { text } });
+      setDraft("");
       setExtraParts([]);
       setFrameId(null);
       setError(null);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "X rejected the post");
     }
     setAsk(false);
   }

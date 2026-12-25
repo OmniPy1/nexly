@@ -187,51 +187,24 @@ function ScreenBody() {
 
 function Accounts() {
   const accounts = useNexly((state) => state.accounts);
-  const connectedIds = useNexly((state) => state.connectedIds);
   const activeId = useNexly((state) => state.activeAccountId);
-  const connect = useNexly((state) => state.connect);
-  const switchAccount = useNexly((state) => state.switchAccount);
-  const disconnect = useNexly((state) => state.disconnect);
-  const connected = accounts.filter((account) => connectedIds.includes(account.id));
-  const available = accounts.filter((account) => !connectedIds.includes(account.id));
+  const signOut = useNexly((state) => state.signOut);
+  const active = accounts.find((account) => account.id === activeId) ?? null;
   return (
     <div className="px-4 py-4">
-      <p className="text-sm text-muted">Actions use the active account only. Switching does not post as the previous one.</p>
-      <ul className="mt-4">
-        {connected.map((account) => (
-          <li key={account.id} className="flex items-center gap-3 border-b border-line py-3">
-            <Avatar account={account} />
-            <span className="min-w-0 flex-1">
-              <span className="block font-medium">{account.name}</span>
-              <span className="block text-sm text-muted">@{account.handle}</span>
-            </span>
-            {account.id === activeId ? (
-              <span className="text-sm">Active</span>
-            ) : (
-              <button type="button" className="min-h-11 text-sm" onClick={() => switchAccount(account.id)}>
-                Switch
-              </button>
-            )}
-            <button type="button" className="min-h-11 text-sm text-muted" onClick={() => disconnect(account.id)}>
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
-      {available.length > 0 ? <h2 className="mt-6 text-sm font-medium text-muted">Add</h2> : null}
-      <ul>
-        {available.map((account) => (
-          <li key={account.id}>
-            <button type="button" onClick={() => connect(account.id)} className="flex min-h-16 w-full items-center gap-3 text-left">
-              <Avatar account={account} />
-              <span>
-                <span className="block font-medium">{account.name}</span>
-                <span className="block text-sm text-muted">@{account.handle}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <p className="text-sm text-muted">This is the X account you signed in with.</p>
+      {active ? (
+        <div className="mt-4 flex items-center gap-3 border-b border-line py-3">
+          <Avatar account={active} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{active.name}</span>
+            <span className="block text-sm text-muted">@{active.handle}</span>
+          </span>
+        </div>
+      ) : null}
+      <button type="button" className="mt-4 min-h-11 text-sm text-danger" onClick={signOut}>
+        Sign out
+      </button>
     </div>
   );
 }
