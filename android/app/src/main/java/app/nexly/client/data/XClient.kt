@@ -114,6 +114,8 @@ class XClient(context: Context) {
         navLabels = lookPrefs.getBoolean("navLabels", false),
         doubleTapLike = lookPrefs.getBoolean("doubleTapLike", true),
         offlineCache = lookPrefs.getBoolean("offlineCache", true),
+        haptics = lookPrefs.getBoolean("haptics", true),
+        autoPlay = lookPrefs.getString("autoPlay", "wifi") ?: "wifi",
     )
 
     fun saveLook(look: Look) {
@@ -138,6 +140,8 @@ class XClient(context: Context) {
             .putBoolean("navLabels", look.navLabels)
             .putBoolean("doubleTapLike", look.doubleTapLike)
             .putBoolean("offlineCache", look.offlineCache)
+            .putBoolean("haptics", look.haptics)
+            .putString("autoPlay", look.autoPlay)
             .apply()
     }
 

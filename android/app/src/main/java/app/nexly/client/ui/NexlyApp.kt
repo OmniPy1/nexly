@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.widget.VideoView
 import androidx.activity.compose.BackHandler
@@ -20,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,6 +90,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -188,6 +194,7 @@ fun NexlyApp(model: NexlyViewModel) {
         LocalQuote provides { quoteOf = it; replyTo = null; composing = true },
         LocalShare provides { sharePostImage(context, model, it, palette) },
         LocalMuted provides { model.isMuted(it) },
+        LocalHaptics provides model.look.haptics,
     ) {
     Box(Modifier.fillMaxSize().background(palette.ink)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -220,8 +227,22 @@ fun NexlyApp(model: NexlyViewModel) {
                     "search" -> SearchTab(model, palette, draft, { draft = it }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, openLink)
                     "media" -> Feed(model.home.filter { it.media.isNotEmpty() }, model.busy, model.homeMore, palette, model.look, mine, model.hidden, { model.refresh("home") }, { model.refresh("home", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink)
                     "alerts" -> Column(Modifier.fillMaxSize()) {
-                        Text("Replies and mentions. Direct messages stay on X.", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                        Feed(model.alerts, model.busy, model.alertsMore, palette, model.look, mine, model.hidden, { model.refresh("alerts") }, { model.refresh("alerts", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink, Modifier.weight(1f))
+                        Text("Notifications. Mentions, replies, and everything that tags you. Direct messages stay on X.", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("mentions" to "Mentions", "replies" to "Replies", "all" to "All").forEach { (id, label) ->
+                                item {
+                                    val on = model.alertsKind == id
+                                    Text(label, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { model.setAlertsKind(id) }.padding(horizontal = 12.dp, vertical = 6.dp))
+                                }
+                            }
+                        }
+                        if (model.alerts.isEmpty() && model.alertsReady && !model.busy) {
+                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Text("Nothing here yet.", color = palette.muted)
+                            }
+                        } else {
+                            Feed(model.alerts, model.busy, model.alertsMore, palette, model.look, mine, model.hidden, { model.refresh("alerts") }, { model.refresh("alerts", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink, Modifier.weight(1f))
+                        }
                     }
                     "saved" -> Feed(if (model.look.saveTarget == "x") model.saved else (model.localSaves + model.saved).distinctBy { it.id }, model.busy, model.savedMore, palette, model.look, mine, model.hidden, { model.refresh("saved") }, { model.refresh("saved", append = true) }, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, openLink)
                     else -> Column(Modifier.fillMaxSize()) {
@@ -250,7 +271,7 @@ fun NexlyApp(model: NexlyViewModel) {
         Sheet(model.threadId != null, palette) { ThreadSheet(model, palette, { replyTo = it; composing = true }, { model.openProfile(it) }, { viewer = it }) }
         Sheet(model.listId != null, palette) { ListSheet(model, palette, { replyTo = it; composing = true }, { model.openProfile(it) }, { model.openThread(it) }, { viewer = it }) }
         viewer?.let { item ->
-            MediaViewer(item, palette, { downloadItem = item }) { viewer = null }
+            MediaViewer(item, palette, model.look, { downloadItem = item }) { viewer = null }
         }
         downloadItem?.let { item ->
             DownloadSheet(item, palette, model.look.imageFormat, { size, format, variant -> model.download(item, size, format, variant) }) { downloadItem = null }
@@ -513,7 +534,9 @@ private fun PostCard(
 private fun LikeAction(liked: Boolean, count: Int, palette: NexlyPalette, onClick: () -> Unit) {
     var pops by remember { mutableIntStateOf(0) }
     val beat by animateFloatAsState(if (pops % 2 == 1) 1.35f else 1f, LocalMotion.current.spec(), label = "like", finishedListener = { if (pops % 2 == 1) pops++ })
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.bounce { if (!liked) pops++; onClick() }.padding(end = 14.dp)) {
+    val buzz = LocalHapticFeedback.current
+    val haptics = LocalHaptics.current
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.bounce { if (haptics) buzz.performHapticFeedback(HapticFeedbackType.LongPress); if (!liked) pops++; onClick() }.padding(end = 14.dp)) {
         Icon(Icons.Filled.Favorite, null, tint = if (liked) palette.accent else palette.muted, modifier = Modifier.size(18.dp).graphicsLayer { scaleX = beat; scaleY = beat })
         if (count > 0) Text(compact(count), color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
     }
@@ -521,7 +544,9 @@ private fun LikeAction(liked: Boolean, count: Int, palette: NexlyPalette, onClic
 
 @Composable
 private fun Action(icon: ImageVector, count: Int, tint: Color, palette: NexlyPalette, onClick: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.bounce(onClick).padding(end = 14.dp)) {
+    val buzz = LocalHapticFeedback.current
+    val haptics = LocalHaptics.current
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.bounce { if (haptics) buzz.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }.padding(end = 14.dp)) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
         if (count > 0) Text(compact(count), color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
     }
@@ -604,6 +629,14 @@ private fun SearchTab(
             colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk),
             shape = RoundedCornerShape(18.dp),
         ) { Text("Search") }
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Latest", "Top", "People", "Media").forEach { filter ->
+                item {
+                    val on = model.searchFilter == filter
+                    Text(filter, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { model.setSearchFilter(filter) }.padding(horizontal = 12.dp, vertical = 6.dp))
+                }
+            }
+        }
         Feed(model.found, model.busy, model.foundMore, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden, { model.refresh("search") }, { model.refresh("search", append = true) }, onReply, onAuthor, onThread, onMedia, model::like, model::repost, model::savePost, model::hidePost, model::deletePost, onLink, Modifier.weight(1f))
     }
 }
@@ -685,102 +718,124 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
     val context = LocalContext.current
     val look = model.look
     var backup by remember { mutableStateOf("") }
+    var section by remember { mutableStateOf("account") }
+    var addWeb by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { model.refreshMe() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    val tabs = listOf(
+        "account" to "Account",
+        "look" to "Appearance",
+        "labs" to "Labs",
+        "feeds" to "Feeds",
+        "mutes" to "Mutes",
+        "downloads" to "Downloads",
+        "backup" to "Backup",
+    )
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text("Settings", color = palette.text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             TextButton(onClick = close) { Text("Done", color = palette.accent) }
         }
-        Section("Account", palette)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(model.session?.account?.portrait, model.session?.account?.name ?: "", 48.dp, palette)
-            Column(Modifier.padding(start = 12.dp)) {
-                Text(model.session?.account?.name ?: "", color = palette.text, fontWeight = FontWeight.SemiBold)
-                Text("@${model.session?.account?.handle}", color = palette.muted)
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(tabs) { (id, label) ->
+                val on = section == id
+                Text(label, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { section = id }.padding(horizontal = 14.dp, vertical = 8.dp))
             }
         }
-        if (!model.session?.account?.bio.isNullOrBlank()) Text(model.session?.account?.bio ?: "", color = palette.muted, modifier = Modifier.padding(top = 8.dp))
-        model.accounts.forEach { account ->
-            val current = account.id == model.session?.account?.id
-            TextButton(onClick = { model.switchAccount(account.id) }) {
-                Text(if (current) "@${account.handle} · current" else "Switch to @${account.handle}", color = if (current) palette.accent else palette.text)
-            }
-        }
-        var addWeb by remember { mutableStateOf(false) }
-        TextButton(onClick = { addWeb = true }) { Text("Add account with X web sign-in", color = palette.accent) }
-        TextButton(onClick = { model.signIn { model.openAuth(context, it) } }) { Text("Add account with official OAuth", color = palette.text) }
-        Text(if (model.usingWeb) "This account uses the free web GraphQL path." else "This account uses the official API. Add web sign-in to avoid API credits.", color = palette.muted, fontSize = 12.sp)
-        if (addWeb) {
-            androidx.compose.ui.window.Dialog(onDismissRequest = { addWeb = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-                CookieLoginScreen(palette, { cookies -> addWeb = false; model.webSignIn(cookies); close() }) { addWeb = false }
-            }
-        }
-        TextButton(onClick = { model.signOut() }) { Text("Sign out", color = palette.danger) }
-        Text("Direct messages stay on X. This app cannot read them.", color = palette.muted, fontSize = 12.sp)
-        Section("Themes", palette)
-        Text("The bar stays solid and takes its color from the theme. Expressive reads your wallpaper.", color = palette.muted, fontSize = 13.sp)
-        themeChoices.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { (id, label) ->
-                    val preview = namedPalette(id)
-                    val on = look.theme == id
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) palette.accent else palette.raised).bounce { model.updateLook(look.copy(theme = id)) }.padding(10.dp),
-                    ) {
-                        Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(preview.ink))
-                        Text(label, color = if (on) palette.accentInk else palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
+            when (section) {
+                "account" -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(model.session?.account?.portrait, model.session?.account?.name ?: "", 48.dp, palette)
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(model.session?.account?.name ?: "", color = palette.text, fontWeight = FontWeight.SemiBold)
+                            Text("@${model.session?.account?.handle}", color = palette.muted)
+                        }
+                    }
+                    if (!model.session?.account?.bio.isNullOrBlank()) Text(model.session?.account?.bio ?: "", color = palette.muted, modifier = Modifier.padding(top = 8.dp))
+                    model.accounts.forEach { account ->
+                        val current = account.id == model.session?.account?.id
+                        TextButton(onClick = { model.switchAccount(account.id) }) {
+                            Text(if (current) "@${account.handle} · current" else "Switch to @${account.handle}", color = if (current) palette.accent else palette.text)
+                        }
+                    }
+                    TextButton(onClick = { addWeb = true }) { Text("Add account with X web sign-in", color = palette.accent) }
+                    TextButton(onClick = { model.signIn { model.openAuth(context, it) } }) { Text("Add account with official OAuth", color = palette.text) }
+                    Text(if (model.usingWeb) "This account uses the free web GraphQL path." else "This account uses the official API. Add web sign-in to avoid API credits.", color = palette.muted, fontSize = 12.sp)
+                    TextButton(onClick = { model.signOut() }) { Text("Sign out", color = palette.danger) }
+                    Text("Direct messages stay on X. This app cannot read them.", color = palette.muted, fontSize = 12.sp)
+                    Section("Lists", palette)
+                    TextButton(onClick = { if (!model.listsReady) model.refresh("lists") }) { Text(if (model.listsReady) "Refresh lists" else "Load your lists", color = palette.text) }
+                    model.lists.forEach { list ->
+                        TextButton(onClick = { model.openList(list); close() }) { Text(list.name, color = palette.text) }
                     }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                "look" -> {
+                    Text("The bar stays solid and takes its color from the theme. Expressive reads your wallpaper.", color = palette.muted, fontSize = 13.sp)
+                    themeChoices.chunked(3).forEach { row ->
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { (id, label) ->
+                                val preview = namedPalette(id)
+                                val on = look.theme == id
+                                Column(
+                                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) palette.accent else palette.raised).bounce { model.updateLook(look.copy(theme = id)) }.padding(10.dp),
+                                ) {
+                                    Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(preview.ink))
+                                    Text(label, color = if (on) palette.accentInk else palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
+                                }
+                            }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    Section("Feed", palette)
+                    ChoiceRow(listOf("sm", "md", "lg"), look.typeScale, palette) { model.updateLook(look.copy(typeScale = it)) }
+                    ChoiceRow(listOf("compact", "regular", "roomy"), look.density, palette) { model.updateLook(look.copy(density = it)) }
+                    TextButton(onClick = { model.updateLook(look.copy(hideStories = !look.hideStories)) }) { Text(if (look.hideStories) "Stories hidden" else "Stories shown", color = palette.text) }
+                    TextButton(onClick = { model.updateLook(look.copy(mediaFirst = !look.mediaFirst)) }) { Text(if (look.mediaFirst) "Media first" else "Text first", color = palette.text) }
+                    TextButton(onClick = { model.updateLook(look.copy(captions = !look.captions)) }) { Text(if (look.captions) "Captions on" else "Captions off", color = palette.text) }
+                    TextButton(onClick = { model.updateLook(look.copy(dataSaver = !look.dataSaver)) }) { Text(if (look.dataSaver) "Data saver on" else "Data saver off", color = palette.text) }
+                    TextButton(onClick = { model.updateLook(look.copy(gestures = !look.gestures)) }) { Text(if (look.gestures) "Swipe to save or hide" else "Swipes off", color = palette.text) }
+                    if (model.hidden.isNotEmpty()) TextButton(onClick = { model.clearHidden() }) { Text("Show ${model.hidden.size} hidden", color = palette.accent) }
+                    Section("This phone", palette)
+                    Text("Panel ${look.panelHz} Hz. Target ${look.fps} fps. Motion ${look.smoothness}.", color = palette.muted, fontSize = 13.sp)
+                    ChoiceRow(listOf("30", "60", "90", "120"), look.fps.toString(), palette) { model.updateLook(look.copy(fps = it.toInt())) }
+                    ChoiceRow(listOf("calm", "balanced", "fluid"), look.smoothness, palette) { model.updateLook(look.copy(smoothness = it)) }
+                    TextButton(onClick = { model.updateLook(look.copy(fps = nearest(look.panelHz), smoothness = if (look.panelHz >= 90) "fluid" else "balanced")) }) {
+                        Text("Match this phone", color = palette.accent)
+                    }
+                }
+                "labs" -> LabsPanel(model, palette)
+                "feeds" -> FeedsPanel(model, palette)
+                "mutes" -> MutesPanel(model, palette)
+                "downloads" -> {
+                    Text("Every photo and video has a download button. Default photo format:", color = palette.muted, fontSize = 13.sp)
+                    ChoiceRow(listOf("jpg", "png", "webp"), look.imageFormat, palette) { model.updateLook(look.copy(imageFormat = it)) }
+                    if (model.downloads.isEmpty()) Text("Nothing saved yet.", color = palette.muted, fontSize = 13.sp)
+                    model.downloads.take(10).forEach { job ->
+                        Text("${job.title} · ${job.size} ${job.format} · ${job.status}", color = palette.text, fontSize = 14.sp)
+                        if (job.status == "saving") androidx.compose.material3.LinearProgressIndicator(progress = { job.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), color = palette.accent, trackColor = palette.raised)
+                        if (job.detail.isNotBlank()) Text(job.detail, color = palette.muted, fontSize = 12.sp)
+                        Spacer(Modifier.height(6.dp))
+                    }
+                }
+                else -> {
+                    Text("Copies themes, Labs, mutes, and custom feeds. Accounts and cookies stay on this phone.", color = palette.muted, fontSize = 13.sp)
+                    TextButton(onClick = {
+                        val text = model.exportLook()
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Nexly", text))
+                        backup = text
+                    }) { Text("Copy settings", color = palette.accent) }
+                    OutlinedTextField(backup, { backup = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Paste a backup") }, colors = fieldColors(palette))
+                    TextButton(onClick = { if (backup.isNotBlank()) model.importLook(backup) }) { Text("Restore", color = palette.text) }
+                    Text("Nexly 1.7.0", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
+                }
             }
         }
-        Section("Feed", palette)
-        ChoiceRow(listOf("sm", "md", "lg"), look.typeScale, palette) { model.updateLook(look.copy(typeScale = it)) }
-        ChoiceRow(listOf("compact", "regular", "roomy"), look.density, palette) { model.updateLook(look.copy(density = it)) }
-        TextButton(onClick = { model.updateLook(look.copy(hideStories = !look.hideStories)) }) { Text(if (look.hideStories) "Stories hidden" else "Stories shown", color = palette.text) }
-        TextButton(onClick = { model.updateLook(look.copy(mediaFirst = !look.mediaFirst)) }) { Text(if (look.mediaFirst) "Media first" else "Text first", color = palette.text) }
-        TextButton(onClick = { model.updateLook(look.copy(captions = !look.captions)) }) { Text(if (look.captions) "Captions on" else "Captions off", color = palette.text) }
-        TextButton(onClick = { model.updateLook(look.copy(dataSaver = !look.dataSaver)) }) { Text(if (look.dataSaver) "Data saver on" else "Data saver off", color = palette.text) }
-        TextButton(onClick = { model.updateLook(look.copy(gestures = !look.gestures)) }) { Text(if (look.gestures) "Swipe to save or hide" else "Swipes off", color = palette.text) }
-        if (model.hidden.isNotEmpty()) TextButton(onClick = { model.clearHidden() }) { Text("Show ${model.hidden.size} hidden", color = palette.accent) }
-        Section("This phone", palette)
-        Text("Panel ${look.panelHz} Hz. Target ${look.fps} fps. Motion ${look.smoothness}.", color = palette.muted, fontSize = 13.sp)
-        ChoiceRow(listOf("30", "60", "90", "120"), look.fps.toString(), palette) { model.updateLook(look.copy(fps = it.toInt())) }
-        ChoiceRow(listOf("calm", "balanced", "fluid"), look.smoothness, palette) { model.updateLook(look.copy(smoothness = it)) }
-        TextButton(onClick = { model.updateLook(look.copy(fps = nearest(look.panelHz), smoothness = if (look.panelHz >= 90) "fluid" else "balanced")) }) {
-            Text("Match this phone", color = palette.accent)
+    }
+    if (addWeb) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { addWeb = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            CookieLoginScreen(palette, { cookies -> addWeb = false; model.webSignIn(cookies); close() }) { addWeb = false }
         }
-        Section("Nexly Labs", palette)
-        LabsPanel(model, palette)
-        Section("Custom feeds", palette)
-        FeedsPanel(model, palette)
-        Section("Mute rules", palette)
-        MutesPanel(model, palette)
-        Section("Lists", palette)
-        TextButton(onClick = { if (!model.listsReady) model.refresh("lists") }) { Text(if (model.listsReady) "Refresh lists" else "Load your lists", color = palette.text) }
-        model.lists.forEach { list ->
-            TextButton(onClick = { model.openList(list); close() }) { Text(list.name, color = palette.text) }
-        }
-        Section("Downloads", palette)
-        Text("Every photo and video has a download button. Default photo format:", color = palette.muted, fontSize = 13.sp)
-        ChoiceRow(listOf("jpg", "png", "webp"), look.imageFormat, palette) { model.updateLook(look.copy(imageFormat = it)) }
-        if (model.downloads.isEmpty()) Text("Nothing saved yet.", color = palette.muted, fontSize = 13.sp)
-        model.downloads.take(10).forEach { job ->
-            Text("${job.title} · ${job.size} ${job.format} · ${job.status}", color = palette.text, fontSize = 14.sp)
-            if (job.status == "saving") androidx.compose.material3.LinearProgressIndicator(progress = { job.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), color = palette.accent, trackColor = palette.raised)
-            if (job.detail.isNotBlank()) Text(job.detail, color = palette.muted, fontSize = 12.sp)
-            Spacer(Modifier.height(6.dp))
-        }
-        Section("Backup", palette)
-        TextButton(onClick = {
-            val text = model.exportLook()
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("Nexly", text))
-            backup = text
-        }) { Text("Copy settings", color = palette.accent) }
-        OutlinedTextField(backup, { backup = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Paste a backup") }, colors = fieldColors(palette))
-        TextButton(onClick = { if (backup.isNotBlank()) model.importLook(backup) }) { Text("Restore", color = palette.text) }
-        Text("Nexly 1.7.0", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
     }
 }
 
@@ -883,25 +938,41 @@ private fun ListSheet(model: NexlyViewModel, palette: NexlyPalette, onReply: (St
 }
 
 @Composable
-private fun MediaViewer(item: MediaItem, palette: NexlyPalette, onSave: () -> Unit, close: () -> Unit) {
+private fun MediaViewer(item: MediaItem, palette: NexlyPalette, look: Look, onSave: () -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     val video = item.type == "video" || item.type == "animated_gif"
     var scale by remember { mutableStateOf(0.86f) }
     val shown by animateFloatAsState(scale, springy, label = "viewer")
-    LaunchedEffect(item.url) { scale = 1f }
+    var zoom by remember { mutableStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    LaunchedEffect(item.url) { scale = 1f; zoom = 1f; pan = Offset.Zero }
+    val shouldPlay = when (look.autoPlay) {
+        "never" -> false
+        "always" -> true
+        else -> onWifi(context)
+    }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.96f)).graphicsLayer { scaleX = shown; scaleY = shown }) {
         if (video) {
-            var playing by remember { mutableStateOf(true) }
+            var playing by remember { mutableStateOf(shouldPlay) }
             val view = remember { VideoView(context) }
             DisposableEffect(item.url) {
                 view.setVideoURI(Uri.parse(item.url))
                 view.setOnPreparedListener { mp ->
                     mp.isLooping = true
-                    if (playing) view.start()
+                    if (playing) view.start() else view.pause()
                 }
                 onDispose { view.stopPlayback() }
             }
-            Box(Modifier.align(Alignment.Center).fillMaxSize().padding(bottom = 96.dp)) {
+            Box(
+                Modifier.align(Alignment.Center).fillMaxSize().padding(bottom = 96.dp)
+                    .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
+                    .pointerInput(Unit) {
+                        detectTransformGestures { _, offset, change, _ ->
+                            zoom = (zoom * change).coerceIn(1f, 5f)
+                            pan += offset
+                        }
+                    },
+            ) {
                 AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
                 Box(
                     Modifier.fillMaxSize().pointerInput(playing) {
@@ -918,7 +989,18 @@ private fun MediaViewer(item: MediaItem, palette: NexlyPalette, onSave: () -> Un
                 }
             }
         } else {
-            AsyncImage(item.url, null, Modifier.align(Alignment.Center).fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Fit)
+            AsyncImage(
+                item.url, null,
+                Modifier.align(Alignment.Center).fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(18.dp))
+                    .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
+                    .pointerInput(Unit) {
+                        detectTransformGestures { _, offset, change, _ ->
+                            zoom = (zoom * change).coerceIn(1f, 5f)
+                            pan += offset
+                        }
+                    },
+                contentScale = ContentScale.Fit,
+            )
         }
         Row(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp)) {
             IconButton(onClick = close) { Icon(Icons.Filled.Close, "Close", tint = Color.White) }
@@ -976,7 +1058,9 @@ private fun CapsuleNav(current: String, look: Look, palette: NexlyPalette, onPic
                 tabs.forEach { tab ->
                     val on = tab == current
                     val pop by animateFloatAsState(if (on) 1.12f else 1f, springy, label = tab)
-                    Box(Modifier.weight(1f).fillMaxSize().graphicsLayer { scaleX = pop; scaleY = pop }.bounce { onPick(tab) }, contentAlignment = Alignment.Center) {
+                    val buzz = LocalHapticFeedback.current
+                    val haptics = LocalHaptics.current
+                    Box(Modifier.weight(1f).fillMaxSize().graphicsLayer { scaleX = pop; scaleY = pop }.bounce { if (haptics) buzz.performHapticFeedback(HapticFeedbackType.LongPress); onPick(tab) }, contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(icons.getValue(tab), tab, tint = if (on) palette.accentInk else palette.muted, modifier = Modifier.size(22.dp))
                             if (look.navLabels && on) Text(title(tab), color = palette.accentInk, fontSize = 10.sp, fontWeight = FontWeight.Medium)
@@ -1077,3 +1161,11 @@ private fun relTime(iso: String): String {
         ""
     }
 }
+
+
+private fun onWifi(context: Context): Boolean = runCatching {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val network = manager.activeNetwork ?: return false
+    val caps = manager.getNetworkCapabilities(network) ?: return false
+    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+}.getOrDefault(false)

@@ -157,6 +157,10 @@ data class Look(
     val doubleTapLike: Boolean = true,
     /** Labs: keep the last Home timeline for offline reading. */
     val offlineCache: Boolean = true,
+    /** Labs: vibrate on like, nav, and actions. */
+    val haptics: Boolean = true,
+    /** Labs: "always", "wifi", or "never". Controls whether the media viewer starts playing. */
+    val autoPlay: String = "wifi",
     /** Set from the device: low-RAM phones get calmer motion. */
     val lowRam: Boolean = false,
 )

@@ -129,6 +129,8 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     var listsReady by mutableStateOf(false)
         private set
     var searchQuery by mutableStateOf("")
+    var searchFilter by mutableStateOf("Latest")
+    var alertsKind by mutableStateOf("mentions")
         private set
     var forYou by mutableStateOf(false)
         private set
@@ -239,6 +241,20 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
             foundMore = false
         }
         launchLoad { load(kind, q, listId.ifBlank { this.listId.orEmpty() }, append) }
+    }
+
+    fun setSearchFilter(filter: String) {
+        if (searchFilter == filter) return
+        searchFilter = filter
+        if (searchQuery.isNotBlank()) refresh("search")
+    }
+
+    fun setAlertsKind(kind: String) {
+        if (alertsKind == kind) return
+        alertsKind = kind
+        alerts = emptyList()
+        alertsReady = false
+        refresh("alerts")
     }
 
     fun setHomeMode(forYouOn: Boolean) {
@@ -616,6 +632,10 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         .put("navLabels", look.navLabels)
         .put("doubleTapLike", look.doubleTapLike)
         .put("offlineCache", look.offlineCache)
+        .put("haptics", look.haptics)
+        .put("autoPlay", look.autoPlay)
+        .put("mutes", org.json.JSONArray(mutes.map { org.json.JSONObject().put("pattern", it.pattern).put("kind", it.kind).put("active", it.active) }))
+        .put("feeds", org.json.JSONArray(feeds.map { org.json.JSONObject().put("name", it.name).put("query", it.query).put("mediaOnly", it.mediaOnly) }))
         .toString()
 
     fun importLook(raw: String) {
@@ -640,8 +660,24 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
                     navLabels = json.optBoolean("navLabels", look.navLabels),
                     doubleTapLike = json.optBoolean("doubleTapLike", look.doubleTapLike),
                     offlineCache = json.optBoolean("offlineCache", look.offlineCache),
+                    haptics = json.optBoolean("haptics", look.haptics),
+                    autoPlay = json.optString("autoPlay", look.autoPlay).ifBlank { look.autoPlay },
                 ),
             )
+            val muteArr = json.optJSONArray("mutes")
+            if (muteArr != null) {
+                mutes = (0 until muteArr.length()).mapNotNull { muteArr.optJSONObject(it) }.map { o ->
+                    MuteRule(java.util.UUID.randomUUID().toString(), o.optString("pattern"), o.optString("kind", "word"), o.optBoolean("active", true))
+                }
+                store.saveMutes(mutes)
+            }
+            val feedArr = json.optJSONArray("feeds")
+            if (feedArr != null) {
+                feeds = (0 until feedArr.length()).mapNotNull { feedArr.optJSONObject(it) }.map { o ->
+                    CustomFeed(java.util.UUID.randomUUID().toString(), o.optString("name"), o.optString("query"), o.optBoolean("mediaOnly"))
+                }.filter { it.name.isNotBlank() && it.query.isNotBlank() }
+                store.saveFeeds(feeds)
+            }
         } catch (_: Exception) {
             error = "That backup is not a Nexly settings file."
         }
@@ -659,6 +695,29 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     // ---- internals ----
 
     private fun hasApi(current: Session) = current.accessToken.isNotBlank() && current.accessToken != "web"
+
+    private fun alertsQuery(current: Session): String {
+        val handle = current.account.handle
+        return when (alertsKind) {
+            "replies" -> "to:$handle -from:$handle"
+            "all" -> "@$handle OR to:$handle"
+            else -> "@$handle -from:$handle"
+        }
+    }
+
+    private fun searchProduct(kind: String): String {
+        if (kind != "search") return "Latest"
+        return when (searchFilter) {
+            "Top" -> "Top"
+            "People" -> "People"
+            else -> "Latest"
+        }
+    }
+
+    private fun filteredQuery(query: String, kind: String): String {
+        if (kind != "search") return query
+        return if (searchFilter == "Media" && "filter:" !in query) "$query filter:media" else query
+    }
 
     /**
      * Runs [webCall] when this account has web cookies, and falls back to the official API
@@ -820,9 +879,9 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         val userId = current.account.id
         return preferWeb(current, { cookies ->
             when (kind) {
-                "alerts" -> web.search(cookies, "@${current.account.handle} -from:${current.account.handle}", page)
+                "alerts" -> web.search(cookies, alertsQuery(current), page)
                 "saved" -> web.bookmarks(cookies, page)
-                "search", "feed" -> web.search(cookies, query, page)
+                "search", "feed" -> web.search(cookies, filteredQuery(query, kind), page, searchProduct(kind))
                 "list" -> web.listPosts(cookies, listId, page)
                 "lists" -> if (hasApi(current)) Page(lists = client.lists(token, userId)) else throw IllegalStateException("Lists need OAuth sign-in for now.")
                 "thread" -> Page(posts = web.thread(cookies, listId))
@@ -833,7 +892,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
             when (kind) {
                 "alerts" -> client.mentions(token, userId, page)
                 "saved" -> client.bookmarks(token, userId, page)
-                "search", "feed" -> client.search(token, query, page)
+                "search", "feed" -> client.search(token, filteredQuery(query, kind), page)
                 "list" -> client.listPosts(token, listId, page)
                 "lists" -> Page(lists = client.lists(token, userId))
                 "thread" -> Page(posts = client.thread(token, listId))

@@ -75,6 +75,8 @@ val LocalDownload = staticCompositionLocalOf<(MediaItem) -> Unit> { {} }
 val LocalQuote = staticCompositionLocalOf<(Post) -> Unit> { {} }
 val LocalShare = staticCompositionLocalOf<(Post) -> Unit> { {} }
 val LocalMuted = staticCompositionLocalOf<(Post) -> Boolean> { { false } }
+/** True when the user wants tap feedback. */
+val LocalHaptics = staticCompositionLocalOf { true }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -139,6 +141,9 @@ fun LabsPanel(model: NexlyViewModel, palette: NexlyPalette) {
     LabToggle("Double-tap a post to like", look.doubleTapLike, palette) { model.updateLook(look.copy(doubleTapLike = it)) }
     LabToggle("Labels on the capsule bar", look.navLabels, palette) { model.updateLook(look.copy(navLabels = it)) }
     LabToggle("Keep Home for offline reading", look.offlineCache, palette) { model.updateLook(look.copy(offlineCache = it)) }
+    LabToggle("Haptics on taps", look.haptics, palette) { model.updateLook(look.copy(haptics = it)) }
+    LabLabel("Auto-play videos", palette)
+    ChoiceRow(listOf("always", "wifi", "never"), look.autoPlay, palette) { model.updateLook(look.copy(autoPlay = it)) }
     LabToggle("Media before text", look.mediaFirst, palette) { model.updateLook(look.copy(mediaFirst = it)) }
     LabToggle("Hide stories row", look.hideStories, palette) { model.updateLook(look.copy(hideStories = it)) }
     LabToggle("Data saver (no image previews)", look.dataSaver, palette) { model.updateLook(look.copy(dataSaver = it)) }
