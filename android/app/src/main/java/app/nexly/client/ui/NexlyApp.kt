@@ -987,6 +987,7 @@ private fun EmptyHint(text: String, palette: NexlyPalette) {
     }
 }
 
+@Composable
 private fun ThreadSheet(model: NexlyViewModel, palette: NexlyPalette, onReply: (String) -> Unit, onAuthor: (String) -> Unit, onMedia: (MediaItem) -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
