@@ -215,7 +215,7 @@ fun NexlyApp(model: NexlyViewModel) {
                 )
             }
             if (!model.usingWeb && model.session != null) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(palette.raised).padding(12.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(palette.surface).border(1.dp, palette.line, RoundedCornerShape(24.dp)).padding(16.dp)) {
                     Text("This account is on the official API. Feeds stay empty without credits.", color = palette.text, fontSize = 13.sp)
                     TextButton(onClick = { model.signOut() }) { Text("Sign out and use free web sign-in", color = palette.accent) }
                 }
@@ -238,7 +238,7 @@ fun NexlyApp(model: NexlyViewModel) {
                             listOf("mentions" to "Mentions", "replies" to "Replies", "all" to "All").forEach { (id, label) ->
                                 item {
                                     val on = model.alertsKind == id
-                                    Text(label, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { model.pickAlertsKind(id) }.padding(horizontal = 12.dp, vertical = 6.dp))
+                                    Text(label, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) palette.accent else palette.raised).bounce { model.pickAlertsKind(id) }.padding(horizontal = 12.dp, vertical = 6.dp))
                                 }
                             }
                         }
@@ -291,7 +291,9 @@ private fun HomeChip(label: String, on: Boolean, palette: NexlyPalette, onClick:
     Text(
         label,
         color = if (on) palette.accentInk else palette.text,
-        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce(onClick).padding(horizontal = 12.dp, vertical = 6.dp),
+        fontSize = 13.sp,
+        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) palette.accent else palette.surface).border(1.dp, if (on) palette.accent else palette.line, RoundedCornerShape(999.dp)).bounce(onClick).padding(horizontal = 14.dp, vertical = 7.dp),
     )
 }
 
@@ -348,11 +350,11 @@ private fun Welcome(model: NexlyViewModel, palette: NexlyPalette) {
 
 @Composable
 private fun Header(tab: String, handle: String, portrait: String?, palette: NexlyPalette, busy: Boolean, onProfile: () -> Unit, onRefresh: () -> Unit, onSettings: () -> Unit, onCompose: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(portrait, handle, 36.dp, palette, Modifier.bounce(onProfile))
-        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Text(title(tab), color = palette.text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            Text("@$handle", color = palette.muted, fontSize = 12.sp)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Avatar(portrait, handle, 40.dp, palette, Modifier.bounce(onProfile))
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title(tab), color = palette.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp)
+            Text("@$handle", color = palette.muted, fontSize = 13.sp)
         }
         if (busy) CircularProgressIndicator(color = palette.accent, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
         IconButton(onClick = onRefresh) { Icon(Icons.Filled.Refresh, "Refresh", tint = palette.text) }
@@ -472,9 +474,12 @@ private fun PostCard(
         Column(
             Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp)
                 .offset { IntOffset(shift.value.roundToInt(), 0) }
-                .background(palette.ink)
-                .padding(horizontal = 14.dp, vertical = gap)
+                .clip(RoundedCornerShape(24.dp))
+                .background(palette.surface)
+                .border(1.dp, palette.line, RoundedCornerShape(24.dp))
+                .padding(horizontal = 16.dp, vertical = gap)
                 .then(if (look.doubleTapLike) Modifier.pointerInput(post.id, post.liked) { detectTapGestures(onDoubleTap = { if (!post.liked) onLike(post) }) } else Modifier)
                 .then(
                     if (!look.gestures) Modifier.bounce { onThread(post.id) }
@@ -510,7 +515,7 @@ private fun PostCard(
                 MediaBlock(post.media, palette, look, onMedia)
             }
             if (post.quoteText.isNotBlank()) {
-                Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, palette.line, RoundedCornerShape(16.dp)).padding(12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).border(1.dp, palette.line, RoundedCornerShape(24.dp)).padding(14.dp)) {
                     if (post.quoteHandle.isNotBlank()) Text("@${post.quoteHandle}", color = palette.muted, fontSize = 12.sp)
                     Text(post.quoteText, color = palette.text, fontSize = 14.sp)
                 }
@@ -589,7 +594,7 @@ private fun MediaBlock(media: List<MediaItem>, palette: NexlyPalette, look: Look
 @Composable
 private fun Thumb(item: MediaItem, palette: NexlyPalette, look: Look, modifier: Modifier, onOpen: (MediaItem) -> Unit) {
     val still = item.preview ?: if (item.type == "photo") item.url else null
-    Box(modifier.clip(RoundedCornerShape(18.dp)).background(palette.raised).bounce { onOpen(item) }) {
+    Box(modifier.clip(RoundedCornerShape(12.dp)).background(palette.raised).bounce { onOpen(item) }) {
         if (look.dataSaver || still == null) {
             Text(if (item.type == "photo") "Photo" else "Video", color = palette.muted, modifier = Modifier.align(Alignment.Center))
         } else {
@@ -639,7 +644,7 @@ private fun SearchTab(
             listOf("Latest", "Top", "People", "Media").forEach { filter ->
                 item {
                     val on = model.searchFilter == filter
-                    Text(filter, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { model.pickSearchFilter(filter) }.padding(horizontal = 12.dp, vertical = 6.dp))
+                    Text(filter, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) palette.accent else palette.raised).bounce { model.pickSearchFilter(filter) }.padding(horizontal = 12.dp, vertical = 6.dp))
                 }
             }
         }
@@ -684,10 +689,10 @@ private fun Composer(model: NexlyViewModel, palette: NexlyPalette, replyTo: Stri
         close()
     }
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(18.dp).imePadding().navigationBarsPadding()) {
-        Text(title, color = palette.text, fontWeight = FontWeight.SemiBold, fontSize = 20.sp)
+        Text(title, color = palette.text, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, letterSpacing = (-0.4).sp)
         OutlinedTextField(text, { text = it }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), placeholder = { Text(if (quoteOf != null) "Add a comment" else "What’s happening") }, colors = fieldColors(palette), minLines = 3)
         if (quoteOf != null) {
-            Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, palette.line, RoundedCornerShape(16.dp)).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).border(1.dp, palette.line, RoundedCornerShape(24.dp)).padding(14.dp)) {
                 Text("${quoteOf.authorName} @${quoteOf.authorHandle}", color = palette.muted, fontSize = 12.sp)
                 Text(quoteOf.text, color = palette.text, fontSize = 14.sp, maxLines = 4)
             }
@@ -704,13 +709,14 @@ private fun Composer(model: NexlyViewModel, palette: NexlyPalette, replyTo: Stri
                     },
                     enabled = text.isNotBlank() && !model.busy,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk),
+                    shape = RoundedCornerShape(16.dp),
                 ) { Text("Post") }
             }
         }
         if (model.drafts.isNotEmpty() && text.isBlank()) {
             Text("Drafts", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
             model.drafts.take(8).forEach { draft ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp)).background(palette.raised).bounce { text = draft.text; draftId = draft.id }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(999.dp)).background(palette.raised).bounce { text = draft.text; draftId = draft.id }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(draft.text, color = palette.text, fontSize = 14.sp, maxLines = 2, modifier = Modifier.weight(1f))
                     TextButton(onClick = { model.deleteDraft(draft.id) }) { Text("Delete", color = palette.danger, fontSize = 12.sp) }
                 }
@@ -809,7 +815,7 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
                                 Column(
                                     Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) palette.accent else palette.raised).bounce { model.updateLook(look.copy(theme = id)) }.padding(10.dp),
                                 ) {
-                                    Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(preview.ink))
+                                    Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(preview.ink))
                                     Text(label, color = if (on) palette.accentInk else palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
                                 }
                             }
@@ -900,7 +906,7 @@ private fun ProfileSheet(model: NexlyViewModel, palette: NexlyPalette, onReply: 
                         },
                         color = if (on) palette.accentInk else palette.text,
                         fontSize = 13.sp,
-                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce {
+                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) palette.accent else palette.raised).bounce {
                             people = id
                             if (id != "posts") model.loadPeople(id)
                         }.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1053,7 +1059,9 @@ private fun MediaViewer(item: MediaItem, palette: NexlyPalette, look: Look, onSa
 @Composable
 private fun Sheet(open: Boolean, palette: NexlyPalette, content: @Composable () -> Unit) {
     AnimatedVisibility(open, enter = slideInVertically(slide) { it } + fadeIn(), exit = slideOutVertically(slide) { it } + fadeOut()) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) { content() }
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f))) {
+            Box(Modifier.fillMaxSize().padding(top = 48.dp).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(palette.ink)) { content() }
+        }
     }
 }
 
@@ -1072,7 +1080,7 @@ private fun CapsuleNav(current: String, look: Look, palette: NexlyPalette, onPic
     val fill = palette.surface
     Box(modifier.navigationBarsPadding().padding(bottom = 14.dp, start = 18.dp, end = 18.dp)) {
         Box(
-            Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp)).background(fill).border(1.dp, palette.line, RoundedCornerShape(32.dp)).onSizeChanged { width = it.width },
+            Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp)).background(palette.surface).border(1.dp, palette.line, RoundedCornerShape(32.dp)).onSizeChanged { width = it.width },
         ) {
             val inset = with(density) { 4.dp.toPx() }
             val slot = if (width == 0) 0f else (width - inset * 2) / tabs.size
