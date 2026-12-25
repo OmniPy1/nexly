@@ -214,6 +214,12 @@ fun NexlyApp(model: NexlyViewModel) {
                     fontSize = 13.sp,
                 )
             }
+            if (!model.usingWeb && model.session != null) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(palette.raised).padding(12.dp)) {
+                    Text("This account is on the official API. Feeds stay empty without credits.", color = palette.text, fontSize = 13.sp)
+                    TextButton(onClick = { cookieLogin = true }) { Text("Switch to free web sign-in", color = palette.accent) }
+                }
+            }
             if (model.offline) {
                 Text("Offline · showing your last Home timeline", color = palette.accentInk, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp).clip(RoundedCornerShape(10.dp)).background(palette.accent).padding(horizontal = 10.dp, vertical = 4.dp))
             }
@@ -412,7 +418,7 @@ private fun Feed(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(if (posts.isEmpty()) "Nothing here yet" else "Hidden posts are in Settings", color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (posts.isEmpty()) "Pull to refresh. On the official API path an empty feed usually means X has no API credit left; web sign-in avoids that." else "Unhide them from Settings.",
+                        if (posts.isEmpty()) "Pull to refresh. If this account used OAuth, X has no API credit left and the feed stays empty. Sign in with X on the welcome screen for the free path." else "Unhide them from Settings.",
                         color = palette.muted,
                         modifier = Modifier.padding(top = 8.dp),
                     )
@@ -730,7 +736,7 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
         "downloads" to "Downloads",
         "backup" to "Backup",
     )
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text("Settings", color = palette.text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             TextButton(onClick = close) { Text("Done", color = palette.accent) }
@@ -1023,7 +1029,7 @@ private fun MediaViewer(item: MediaItem, palette: NexlyPalette, look: Look, onSa
 @Composable
 private fun Sheet(open: Boolean, palette: NexlyPalette, content: @Composable () -> Unit) {
     AnimatedVisibility(open, enter = slideInVertically(slide) { it } + fadeIn(), exit = slideOutVertically(slide) { it } + fadeOut()) {
-        Box(Modifier.fillMaxSize().background(palette.ink.copy(alpha = 0.98f))) { content() }
+        Box(Modifier.fillMaxSize().background(Color.Black)) { content() }
     }
 }
 
