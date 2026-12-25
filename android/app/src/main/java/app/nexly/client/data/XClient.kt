@@ -454,9 +454,65 @@ class XClient(context: Context) {
         return if (url.startsWith("http://")) "https" + url.substring(4) else url
     }
 
-    private fun secure(url: String?): String? {
-        val httpsUrl = https(url) ?: return null
-        return httpsUrl.replace("_normal.", "_bigger.")
+    private fun writeActive(session: Session) {
+        prefs.edit()
+            .putString("token", session.accessToken)
+            .putString("refresh", session.refreshToken)
+            .putString("id", session.account.id)
+            .putString("name", session.account.name)
+            .putString("handle", session.account.handle)
+            .putString("portrait", session.account.portrait)
+            .putString("bio", session.account.bio)
+            .putInt("followers", session.account.followers)
+            .putInt("following", session.account.following)
+            .apply()
+    }
+
+    private fun readAccounts(): List<Session> {
+        val raw = prefs.getString("accounts", null) ?: return emptyList()
+        val rows = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        return buildList {
+            for (index in 0 until rows.length()) {
+                val item = rows.optJSONObject(index) ?: continue
+                val token = item.optString("token")
+                val id = item.optString("id")
+                if (token.isBlank() || id.isBlank()) continue
+                add(
+                    Session(
+                        accessToken = token,
+                        refreshToken = item.optString("refresh").ifBlank { null },
+                        account = Account(
+                            id = id,
+                            name = item.optString("name"),
+                            handle = item.optString("handle"),
+                            portrait = item.optString("portrait").ifBlank { null },
+                            bio = item.optString("bio"),
+                            followers = item.optInt("followers"),
+                            following = item.optInt("following"),
+                        ),
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun writeAccounts(list: List<Session>) {
+        val rows = JSONArray()
+        list.forEach { session ->
+            rows.put(
+                JSONObject()
+                    .put("token", session.accessToken)
+                    .put("refresh", session.refreshToken ?: "")
+                    .put("id", session.account.id)
+                    .put("name", session.account.name)
+                    .put("handle", session.account.handle)
+                    .put("portrait", session.account.portrait ?: "")
+                    .put("bio", session.account.bio)
+                    .put("followers", session.account.followers)
+                    .put("following", session.account.following),
+            )
+        }
+        prefs.edit().putString("accounts", rows.toString()).apply()
     }
 
     private fun enc(value: String) = URLEncoder.encode(value, "UTF-8")
