@@ -724,31 +724,55 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
     val context = LocalContext.current
     val look = model.look
     var backup by remember { mutableStateOf("") }
-    var section by remember { mutableStateOf("account") }
+    var section by remember { mutableStateOf("home") }
     var addWeb by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { model.refreshMe() }
-    val tabs = listOf(
-        "account" to "Account",
-        "look" to "Appearance",
-        "labs" to "Labs",
-        "feeds" to "Feeds",
-        "mutes" to "Mutes",
-        "downloads" to "Downloads",
-        "backup" to "Backup",
-    )
+    val title = when (section) {
+        "account" -> "Account"
+        "look" -> "Appearance"
+        "labs" -> "Labs"
+        "feeds" -> "Feeds"
+        "mutes" -> "Mutes"
+        "downloads" -> "Downloads"
+        "backup" -> "Backup"
+        else -> "Settings"
+    }
     Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-            Text("Settings", color = palette.text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onClick = close) { Text("Done", color = palette.accent) }
-        }
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(tabs) { (id, label) ->
-                val on = section == id
-                Text(label, color = if (on) palette.accentInk else palette.text, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) palette.accent else palette.raised).bounce { section = id }.padding(horizontal = 14.dp, vertical = 8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            if (section == "home") {
+                Text("Settings", color = palette.text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                TextButton(onClick = close) { Text("Done", color = palette.accent) }
+            } else {
+                TextButton(onClick = { section = "home" }) { Text("‹ Settings", color = palette.accent) }
+                Text(title, color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-            when (section) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            if (section == "home") {
+                SettingsSectionLabel("Account", palette)
+                SettingsCard(palette) {
+                    SettingsNavRow("Account", model.session?.account?.handle?.let { "@$it" } ?: "Signed in", "◎", palette) { section = "account" }
+                }
+                SettingsSectionLabel("Look & feel", palette)
+                SettingsCard(palette) {
+                    SettingsNavRow("Appearance", "Theme, density, motion", "◆", palette) { section = "look" }
+                    Spacer(Modifier.fillMaxWidth().height(1.dp).background(palette.line))
+                    SettingsNavRow("Labs", "Mods and tweaks", "✦", palette) { section = "labs" }
+                }
+                SettingsSectionLabel("Content", palette)
+                SettingsCard(palette) {
+                    SettingsNavRow("Feeds", "Custom home chips", "☰", palette) { section = "feeds" }
+                    Spacer(Modifier.fillMaxWidth().height(1.dp).background(palette.line))
+                    SettingsNavRow("Mutes", "Words, handles, rules", "⊘", palette) { section = "mutes" }
+                    Spacer(Modifier.fillMaxWidth().height(1.dp).background(palette.line))
+                    SettingsNavRow("Downloads", "Format and saved media", "↓", palette) { section = "downloads" }
+                }
+                SettingsSectionLabel("Data", palette)
+                SettingsCard(palette) {
+                    SettingsNavRow("Backup", "Export and restore", "⧉", palette) { section = "backup" }
+                }
+                Text("Nexly 1.7.3", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+            } else when (section) {
                 "account" -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Avatar(model.session?.account?.portrait, model.session?.account?.name ?: "", 48.dp, palette)
