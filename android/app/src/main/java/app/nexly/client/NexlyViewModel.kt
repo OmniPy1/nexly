@@ -70,6 +70,10 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         private set
     var profileId by mutableStateOf<String?>(null)
         private set
+    var following by mutableStateOf<List<Account>>(emptyList())
+        private set
+    var followers by mutableStateOf<List<Account>>(emptyList())
+        private set
     var downloads by mutableStateOf<List<DownloadJob>>(emptyList())
         private set
     var homeMore by mutableStateOf(false)
@@ -176,11 +180,24 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         profile = null
         profilePosts = emptyList()
         profileMore = false
+        following = emptyList()
+        followers = emptyList()
         refresh("profile", listId = id)
     }
 
     fun closeProfile() {
         profileId = null
+        following = emptyList()
+        followers = emptyList()
+    }
+
+    fun loadPeople(kind: String) {
+        val id = profileId ?: return
+        val current = session ?: return
+        launchLoad {
+            val rows = withContext(Dispatchers.IO) { client.people(current.accessToken, id, kind) }
+            if (kind == "following") following = rows else followers = rows
+        }
     }
 
     fun openList(list: NList) {

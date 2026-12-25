@@ -222,6 +222,20 @@ class XClient(context: Context) {
     fun unfollow(token: String, userId: String, target: String) =
         delete(token, "https://api.x.com/2/users/$userId/following/$target")
 
+    fun people(token: String, userId: String, kind: String): List<Account> {
+        val data = get(
+            token,
+            "https://api.x.com/2/users/$userId/$kind?max_results=50&user.fields=profile_image_url,description,public_metrics,connection_status",
+        ).optJSONArray("data") ?: return emptyList()
+        return buildList {
+            for (index in 0 until data.length()) {
+                val item = data.optJSONObject(index) ?: continue
+                if (item.optString("id").isBlank()) continue
+                add(account(item))
+            }
+        }
+    }
+
     private fun read(token: String, path: String, page: String?) = readPage(get(token, endpoint(path, page)))
 
     private fun endpoint(path: String, page: String?): String {
