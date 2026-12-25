@@ -2,6 +2,8 @@ package app.nexly.client.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -34,20 +36,24 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.nexly.client.theme.NexlyPalette
 
 private const val LOGIN_URL = "https://x.com/i/flow/login"
+private const val CHROME_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
 /**
- * The only WebView in Nexly. It loads the real x.com login so the password goes to X, then reads
- * the auth_token and ct0 cookies with CookieManager, hands them to [onCookies], and wipes the
- * WebView's cookie jar so nothing else from the page stays on the phone.
+ * QuaX-style login. Opens the real x.com login, waits until the session cookies exist,
+ * then hands them back so Nexly can leave the X page and use its own screens.
+ * A Done button forces the handoff if auto-detect does not fire.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClose: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
+    var status by remember { mutableStateOf("Sign in on x.com. Nexly returns when the session is ready.") }
     var done by remember { mutableStateOf(false) }
     val cookies = remember { CookieManager.getInstance() }
+    val handler = remember { Handler(Looper.getMainLooper()) }
     DisposableEffect(Unit) {
         onDispose {
+            handler.removeCallbacksAndMessages(null)
             cookies.removeAllCookies(null)
             cookies.flush()
         }
@@ -57,46 +63,57 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
             TextButton(onClick = onClose) { Text("Cancel", color = palette.accent) }
             Column(Modifier.weight(1f)) {
                 Text("Sign in to X", color = palette.text, fontWeight = FontWeight.SemiBold)
-                Text("Your password goes to x.com. Nexly keeps only the session cookies, encrypted.", color = palette.muted, fontSize = 11.sp)
+                Text(status, color = palette.muted, fontSize = 11.sp)
             }
+            TextButton(onClick = {
+                val jar = cookies.getCookie("https://x.com").orEmpty()
+                if (hasSession(jar)) {
+                    done = true
+                    onCookies(jar)
+                } else {
+                    status = "Not signed in yet. Finish on x.com, then tap Done."
+                }
+            }) { Text("Done", color = palette.accent) }
         }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = palette.accent, trackColor = palette.raised)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { context ->
-                    cookies.removeAllCookies(null)
                     cookies.setAcceptCookie(true)
                     WebView(context).apply {
                         cookies.setAcceptThirdPartyCookies(this, true)
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
-                        settings.cacheMode = WebSettings.LOAD_NO_CACHE
-                        settings.userAgentString = settings.userAgentString.replace("; wv", "")
+                        settings.cacheMode = WebSettings.LOAD_DEFAULT
+                        settings.userAgentString = CHROME_UA
                         webViewClient = object : WebViewClient() {
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                                 val host = request.url.host.orEmpty()
-                                // Keep the flow on X's own hosts.
                                 return !(host.endsWith("x.com") || host.endsWith("twitter.com") || host.endsWith("twimg.com") || host.endsWith("google.com") || host.endsWith("apple.com"))
                             }
 
                             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                                 loading = true
-                                check()
+                                poll(url)
                             }
 
                             override fun onPageFinished(view: WebView, url: String?) {
                                 loading = false
-                                check()
+                                poll(url)
                             }
 
-                            private fun check() {
+                            private fun poll(url: String?) {
                                 if (done) return
                                 val jar = cookies.getCookie("https://x.com").orEmpty()
-                                if (jar.contains("auth_token=") && jar.contains("ct0=") && jar.contains("twid=")) {
+                                if (hasSession(jar)) {
                                     done = true
+                                    status = "Session found. Returning to Nexly."
                                     onCookies(jar)
+                                    return
                                 }
+                                status = if (url?.contains("/home") == true) "On X home. Waiting for session cookies." else "Sign in on x.com, then Nexly returns."
+                                handler.postDelayed({ poll(url) }, 1200)
                             }
                         }
                         loadUrl(LOGIN_URL)
@@ -107,3 +124,5 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
         }
     }
 }
+
+private fun hasSession(jar: String) = jar.contains("auth_token=") && jar.contains("ct0=")
