@@ -175,37 +175,41 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+.nx-nav-shell {
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--nx-bg) 40%, transparent);
+}
+
 .nx-nav-btn {
   color: var(--nx-muted);
   background: transparent;
   transition:
-    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 150ms ease;
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 200ms ease;
 }
 
 .nx-nav-btn[data-current="true"] {
-  color: var(--nx-accent);
-  background: transparent;
-  transform: translateY(-1px) scale(1.06);
+  color: var(--nx-accent-fg);
+  animation: nx-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-@media (hover: hover) {
-  .nx-nav-btn:hover {
-    color: var(--nx-fg);
-  }
-  .nx-nav-btn[data-current="true"]:hover {
-    color: var(--nx-accent);
-  }
+.nx-nav-lens {
+  transition: transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes nx-pop {
+  0% { transform: scale(0.82); }
+  55% { transform: scale(1.14); }
+  100% { transform: scale(1); }
 }
 
 .nx-in {
-  animation: nx-in 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: nx-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes nx-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(16px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -234,7 +238,8 @@
 }
 
 :root[data-motion="reduce"] .nx-in,
-:root[data-motion="reduce"] .nx-nav-btn {
+:root[data-motion="reduce"] .nx-nav-btn,
+:root[data-motion="reduce"] .nx-nav-lens {
   animation: none;
   transition: none;
 }

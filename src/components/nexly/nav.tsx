@@ -67,9 +67,18 @@ function Items({ prefs, vertical }: { prefs: NavPrefs; vertical?: boolean }) {
   );
   const active = currentKey(screen);
   const keys = prefs.order.filter((key) => !prefs.hidden.includes(key));
+  const index = Math.max(0, keys.indexOf(active ?? keys[0]));
 
   return (
-    <>
+    <div className={cn("relative flex", vertical ? "flex-col" : "flex-row")}>
+      <span
+        className="nx-nav-lens absolute rounded-full bg-accent"
+        style={
+          vertical
+            ? { height: `${100 / keys.length}%`, width: "calc(100% - 8px)", left: 4, transform: `translateY(${index * 100}%)` }
+            : { width: `${100 / keys.length}%`, height: "calc(100% - 8px)", top: 4, transform: `translateX(${index * 100}%)` }
+        }
+      />
       {keys.map((key) => {
         const Icon = ICONS[key];
         const current = active === key;
@@ -77,32 +86,27 @@ function Items({ prefs, vertical }: { prefs: NavPrefs; vertical?: boolean }) {
           <button
             key={key}
             type="button"
-            className="nx-nav-btn flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5"
+            className="nx-nav-btn relative z-10 flex min-h-12 min-w-12 flex-1 flex-col items-center justify-center gap-0.5"
             data-current={current ? "true" : "false"}
             aria-current={current ? "page" : undefined}
             aria-label={LABELS[key]}
             onClick={() => openScreen(screenFor(key))}
           >
-            <span
-              className={cn(
-                "relative grid size-9 place-items-center rounded-full",
-                current && "bg-accent text-accent-fg",
-              )}
-            >
+            <span className="relative grid size-9 place-items-center">
               <Icon
                 className="size-5"
-                strokeWidth={iconStyle === "filled" ? 2.4 : current ? 2.25 : 1.75}
-                fill={iconStyle === "filled" && current ? "currentColor" : "none"}
+                strokeWidth={current ? 2.4 : 1.75}
+                fill={current || iconStyle === "filled" ? "currentColor" : "none"}
               />
               {key === "alerts" && unread ? (
-                <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-fg" />
+                <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-fg" />
               ) : null}
             </span>
-            {prefs.showLabels || vertical ? <span className="text-xs leading-none">{LABELS[key]}</span> : null}
+            {prefs.showLabels || vertical ? <span className="text-[10px] leading-none">{LABELS[key]}</span> : null}
           </button>
         );
       })}
-    </>
+    </div>
   );
 }
 
@@ -128,9 +132,9 @@ export function FloatingNav() {
       <nav
         aria-label="Primary"
         className={cn(
-          "pointer-events-auto flex border border-line",
-          nav.material === "glass" ? "bg-surface/80" : "bg-surface",
-          side === "bottom" ? "flex-row px-2" : "flex-col py-2",
+          "nx-nav-shell pointer-events-auto overflow-hidden border border-line shadow-lg",
+          nav.material === "glass" ? "bg-surface/75" : "bg-surface",
+          side === "bottom" ? "mx-4 flex-row" : "my-4 flex-col",
         )}
         style={{
           opacity: nav.opacity,
