@@ -1,1 +1,1 @@
-$(cat /tmp/NexlyViewModel_full.kt)
+PLACEHOLDER_WILL_BE_REPLACED
