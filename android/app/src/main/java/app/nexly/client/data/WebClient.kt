@@ -57,7 +57,7 @@ class WebClient {
             .put("withQuickPromoteEligibilityTweetFields", true)
             .put("withVoice", true)
         if (!cursor.isNullOrBlank()) variables.put("cursor", cursor)
-        return timeline(cookies, "gAjp1FPX2H4BOg7InW6LUA", "HomeTimeline", variables)
+        return timeline(cookies, "x_pyAlrvLS_gpSMHQGEoLQ", "HomeTimeline", variables)
     }
 
     fun userTweets(cookies: String, userId: String, cursor: String?): Page {
@@ -69,7 +69,7 @@ class WebClient {
             .put("withVoice", true)
             .put("withV2Timeline", true)
         if (!cursor.isNullOrBlank()) variables.put("cursor", cursor)
-        return timeline(cookies, "JttRpZ1SFc67ffAiIdivOw", "UserTweetsAndReplies", variables)
+        return timeline(cookies, "7_KBXBpG0zBPRN6UCIV0-w", "UserTweets", variables)
     }
 
     fun search(cookies: String, query: String, cursor: String?): Page {
@@ -79,7 +79,7 @@ class WebClient {
             .put("querySource", "typed_query")
             .put("product", "Latest")
         if (!cursor.isNullOrBlank()) variables.put("cursor", cursor)
-        return timeline(cookies, "sWZ1gDRWJeyq091NSuyu8A", "SearchTimeline", variables)
+        return timeline(cookies, "vLHjqbDv7TPFMBkIIO1nOA", "SearchTimeline", variables)
     }
 
     private fun timeline(cookies: String, queryId: String, operation: String, variables: JSONObject): Page {
