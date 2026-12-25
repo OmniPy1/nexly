@@ -1,18 +1,14 @@
-# Limitations
-
-These are verified absences, not planned features that already work.
+# Limitations (Android app 1.7.0)
 
 | Item | Status |
 | --- | --- |
-| Existing Nexly Android repository | Not in the directive archive and not on this GitHub account |
-| Kotlin / Jetpack Compose app | Not compiled |
-| Release APK and Debug APK | Not built. No checksums, because there are no files |
-| Official X OAuth 2.0 PKCE | Not connected. No tokens are stored |
-| Live home timeline, search, bookmarks, lists, or upload | Not called. The preview uses device-local rooms |
-| For You | Unavailable. Not invented |
-| Communities and full notification parity | Not available as a public client feature here |
-| Direct messages | Not implemented. Official access is limited and was not connected |
-| 120 Hz device testing on a OnePlus 15 | Not run. No device was attached |
-| Automated Android unit, UI, and red-team suites from the directive | Not run |
-
-The preview does follow the product rules that can be shown without those dependencies: account isolation, no scraping, honest unavailable states, and navigation with no active indicator.
+| Web GraphQL path | Unofficial. Query IDs rotate, so update `android/.../data/GraphQL.kt` when calls start failing. X may rate-limit or lock accounts |
+| Follow / unfollow on web-only accounts | Not wired yet. Works when the account also has OAuth |
+| Lists on web-only accounts | Need OAuth (ListsManagementPageTimeline is not wired yet) |
+| Alerts on the web path | Mentions search (`@you -from:you`), not the full notifications timeline |
+| Trends | Live from the Explore "Trending" timeline on the web path. Labelled suggestions otherwise |
+| Media upload in the composer | Not implemented. Text, replies and quotes only |
+| HLS-only videos | Not saved. Only direct MP4 variants are offered |
+| Direct messages, Communities, Spaces | Not implemented |
+| Automated Android unit / UI tests | None yet. CI builds debug and release APKs only |
+| Real-device testing | Not run by the build agent |
