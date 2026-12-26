@@ -291,7 +291,7 @@ private fun CreatorHeader(
             Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.Bottom) {
                 Box(Modifier.width(98.dp)) {
                     val portrait = account.portrait
-                    Box(Modifier.size(94.dp).clip(CircleShape).background(palette.ink)
+                    Box(Modifier.size(94.dp).clip(CircleShape).background(palette.ink).border(1.5.dp, palette.text.copy(.76f), CircleShape)
                         .then(if (portrait.isNullOrBlank()) Modifier else Modifier.clickable(onClickLabel = "View portrait") {
                             onMedia(MediaItem("photo", portrait, alt = account.name))
                         }).padding(3.dp)) {
@@ -348,7 +348,7 @@ private fun CreatorHeader(
                 listOf("Following" to account.following, "Followers" to account.followers).forEach { (label, count) ->
                     Row(Modifier.weight(1f, false).heightIn(min = 48.dp).clickable { onTab(label) }, verticalAlignment = Alignment.CenterVertically) {
                         Text(compact(count), color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text("  $label", color = palette.muted, fontSize = 13.sp)
+                        Text(if (label == "Followers" && count == 1) "  Follower" else "  $label", color = palette.muted, fontSize = 13.sp)
                     }
                 }
             }

@@ -194,14 +194,16 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
                     }
                 }
             }
-            if (!ime && !overlay) {
+            if (!ime && !overlay) BoxWithConstraints(Modifier.fillMaxSize()) {
+                val sidebar = if (maxWidth >= 850.dp) 214.dp else 0.dp
+                val margin = ((maxWidth - sidebar - 680.dp) / 2).coerceAtLeast(0.dp)
                 if (tab in listOf("home","media","saved","search")) SmallFloatingActionButton(
                     onClick = { compose(null, null) }, shape = CircleShape, containerColor = p.accent, contentColor = p.accentInk,
                     modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding()
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-                        .padding(end = 19.dp, bottom = (look.navHeight + look.navLift + 26).dp).size(50.dp)
+                        .padding(end = margin + 19.dp, bottom = (look.navHeight + look.navLift + 26).dp).size(50.dp)
                 ) { Icon(Icons.Outlined.Edit, "New post", modifier = Modifier.size(22.dp)) }
-                CapsuleNav(tab, look, p, pick, Modifier.align(Alignment.BottomCenter)
+                CapsuleNav(tab, look, p, pick, Modifier.align(Alignment.BottomCenter).padding(start = sidebar)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)))
             }
             // Keep the previous timeline mounted, and block touch-through on every full-screen surface.
@@ -223,7 +225,7 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
                 }) { download = null }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                .padding(bottom = if (overlay) 18.dp else (look.navHeight + look.navLift + 22).dp))
+                .padding(bottom = if (overlay) 18.dp else (look.navHeight + look.navLift + 82).dp))
         }
     }
 }

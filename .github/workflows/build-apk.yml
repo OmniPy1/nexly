@@ -7,8 +7,9 @@ on:
 
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: android-devices-${{ github.ref }}
+  group: android-verify-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -73,64 +74,6 @@ jobs:
   smoke:
     if: always() && !cancelled() && needs.build.outputs.compiled == 'success'
     needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        api: [35, 37]
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Nexly-Android
-      - uses: actions/download-artifact@v4
-        with:
-          name: instrumentation
-      - name: Enable hosted emulator acceleration
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Test fresh installs on API ${{ matrix.api }}
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api }}
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          ram-size: 3072M
-          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -noaudio -no-boot-anim -camera-back none
-          disable-animations: true
-          script: |
-            adb install Nexly-release-preview.apk
-            adb shell am start -W app.nexly.client.preview/app.nexly.client.MainActivity
-            sleep 3
-            adb shell pidof app.nexly.client.preview
-            adb exec-out screencap -p > welcome.png
-            adb shell am force-stop app.nexly.client.preview
-            adb install Nexly-debug.apk
-            adb install tests.apk
-            mkdir -p screenshots
-            (while adb shell true; do adb pull /sdcard/Android/data/app.nexly.client.debug/files/screenshots . >/dev/null 2>&1 || true; sleep 4; done) & watcher=$!; timeout 300 adb shell am instrument -w app.nexly.client.debug.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt; kill "$watcher" || true
-            adb logcat -d -b crash | tail -60 || true
-            adb pull /sdcard/Android/data/app.nexly.client.debug/files/screenshots . || true
-            grep -E 'OK \([0-9]+ tests?\)' result.txt
-            adb shell am force-stop app.nexly.client.debug
-            adb shell am start -W app.nexly.client.debug/app.nexly.client.MainActivity
-            sleep 4
-            adb exec-out screencap -p > screenshots/reopen.png
-            adb shell wm size 1600x2400
-            adb shell wm density 240
-            adb shell settings put system accelerometer_rotation 0
-            adb shell settings put system user_rotation 1
-            sleep 5
-            adb shell pidof app.nexly.client.debug
-            adb exec-out screencap -p > screenshots/wide.png
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: device-evidence-${{ matrix.api }}
-          path: |
-            welcome.png
-            result.txt
-            screenshots/
+    uses: ./.github/workflows/device-compatibility.yml
+    with:
+      build: ${{ format('{0}', github.run_id) }}

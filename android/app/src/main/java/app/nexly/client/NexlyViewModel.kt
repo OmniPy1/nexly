@@ -717,7 +717,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
             if (look.offlineCache) home = store.cachedHome(owner).map { it.forViewer(owner) }
             refresh("home")
             if (next.isLocal) refreshMe()
-            toast = if (next.isLocal) "Local profile · ${next.account.name}" else "Connected as @${next.account.handle}"
+            if (!next.isLocal) toast = "Connected as @${next.account.handle}"
         }
     }
 

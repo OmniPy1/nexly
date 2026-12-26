@@ -114,7 +114,10 @@ private fun Portrait(url: String?, name: String, p: NexlyPalette, self: Boolean,
         Box(Modifier.size(60.dp).clip(CircleShape)
             .border(if (self) 1.dp else 2.dp, Brush.sweepGradient(listOf(p.accent, p.glow, p.haze, p.accent)), CircleShape)
             .padding(4.dp)) {
-            Avatar(url, name, 52.dp, p)
+            if (self && url.isNullOrBlank()) Box(
+                Modifier.size(52.dp).clip(CircleShape).background(p.raised), contentAlignment = Alignment.Center
+            ) { Icon(Icons.Outlined.PersonOutline, null, tint = p.text, modifier = Modifier.size(27.dp)) }
+            else Avatar(url, name, 52.dp, p)
         }
         Text(name, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = p.text, modifier = Modifier.padding(top = 5.dp))
