@@ -11,9 +11,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -124,12 +122,12 @@ internal fun Feed(
     }
     val listState = rememberLazyListState()
     if (look.lazyScroll && rows.isNotEmpty()) {
-        LaunchedEffect(Unit) {
-            while (true) {
-                kotlinx.coroutines.delay(80)
+        LaunchedEffect(look.lazyScroll) {
+            while (look.lazyScroll) {
+                kotlinx.coroutines.delay(2500)
                 val info = listState.layoutInfo
-                val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
-                if (last < rows.size - 1) listState.animateScrollToItem(last + 1)
+                val first = info.visibleItemsInfo.firstOrNull()?.index ?: 0
+                if (first < rows.size - 1) listState.animateScrollToItem(first + 1)
             }
         }
     }
@@ -289,7 +287,7 @@ internal fun PostCard(
                         .clickable(enabled = post.authorId.isNotBlank(), onClickLabel = "Open profile") { onAuthor(post.authorId) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Avatar(post.authorPortrait, post.authorName, if (look.density == "compact") 34.dp else 40.dp, palette)
+                    Avatar(post.authorPortrait, post.authorName, if (compact) 34.dp else 40.dp, palette)
                     Column(Modifier.padding(start = 10.dp).weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(post.authorName.ifBlank { post.authorHandle.ifBlank { "Unknown author" } },
@@ -332,12 +330,14 @@ internal fun PostCard(
                 }
             }
             val poster = look.viewMode == "poster"
-            if ((look.mediaFirst || poster) && post.media.isNotEmpty()) MediaBlock(post.media, palette, look, doubleTap, !post.isProtected && !mine.startsWith("local-"), onMedia, poster)
-            if (post.text.isNotBlank() && !poster) PostBody(post.text, palette, body, Modifier.fillMaxWidth().padding(top = gap * 0.55f), onLink)
-            if (!look.mediaFirst && !poster && post.media.isNotEmpty()) MediaBlock(post.media, palette, look, doubleTap, !post.isProtected && !mine.startsWith("local-"), onMedia, false)
-            if (poster && post.text.isNotBlank()) PostBody(post.text, palette, body, Modifier.fillMaxWidth().padding(top = gap * 0.55f), onLink)
-            if (look.blurSpoilers && post.spoiler) {
-                Box(Modifier.fillMaxWidth().height(120.dp).background(Color.Black.copy(0.7f)).clickable { /* reveal on tap - handled by parent */ },
+            var revealed by remember(post.id) { mutableStateOf(!look.blurSpoilers || !post.spoiler) }
+            if (revealed) {
+                if ((look.mediaFirst || poster) && post.media.isNotEmpty()) MediaBlock(post.media, palette, look, doubleTap, !post.isProtected && !mine.startsWith("local-"), onMedia, poster)
+                if (post.text.isNotBlank() && !poster) PostBody(post.text, palette, body, Modifier.fillMaxWidth().padding(top = gap * 0.55f), onLink)
+                if (!look.mediaFirst && !poster && post.media.isNotEmpty()) MediaBlock(post.media, palette, look, doubleTap, !post.isProtected && !mine.startsWith("local-"), onMedia, false)
+                if (poster && post.text.isNotBlank()) PostBody(post.text, palette, body, Modifier.fillMaxWidth().padding(top = gap * 0.55f), onLink)
+            } else {
+                Box(Modifier.fillMaxWidth().height(160.dp).background(Color.Black.copy(0.85f)).clickable { revealed = true },
                     contentAlignment = Alignment.Center) {
                     Text("Spoiler — tap to reveal", color = Color.White, fontSize = 14.sp)
                 }
