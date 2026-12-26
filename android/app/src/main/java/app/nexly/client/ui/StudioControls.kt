@@ -56,6 +56,13 @@ internal fun FeedStudio(model: NexlyViewModel, p: NexlyPalette) {
         SettingsNavRow("Show hidden posts", "Unhide all ${model.hidden.size} posts on this profile", Icons.Outlined.Visibility, p, model::clearHidden)
     }
     StudioGroup("Mute rules", p) { MutesPanel(model, p) }
+    StudioGroup("Drafts & Queue", p) {
+        Text("${model.drafts.size} drafts", color = p.muted, fontSize = 13.sp)
+        model.drafts.take(5).forEach { d ->
+            Text(d.text.take(60), color = p.text, fontSize = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
+        }
+        if (model.drafts.isEmpty()) Text("No drafts yet. Long-press + to save one.", color = p.muted, fontSize = 13.sp)
+    }
     StudioGroup("Multireddits", p) {
         var multi by remember { mutableStateOf("") }
         OutlinedTextField(multi, { multi = it }, label = { Text("Multireddit name") }, modifier = Modifier.fillMaxWidth())

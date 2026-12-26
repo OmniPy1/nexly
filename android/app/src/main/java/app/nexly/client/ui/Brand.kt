@@ -168,6 +168,13 @@ internal fun Welcome(model: NexlyViewModel, p: NexlyPalette) {
                                             label = { Text(mode.replaceFirstChar { it.uppercase() }) })
                                     }
                                 }
+                                Text("Font size", color = p.muted, fontSize = 13.sp)
+                                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("sm", "md", "lg").forEach { s ->
+                                        FilterChip(model.look.typeScale == s, { model.updateLook(model.look.copy(typeScale = s)) },
+                                            label = { Text(s.uppercase()) })
+                                    }
+                                }
                                 Text("Density", color = p.muted, fontSize = 13.sp)
                                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf("compact", "regular", "comfortable").forEach { d ->
