@@ -93,6 +93,8 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     var drafts by mutableStateOf(store.drafts())
         private set
     var subSorts by mutableStateOf<Map<String, String>>(emptyMap())
+    var albums by mutableStateOf<List<Album>>(emptyList())
+    var nsfwOverrides by mutableStateOf<Map<String, Boolean>>(emptyMap())
     var userTags by mutableStateOf<List<UserTag>>(emptyList())
     var mutes by mutableStateOf(store.mutes())
         private set
@@ -584,6 +586,21 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
     fun setSubSort(sub: String, sort: String) { subSorts = subSorts + (sub to sort) }
     fun subSort(sub: String) = subSorts[sub] ?: "hot"
+
+    fun createAlbum(name: String) {
+        if (name.isBlank() || albums.size >= 32) return say("Use a shorter name or remove an album.")
+        albums = albums + Album(java.util.UUID.randomUUID().toString(), name.trim())
+    }
+    fun addToAlbum(albumId: String, postId: String) {
+        albums = albums.map { if (it.id == albumId) it.copy(postIds = (it.postIds + postId).distinct()) else it }
+    }
+    fun removeFromAlbum(albumId: String, postId: String) {
+        albums = albums.map { if (it.id == albumId) it.copy(postIds = it.postIds - postId) else it }
+    }
+    fun setNsfwOverride(sub: String, show: Boolean?) {
+        nsfwOverrides = if (show == null) nsfwOverrides - sub else nsfwOverrides + (sub to show)
+    }
+    fun nsfwFor(sub: String) = nsfwOverrides[sub] ?: look.showNsfw
 
     fun setTag(handle: String, label: String) {
         userTags = userTags.filter { !it.handle.equals(handle, true) } + UserTag(handle, label)

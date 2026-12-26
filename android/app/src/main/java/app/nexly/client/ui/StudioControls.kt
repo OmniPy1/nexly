@@ -79,7 +79,7 @@ internal fun GestureStudio(model: NexlyViewModel, p: NexlyPalette) {
         }
     }
     if (look.gestures) StudioGroup("Swipe shortcuts", p) {
-        val actions = listOf("save", "hide", "reply", "like", "none")
+        val actions = listOf("save", "hide", "reply", "like", "repost", "share", "none")
         // Each active action has one direction. None may be assigned to both.
         StudioChoice("Swipe left", look.swipeLeft, p, actions.filter { it == "none" || it != look.swipeRight }) {
             model.updateLook(look.copy(swipeLeft = it))

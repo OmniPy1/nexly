@@ -212,6 +212,7 @@ internal fun PostCard(
             "hide" -> onHide(post.id)
             "reply" -> onReply(post.id)
             "repost" -> onRepost(post)
+            "share" -> share(post)
         }
     }
     val latestAction by rememberUpdatedState(action)

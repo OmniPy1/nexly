@@ -285,6 +285,11 @@ private fun CreatorHeader(
                                 options = false
                                 model.setTag(account.handle, "Friend")
                             })
+                            if (account.handle.startsWith("r/")) DropdownMenuItem(text = { Text("NSFW: " + if (model.nsfwFor(account.handle)) "on" else "off") }, onClick = {
+                                options = false
+                                val current = model.nsfwFor(account.handle)
+                                model.setNsfwOverride(account.handle, !current)
+                            })
                             if (account.handle.startsWith("r/")) DropdownMenuItem(text = { Text("Sort: " + model.subSort(account.handle)) }, onClick = {
                                 options = false
                                 val next = when (model.subSort(account.handle)) { "hot" -> "new"; "new" -> "top"; else -> "hot" }
