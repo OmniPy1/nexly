@@ -218,7 +218,7 @@ internal fun TumblrFab(
             }
         }
         Box(
-            Modifier.offset { androidx.compose.ui.unit.IntOffset(animX.roundToInt(), animY.roundToInt()) }
+            Modifier.offset { androidx.compose.ui.unit.IntOffset(animX.roundToInt(), (animY - bob).roundToInt()) }
                 .padding(end = 16.dp, bottom = 16.dp).size(56.dp).clip(CircleShape).background(Color.Black)
                 .pointerInput(Unit) {
                     detectDragGestures(
