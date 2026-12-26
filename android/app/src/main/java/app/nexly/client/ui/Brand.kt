@@ -140,7 +140,7 @@ internal fun Welcome(model: NexlyViewModel, p: NexlyPalette) {
                     "theme" -> AlertDialog(onDismissRequest = { panel = null },
                         title = { Text("Choose your theme") },
                         text = {
-                            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(themeChoices) { (id, label) ->
                                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                                         .background(if (model.look.theme == id) p.accent.copy(.2f) else Color.Transparent)
@@ -158,14 +158,14 @@ internal fun Welcome(model: NexlyViewModel, p: NexlyPalette) {
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("View mode", color = p.muted, fontSize = 13.sp)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf("cards", "compact", "poster", "grid").forEach { mode ->
                                         FilterChip(model.look.viewMode == mode, { model.updateLook(model.look.copy(viewMode = mode)) },
                                             label = { Text(mode.replaceFirstChar { it.uppercase() }) })
                                     }
                                 }
                                 Text("Density", color = p.muted, fontSize = 13.sp)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf("compact", "regular", "comfortable").forEach { d ->
                                         FilterChip(model.look.density == d, { model.updateLook(model.look.copy(density = d)) },
                                             label = { Text(d.replaceFirstChar { it.uppercase() }) })
