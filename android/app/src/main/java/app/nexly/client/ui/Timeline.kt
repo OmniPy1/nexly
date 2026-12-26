@@ -187,8 +187,8 @@ internal fun Timeline(
             "lists" -> {
                 LazyColumn(contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, bottom), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     item {
-                        TextButton(onClick = { model.refresh("lists") }) { Text("Refresh lists") }
-                        if (model.lists.isEmpty()) Text(if (model.busy) "Loading lists…" else "No lists available.", color = p.muted)
+                        TextButton(onClick = { model.refresh("lists") }) { Text("Refresh communities") }
+                        if (model.lists.isEmpty()) Text(if (model.busy) "Loading communities…" else "No communities yet. Join some on Reddit.", color = p.muted)
                     }
                     items(model.lists, key = { it.id }) { list ->
                         SettingsCard(p) { SettingsNavRow(list.name, list.description, Icons.Outlined.List, p) { model.openList(list) } }

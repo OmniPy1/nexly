@@ -47,7 +47,7 @@ internal fun title(tab: String) = when (tab) {
     "messages" -> "Messages"
     "labs" -> "Labs"
     "trends" -> "Trending"
-    "lists" -> "Lists"
+    "lists" -> "Communities"
     else -> "Home"
 }
 

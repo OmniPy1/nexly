@@ -88,7 +88,7 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
     val toMedia: (MediaItem) -> Unit = { gallery = listOf(it); viewer = it }
     val toSearch: (String) -> Unit = { search = it; model.refresh("search", it); tab = "search"; keyboard.clearFocus() }
     val compose: (String?, Post?) -> Unit = { id, post ->
-        if (post != null && !model.canQuote) model.say("Quote posts require X Enterprise access.")
+        if (post != null && !model.canQuote) model.say("Quote posts are not available on Reddit.")
         else {
             model.dismissError()
             reply = id

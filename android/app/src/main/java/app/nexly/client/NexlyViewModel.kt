@@ -457,7 +457,9 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     // ---- actions ----
 
     fun like(post: Post) = act("like", post, { current ->
-        current.copy(liked = !post.liked, likes = (current.likes + if (post.liked) -1 else 1).coerceAtLeast(0))
+        val on = !post.liked
+        current.copy(liked = on, reposted = if (on) false else current.reposted,
+            likes = (current.likes + if (post.liked) -1 else 1).coerceAtLeast(0))
     }) { api, token, id ->
         if (post.liked) api.unlike(token, id, post.id) else api.like(token, id, post.id)
     }
@@ -487,7 +489,9 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     }
 
     fun repost(post: Post) = act("repost", post, { current ->
-        current.copy(reposted = !post.reposted, reposts = (current.reposts + if (post.reposted) -1 else 1).coerceAtLeast(0))
+        val on = !post.reposted
+        current.copy(reposted = on, liked = if (on) false else current.liked,
+            reposts = (current.reposts + if (post.reposted) -1 else 1).coerceAtLeast(0))
     }) { api, token, id ->
         if (post.reposted) api.unrepost(token, id, post.id) else api.repost(token, id, post.id)
     }

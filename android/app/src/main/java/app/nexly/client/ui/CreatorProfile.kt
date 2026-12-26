@@ -362,7 +362,7 @@ private fun CreatorHeader(
                 Text(when (prompt) {
                     "Watch", "Stop watching" -> "The watch list in Notifications filters posts that have loaded on Home. This only affects Nexly on this device. It sends no push notifications."
                     else -> if (model.session?.isLocal == true) "This only affects your local workspace."
-                        else "This changes your X account @${model.session?.account?.handle.orEmpty()}."
+                        else "This changes your Reddit account u/${model.session?.account?.handle.orEmpty()}."
                 })
             },
             confirmButton = {
