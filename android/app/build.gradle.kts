@@ -18,8 +18,8 @@ android {
         applicationId = "app.nexly.client"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.8.0"
+        versionCode = 18
+        versionName = "1.8.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "X_CLIENT_ID", "\"$xClient\"")
         buildConfigField("boolean", "X_AUTHORIZED", approved.toString())
@@ -36,13 +36,13 @@ android {
     }
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
+            // applicationIdSuffix = ".debug"  // removed so updates install over existing
+            // versionNameSuffix = "-debug"
         }
         release {
             if (keyPath == null) {
-                applicationIdSuffix = ".preview"
-                versionNameSuffix = "-preview"
+                // applicationIdSuffix = ".preview"  // removed so updates install over existing
+                // versionNameSuffix = "-preview"
                 signingConfig = signingConfigs.getByName("debug")
             } else {
                 signingConfig = signingConfigs.getByName("production")

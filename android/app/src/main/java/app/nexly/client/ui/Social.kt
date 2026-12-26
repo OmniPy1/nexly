@@ -477,11 +477,11 @@ internal fun Thumb(
                 Text(if (suppressed) "Load $kind" else "Open $kind", color = palette.text, fontSize = 13.sp)
             }
         }
-        if (item.downloadAvailable()) {
+        if (item.url.startsWith("https://")) {
             val download = LocalDownload.current
-            IconButton(onClick = { download(item) }, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+            IconButton(onClick = { download(item) }, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)) {
                 Icon(Icons.Outlined.Download, "Download $kind", tint = Color.White,
-                    modifier = Modifier.size(32.dp).clip(CircleShape).background(Color.Black.copy(alpha = .55f)).padding(7.dp))
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(Color.Black.copy(alpha = .7f)).padding(8.dp))
             }
         }
         if (look.captions && item.alt.isNotBlank()) {

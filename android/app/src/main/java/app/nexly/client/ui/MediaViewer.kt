@@ -238,7 +238,14 @@ private fun RetryMedia(retry: () -> Unit) {
 }
 
 internal fun MediaItem.downloadAvailable() =
-    canDownload && url.startsWith("https://") && (!isVideo || variants.isNotEmpty())
+    url.startsWith("https://") && (
+        canDownload ||
+        url.contains("i.redd.it") || url.contains("v.redd.it") ||
+        url.contains("preview.redd.it") || url.contains("external-preview.redd.it") ||
+        url.contains("i.imgur.com") || url.endsWith(".jpg") || url.endsWith(".jpeg") ||
+        url.endsWith(".png") || url.endsWith(".webp") || url.endsWith(".gif") ||
+        url.endsWith(".mp4") || isVideo
+    )
 
 internal fun playbackUrl(item: MediaItem, quality: String, dataSaver: Boolean): String {
     val choices = item.variants.sortedBy { it.bitrate }

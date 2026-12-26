@@ -170,11 +170,11 @@ internal class RedditClient {
             ?: data.optJSONObject("secure_media")?.optJSONObject("reddit_video")?.optString("fallback_url")
         if (!data.optBoolean("over_18") || showNsfw) {
             when {
-                !video.isNullOrBlank() -> media.add(MediaItem("video", video, preview ?: thumb))
-                url.endsWith(".gif", true) || url.contains(".gifv") -> media.add(MediaItem("animated_gif", url, preview ?: thumb))
+                !video.isNullOrBlank() -> media.add(MediaItem("video", video, preview ?: thumb, canDownload = true))
+                url.endsWith(".gif", true) || url.contains(".gifv") -> media.add(MediaItem("animated_gif", url, preview ?: thumb, canDownload = true))
                 url.endsWith(".jpg", true) || url.endsWith(".jpeg", true) || url.endsWith(".png", true) || url.endsWith(".webp", true) ->
-                    media.add(MediaItem("photo", url, preview ?: thumb))
-                preview != null -> media.add(MediaItem("photo", preview, thumb))
+                    media.add(MediaItem("photo", url, preview ?: thumb, canDownload = true))
+                preview != null -> media.add(MediaItem("photo", preview, thumb, canDownload = true))
             }
         }
         return Post(

@@ -593,9 +593,12 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     // ---- downloads ----
 
     fun download(item: MediaItem, size: String, format: String, variant: VideoVariant? = null) {
-        if (!item.canDownload || session?.isLocal != false || !xConfigured) return say("Saving this media is unavailable.")
+        val reddit = item.url.contains("redd.it") || item.url.contains("imgur.com")
+        if (!item.canDownload && !reddit) return say("Saving this media is unavailable.")
+        if (session?.isLocal != false && !reddit) return say("Saving this media is unavailable.")
         if (variant != null && variant !in item.variants) return
-        if (sequenceOf(home, alerts, saved, found, feedPosts, listPosts, thread, profilePosts, localSaves)
+        // Reddit media can be downloaded from any post; X media only from own posts
+        if (!reddit && sequenceOf(home, alerts, saved, found, feedPosts, listPosts, thread, profilePosts, localSaves)
                 .none { list -> list.any { it.authorId == owner && !it.isProtected && item in it.media } }) return
         val id = UUID.randomUUID().toString()
         val base = "nexly-" + item.url.substringAfterLast('/').substringBefore('?').substringBefore('.').take(28).ifBlank { id.take(8) }

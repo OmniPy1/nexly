@@ -149,7 +149,7 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
         }
     }
     CompositionLocalProvider(
-        LocalDownload provides { if (it.canDownload) download = it },
+        LocalDownload provides { download = it },
         LocalQuote provides { compose(null, it) },
         LocalShare provides { if (!it.isProtected) sharePostImage(context, model, it, p) },
         LocalMuted provides { model.isMuted(it) },
