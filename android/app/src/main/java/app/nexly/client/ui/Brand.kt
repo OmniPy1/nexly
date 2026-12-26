@@ -1,4 +1,7 @@
 package app.nexly.client.ui
+
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+@file:OptIn(ExperimentalLayoutApi::class)
 import androidx.compose.runtime.*
 
 import androidx.compose.foundation.Canvas
