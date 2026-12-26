@@ -36,3 +36,5 @@ class NavigationSmokeTest {
         // Local sample flow was removed — remaining steps are no longer valid.
         return
     }
+
+}
