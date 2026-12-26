@@ -143,6 +143,13 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
                 TextButton(enabled = !busy, onClick = { picker.launch("image/*") }) { Text("Add photo") }
                 TextButton(enabled = !busy, onClick = { clipPicker.launch("video/mp4") }) { Text("Add video") }
                 TextButton(enabled = !busy, onClick = { picker.launch("image/gif") }) { Text("GIF") }
+                TextButton(enabled = !busy, onClick = {
+                    val clip = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                    val item = clip?.primaryClip?.getItemAt(0)
+                    val uri = item?.uri
+                    if (uri != null && uri.toString().contains("gif", true)) picker.launch("image/gif")
+                    else model.say("Copy a GIF from your keyboard first, then tap here.")
+                }) { Text("Paste GIF") }
             }
             RecentMediaStrip { uri -> picker.launch("image/*") }
             Text("One photo up to 5 MB, one MP4 up to 128 MB, or pick a GIF.", color = p.muted, fontSize = 13.sp)
