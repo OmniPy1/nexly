@@ -10,7 +10,7 @@ internal class WebNetwork(private val cookies: String) : Network {
     }
     override fun user(token: String, id: String): Account = web.user(cookies, id)
     override fun home(token: String, userId: String, page: String?): Page = web.home(cookies, page)
-    override fun mentions(token: String, userId: String, page: String?): Page = Page()
+    override fun mentions(token: String, userId: String, page: String?): Page = web.search(cookies, "@me", page)
     override fun bookmarks(token: String, userId: String, page: String?): Page = web.bookmarks(cookies, page)
     override fun search(token: String, query: String, page: String?, filter: String): Page = web.search(cookies, query, page)
     override fun userTweets(token: String, userId: String, page: String?): Page = web.userTweets(cookies, userId, page)
