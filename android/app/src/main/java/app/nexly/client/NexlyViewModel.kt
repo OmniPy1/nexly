@@ -1,4 +1,5 @@
 package app.nexly.client
+import app.nexly.client.data.WebClient
 
 import android.app.Activity
 import android.app.ActivityManager
@@ -40,6 +41,7 @@ import kotlin.math.abs
 
 class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     private val client = XClient()
+    private val web = WebClient()
     private val sessions = SessionStore(app)
     val saver = Saver(app)
     var session by mutableStateOf(sessions.loadSession())
@@ -230,11 +232,13 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
     /** Cookie-based real X login (QuaX style). */
     fun webSignIn(rawCookies: String) {
-        val cookies = app.nexly.client.data.WebClient.essential(rawCookies) ?: run {
+        val cookies = WebClient.essential(rawCookies)
+        if (cookies == null) {
             error = "X did not finish signing in. Try again."
             return
         }
-        val id = app.nexly.client.data.WebClient.userIdFrom(rawCookies) ?: run {
+        val id = WebClient.userIdFrom(rawCookies)
+        if (id == null) {
             error = "Could not identify the account. Try again."
             return
         }
@@ -246,7 +250,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 session = next
                 accounts = sessions.loadAccounts().map { it.account }
                 toast = "Signed in as @${account.handle}"
-                source = client
+                source = sourceFor(next)
                 refresh("home")
             } catch (e: Exception) {
                 error = e.message ?: "Sign-in failed"
