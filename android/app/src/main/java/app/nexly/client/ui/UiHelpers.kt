@@ -54,3 +54,20 @@ fun Modifier.bounce(onClick: () -> Unit = {}): Modifier = composed {
 
 internal fun compact(n: Int): String {
     val factor = when { n >= 1_000_000 -> 1_000_000; n >= 1000 -> 1000; else -> return n.toString() }
+
+internal fun ChoiceRow(values: List<String>, current: String, palette: NexlyPalette, onPick: (String) -> Unit) {
+    FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        values.forEach { value ->
+            val on = value == current
+            Text(value.replaceFirstChar { it.uppercase() }, color = if (on) palette.accentInk else palette.text,
+                fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clip(CircleShape).background(if (on) palette.accent else palette.raised)
+                    .semantics { selected = on }.bounce { onPick(value) }.padding(horizontal = 14.dp, vertical = 14.dp))
+        }
+    }
+}
+
+
+
+@Composable

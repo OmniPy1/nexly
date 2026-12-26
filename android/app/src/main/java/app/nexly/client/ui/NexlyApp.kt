@@ -284,22 +284,7 @@ private fun Sheet(open: Boolean, p: NexlyPalette, hidden: Boolean = false, conte
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ChoiceRow(values: List<String>, current: String, palette: NexlyPalette, onPick: (String) -> Unit) {
-    FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        values.forEach { value ->
-            val on = value == current
-            Text(value.replaceFirstChar { it.uppercase() }, color = if (on) palette.accentInk else palette.text,
-                fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clip(CircleShape).background(if (on) palette.accent else palette.raised)
-                    .semantics { selected = on }.bounce { onPick(value) }.padding(horizontal = 14.dp, vertical = 14.dp))
-        }
-    }
-}
 
-
-
-@Composable
 internal fun Modifier.bounce(onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
