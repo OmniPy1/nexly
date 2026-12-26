@@ -144,8 +144,10 @@ data class Session(
     val accessToken: String,
     val refreshToken: String?,
     val account: Account,
+    val cookies: String? = null,
 ) {
     val isLocal get() = account.id.startsWith("local-")
+    val isWeb get() = !cookies.isNullOrBlank()
     override fun toString() = "Session(redacted)"
 }
 

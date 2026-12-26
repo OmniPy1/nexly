@@ -223,6 +223,33 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         }
     }
 
+
+    /** Cookie-based real X login (QuaX style). */
+    fun webSignIn(rawCookies: String) {
+        val cookies = app.nexly.client.data.WebClient.essential(rawCookies) ?: run {
+            error = "X did not finish signing in. Try again."
+            return
+        }
+        val id = app.nexly.client.data.WebClient.userIdFrom(rawCookies) ?: run {
+            error = "Could not identify the account. Try again."
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val account = withContext(Dispatchers.IO) { web.user(cookies, id) }
+                val next = Session("web", null, account, cookies)
+                sessions.save(next)
+                session = next
+                accounts = sessions.loadAccounts().map { it.account }
+                toast = "Signed in as @${account.handle}"
+                source = client
+                refresh("home")
+            } catch (e: Exception) {
+                error = e.message ?: "Sign-in failed"
+            }
+        }
+    }
+
     fun signIn(open: (String) -> Unit) {
         if (!xConfigured) {
             error = if (!sessions.available) storageError else "X access is unavailable in this build."
