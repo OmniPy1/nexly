@@ -1,6 +1,7 @@
 package app.nexly.client.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -43,8 +44,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 
-fun Modifier.bounce(interaction: MutableInteractionSource = MutableInteractionSource()): Modifier = composed {
+fun Modifier.bounce(onClick: () -> Unit = {}): Modifier = composed {
+    val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, spring())
-    graphicsLayer { scaleX = scale; scaleY = scale }
+    this.clickable(interactionSource = interaction, indication = null, onClick = onClick)
+        .graphicsLayer { scaleX = scale; scaleY = scale }
 }
+
+internal fun compact(n: Int): String {
+    val factor = when { n >= 1_000_000 -> 1_000_000; n >= 1000 -> 1000; else -> return n.toString() }

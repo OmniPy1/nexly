@@ -324,8 +324,7 @@ internal fun Modifier.enter(key: Any? = Unit): Modifier {
     }
 }
 
-internal fun compact(n: Int): String {
-    val factor = when { n >= 1_000_000 -> 1_000_000; n >= 1000 -> 1000; else -> return n.toString() }
+
     val digits = String.format(java.util.Locale.US, "%.1f", n.toDouble() / factor).removeSuffix(".0")
     return digits + if (factor == 1000) "K" else "M"
 }
