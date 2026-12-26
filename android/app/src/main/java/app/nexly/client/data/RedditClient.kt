@@ -185,8 +185,18 @@ internal class RedditClient {
         private const val UA = "Nexly/1.0 (Android; personal Reddit client)"
 
         fun essential(raw: String): String? {
-            val session = raw.split(";").map { it.trim() }.firstOrNull { it.startsWith("reddit_session=") }
-            return session?.let { "reddit_session=${it.substringAfter("=")}" }
+            val parts = raw.split(";").map { it.trim() }.filter { it.isNotBlank() }
+            fun value(name: String) = parts.firstOrNull { it.startsWith("$name=") }?.substringAfter("=")?.trim('"')?.ifBlank { null }
+            val session = value("reddit_session")
+            val token = value("token_v2")
+            if (session == null && token == null) return null
+            return buildString {
+                if (session != null) append("reddit_session=").append(session)
+                if (token != null) {
+                    if (isNotEmpty()) append("; ")
+                    append("token_v2=").append(token)
+                }
+            }
         }
     }
 }

@@ -139,21 +139,25 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
                             private fun poll(url: String?) {
                                 if (done) return
                                 val jar = cookieJar()
-                                if (hasSession(jar)) {
+                                val signedIn = hasSession(jar) && !onLoginPage(url)
+                                if (signedIn) {
                                     done = true
                                     status = "Session ready. Returning to Nexly…"
                                     onCookies(jar)
                                     return
                                 }
                                 status = when {
-                                    url?.contains("/home") == true -> "Signed in. Waiting for cookies…"
-                                    jar.contains("reddit_session=") -> "Almost there…"
+                                    onLoginPage(url) -> "Sign in with your Reddit account below."
+                                    hasSession(jar) -> "Almost there…"
                                     else -> "Sign in with your Reddit account below."
                                 }
                                 handler.postDelayed({ poll(url) }, 900)
                             }
                         }
-                        loadUrl(LOGIN_URL)
+                        cookies.removeAllCookies {
+                            cookies.flush()
+                            loadUrl(LOGIN_URL)
+                        }
                     }
                 },
                 onRelease = { it.destroy() },
@@ -170,3 +174,4 @@ private fun cookieJar(): String {
 }
 
 private fun hasSession(jar: String) = jar.contains("reddit_session=") || jar.contains("token_v2=")
+private fun onLoginPage(url: String?) = url.isNullOrBlank() || url.contains("/login") || url.contains("/register")
