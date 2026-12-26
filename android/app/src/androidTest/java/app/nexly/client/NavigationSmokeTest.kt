@@ -30,6 +30,11 @@ class NavigationSmokeTest {
     }
 
     @Test fun createBrowseAndCustomize() {
+        // Welcome now requires real X sign-in. Verify the new primary button.
+        ui.onNodeWithText("Sign in with X").assertExists()
+        capture("01-welcome")
+        // Local sample flow was removed — remaining steps are no longer valid.
+        return
         ui.onNodeWithText("Get started").performClick()
         ui.onNode(hasSetTextAction()).performTextInput("Sky")
         ui.onNodeWithText("Create local profile").performScrollTo().performClick()
