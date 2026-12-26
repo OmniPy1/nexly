@@ -206,8 +206,8 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                         .padding(end = margin + 19.dp, bottom = (look.navHeight + look.navLift + 26).dp).size(50.dp)
                 ) { Icon(Icons.Outlined.Edit, "New post", modifier = Modifier.size(22.dp)) }
-                CapsuleNav(tab, look, p, pick, Modifier.align(Alignment.BottomCenter).padding(start = sidebar), unread = model.unreadCount
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)))
+                CapsuleNav(tab, look, p, pick, Modifier.align(Alignment.BottomCenter).padding(start = sidebar)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), unread = model.unreadCount)
             }
             // Keep the previous timeline mounted, and block touch-through on every full-screen surface.
             val editing = settings || composing || viewer != null

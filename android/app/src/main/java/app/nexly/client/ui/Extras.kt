@@ -76,6 +76,7 @@ val LocalDownload = staticCompositionLocalOf<(MediaItem) -> Unit> { {} }
 /** Post-level extras: quote and share-as-image. */
 val LocalQuote = staticCompositionLocalOf<(Post) -> Unit> { {} }
 val LocalShare = staticCompositionLocalOf<(Post) -> Unit> { {} }
+val LocalUserTags = staticCompositionLocalOf<List<app.nexly.client.data.UserTag>> { emptyList() }
 val LocalMuted = staticCompositionLocalOf<(Post) -> Boolean> { { false } }
 /** True when the user wants tap feedback. */
 val LocalHaptics = staticCompositionLocalOf { true }
