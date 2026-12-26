@@ -72,8 +72,10 @@ internal fun mediaRequest(url: String?, isPublic: Boolean = false): Any? {
     return remember(context, url, isPublic) {
         ImageRequest.Builder(context)
             .data(url)
-            .diskCachePolicy(CachePolicy.DISABLED)
-            .memoryCachePolicy(if (isPublic && url.startsWith("https://")) CachePolicy.ENABLED else CachePolicy.DISABLED)
+            .size(1080, 1920)  // request higher resolution for feed thumbnails
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .crossfade(true)
             .build()
     }
 }
