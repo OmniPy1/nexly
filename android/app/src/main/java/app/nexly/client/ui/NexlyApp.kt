@@ -145,7 +145,7 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
         scope.launch { snackbar.showSnackbar(msg) }
     }
     LaunchedEffect(tab, look.saveTarget) {
-        Crossfade(tab, animationSpec = tween(280)) { currentTab -> when (currentTab) {
+        when (tab) {
             "alerts" -> if (!model.alertsReady) model.refresh("alerts")
             "saved" -> if (!model.savedReady) model.refresh("saved")
             "lists" -> if (!model.listsReady) model.refresh("lists")
