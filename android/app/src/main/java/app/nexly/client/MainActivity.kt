@@ -16,6 +16,9 @@ import android.view.WindowManager
 import app.nexly.client.theme.NexlyTheme
 import app.nexly.client.theme.rememberPalette
 import app.nexly.client.ui.NexlyApp
+import coil.ImageLoader
+import coil.compose.setSingletonImageLoaderFactory
+import okhttp3.OkHttpClient
 
 class MainActivity : ComponentActivity() {
     private var authIntent by mutableStateOf<Intent?>(null)
@@ -27,6 +30,16 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         authIntent = intent
+        setSingletonImageLoaderFactory { context ->
+            val client = OkHttpClient.Builder()
+                .addInterceptor { chain ->
+                    chain.proceed(chain.request().newBuilder()
+                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
+                        .header("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+                        .build())
+                }.build()
+            ImageLoader.Builder(context).okHttpClient(client).build()
+        }
         setContent {
             val model: NexlyViewModel = viewModel()
             LaunchedEffect(authIntent) { model.handleAuth(authIntent) }
