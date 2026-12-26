@@ -238,7 +238,7 @@ private fun CreatorHeader(
     var prompt by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().padding(bottom = 58.dp).heightIn(min = 168.dp, max = 290.dp).aspectRatio(1.96f).clip(androidx.compose.ui.graphics.RectangleShape)
+            Box(Modifier.fillMaxWidth().padding(bottom = 58.dp).heightIn(min = 220.dp, max = 360.dp).aspectRatio(1.5f).clip(androidx.compose.ui.graphics.RectangleShape)
                 .background(Brush.linearGradient(listOf(palette.raised, palette.accent, palette.surface)))) {
                 // The fallback remains personal and renders immediately, including offline and Data Saver.
                 Canvas(Modifier.fillMaxSize()) {
@@ -260,8 +260,8 @@ private fun CreatorHeader(
                         onMedia(MediaItem("photo", cover, alt = "Cover for @${account.handle}"))
                     }, contentScale = ContentScale.Crop)
                 }
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(.28f), Color.Transparent,
-                    Color.Transparent, Color.Black.copy(.28f)))))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(.45f), Color.Transparent,
+                    Color.Transparent, Color.Black.copy(.55f)))))
                 Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp)) {
                     IconButton(onClick = { options = true }) {
                         Icon(Icons.Outlined.MoreVert, "Profile options", tint = Color.White,
@@ -289,13 +289,13 @@ private fun CreatorHeader(
                 }
             }
             Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.Bottom) {
-                Box(Modifier.width(98.dp)) {
+                Box(Modifier.width(110.dp)) {
                     val portrait = account.portrait
-                    Box(Modifier.size(94.dp).clip(CircleShape).background(palette.ink).border(1.5.dp, palette.text.copy(.76f), CircleShape)
+                    Box(Modifier.size(106.dp).clip(CircleShape).background(palette.ink).border(1.5.dp, palette.text.copy(.76f), CircleShape)
                         .then(if (portrait.isNullOrBlank()) Modifier else Modifier.clickable(onClickLabel = "View portrait") {
                             onMedia(MediaItem("photo", portrait, alt = account.name))
                         }).padding(3.dp)) {
-                        Avatar(account.portrait, account.name, 88.dp, palette)
+                        Avatar(account.portrait, account.name, 100.dp, palette)
                     }
                 }
                 Spacer(Modifier.weight(1f))

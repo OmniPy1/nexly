@@ -31,9 +31,23 @@ internal class RedditNetwork(private val cookies: String, showNsfw: Boolean = tr
     }
 
     override fun userTweets(token: String, userId: String, page: String?): Page {
-        val name = userId.removePrefix("@").removePrefix("u/")
-        val posts = reddit.listing(cookies, "/user/$name/submitted.json", page)
-        val account = runCatching { reddit.user(cookies, name) }.getOrNull()
+        val raw = userId.removePrefix("@")
+        val isSub = raw.startsWith("r/")
+        val name = raw.removePrefix("r/").removePrefix("u/")
+        val path = if (isSub) "/r/$name/.json" else "/user/$name/submitted.json"
+        val posts = reddit.listing(cookies, path, page)
+        val account = if (isSub) {
+            runCatching { 
+                val data = reddit.get("/r/$name/about.json", cookies).optJSONObject("data")
+                Account(id = "r/$name", name = data?.optString("display_name") ?: name, 
+                    handle = "r/$name", portrait = data?.optString("icon_img")?.ifBlank { null },
+                    banner = data?.optString("banner_img")?.ifBlank { null },
+                    bio = data?.optString("public_description") ?: "",
+                    followers = data?.optInt("subscribers") ?: 0)
+            }.getOrNull()
+        } else {
+            runCatching { reddit.user(cookies, name) }.getOrNull()
+        }
         return posts.copy(account = account)
     }
 
