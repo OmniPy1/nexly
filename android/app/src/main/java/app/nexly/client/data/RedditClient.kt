@@ -209,7 +209,7 @@ internal class RedditClient {
 
     private fun withAvatars(cookies: String, page: Page): Page {
         val names = page.posts.map { it.authorHandle }.filter { it.isNotBlank() && it != "[deleted]" }.distinct().take(12)
-        names.filter { it !in avatars }.forEach { name ->
+        names.filter { !avatars.containsKey(it) }.forEach { name ->
             val icon = runCatching { user(cookies, name).portrait }.getOrNull()
             if (!icon.isNullOrBlank()) avatars[name] = icon
         }
