@@ -282,13 +282,6 @@ private fun Sheet(open: Boolean, p: NexlyPalette, hidden: Boolean = false, conte
 
 
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-
-.clickable(
-        interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
-}
-
 @Composable
 internal fun Modifier.enter(key: Any? = Unit): Modifier {
     if (LocalReduced.current) return this
@@ -305,9 +298,7 @@ internal fun Modifier.enter(key: Any? = Unit): Modifier {
 }
 
 
-    val digits = String.format(java.util.Locale.US, "%.1f", n.toDouble() / factor).removeSuffix(".0")
-    return digits + if (factor == 1000) "K" else "M"
-}
+
 
 internal fun relTime(iso: String): String = runCatching {
     val seconds = java.time.Duration.between(java.time.Instant.parse(iso), java.time.Instant.now()).seconds
