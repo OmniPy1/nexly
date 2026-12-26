@@ -214,17 +214,22 @@ fun sharePostImage(context: Context, model: NexlyViewModel, post: Post, palette:
         canvas.restore()
         canvas.drawText("\u2665 ${post.likes}   \u21BB ${post.reposts}   · shared with Nexly", pad, height - pad, handle)
         val file = model.saver.cachePng(bitmap, "nexly-post-${java.util.UUID.randomUUID()}.png")
-        bitmap.recycle()
         val uri = FileProvider.getUriForFile(context, context.packageName + ".share", file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = android.content.ClipData.newRawUri("", uri)
             if (model.session?.isLocal == false && post.id.all(Char::isDigit)) {
                 putExtra(Intent.EXTRA_TEXT, "https://www.reddit.com/user/${post.authorHandle}")
             }
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(send, "Share post").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val chooser = Intent.createChooser(send, "Share post").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(chooser)
+        // Delay recycle so the share sheet can read the bitmap
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ bitmap.recycle() }, 2000)
     } catch (caught: Exception) {
         model.say("Could not make the image: ${caught.message}")
     }
