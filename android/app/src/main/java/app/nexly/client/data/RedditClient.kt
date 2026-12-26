@@ -243,7 +243,6 @@ internal class RedditClient {
             }
         }
     }
-}
 
     // ---- full client actions ----
 
@@ -300,3 +299,4 @@ internal class RedditClient {
             .add("crosspost_fullname", id)
             .build())
     }
+}
