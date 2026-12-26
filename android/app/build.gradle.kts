@@ -9,6 +9,7 @@ require(xClient.matches(Regex("[A-Za-z0-9_.=-]{0,256}")))
 val approved = providers.gradleProperty("X_AUTHORIZED").orNull == "true"
 val enterprise = providers.gradleProperty("X_ENTERPRISE").orNull == "true"
 val keyPath = providers.environmentVariable("NEXLY_KEYSTORE").orNull
+    ?: file("../../nexly.jks").takeIf { it.exists() }?.absolutePath
 
 android {
     namespace = "app.nexly.client"
