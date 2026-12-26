@@ -122,6 +122,10 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
 
                             override fun onPageFinished(view: WebView, url: String?) {
                                 loading = false
+                                view.evaluateJavascript(
+                                    "document.querySelectorAll(\"a[href=\\\"#main-content\\\"], .skip-nav, [class*=skip]\").forEach(function(n){n.style.display=\\\"none\\\"})",
+                                    null
+                                )
                                 poll(url)
                             }
 
@@ -165,4 +169,4 @@ private fun cookieJar(): String {
         .joinToString("; ")
 }
 
-private fun hasSession(jar: String) = jar.contains("reddit_session=") && jar.contains("ct0=")
+private fun hasSession(jar: String) = jar.contains("reddit_session=") || jar.contains("token_v2=")
