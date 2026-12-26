@@ -13,7 +13,8 @@ internal class RedditClient {
         .readTimeout(25, TimeUnit.SECONDS)
         .build()
 
-    var showNsfw: Boolean = false
+    var showNsfw: Boolean = true
+    var nsfwOverride: ((String) -> Boolean)? = null
 
     private fun jar(cookies: String) = if (showNsfw && !cookies.contains("over18=")) "$cookies; over18=1" else cookies
 
