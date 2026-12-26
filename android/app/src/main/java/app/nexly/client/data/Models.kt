@@ -32,6 +32,7 @@ data class VideoVariant(
 }
 
 data class MediaItem(
+    val galleryCount: Int = 1,
     val type: String,
     val url: String,
     val preview: String? = null,
@@ -62,6 +63,7 @@ data class Post(
     val quoteHandle: String = "",
     val verified: Boolean = false,
     val isReply: Boolean = false,
+    val depth: Int = 0,
     val isProtected: Boolean = false,
     val spoiler: Boolean = false,
     internal val viewerId: String = "",

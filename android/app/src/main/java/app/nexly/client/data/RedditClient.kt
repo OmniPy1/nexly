@@ -115,16 +115,16 @@ internal class RedditClient {
         val arr = runCatching { org.json.JSONArray(raw) }.getOrNull() ?: return emptyList()
         val out = mutableListOf<Post>()
         val listing = arr.optJSONObject(1)?.optJSONObject("data")?.optJSONArray("children") ?: return out
-        fun walk(node: JSONObject) {
+        fun walk(node: JSONObject, depth: Int) {
             val data = node.optJSONObject("data") ?: return
-            if (node.optString("kind") == "t1") out.add(commentFrom(data))
+            if (node.optString("kind") == "t1") out.add(commentFrom(data).copy(depth = depth))
             val replies = data.opt("replies")
             if (replies is JSONObject) {
                 val kids = replies.optJSONObject("data")?.optJSONArray("children") ?: return
-                for (i in 0 until kids.length()) walk(kids.optJSONObject(i) ?: continue)
+                for (i in 0 until kids.length()) walk(kids.optJSONObject(i) ?: return, depth + 1)
             }
         }
-        for (i in 0 until listing.length()) walk(listing.optJSONObject(i) ?: continue)
+        for (i in 0 until listing.length()) walk(listing.optJSONObject(i) ?: continue, 0)
         return out
     }
 

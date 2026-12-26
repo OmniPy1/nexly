@@ -7,6 +7,7 @@ internal class RedditNetwork(private val cookies: String, showNsfw: Boolean = tr
     override fun me(token: String): Account = reddit.me(cookies)
     override fun user(token: String, id: String): Account = reddit.user(cookies, id.removePrefix("@").removePrefix("u/"))
 
+    fun multi(name: String, after: String?) = reddit.listing(cookies, "/me/m/$name.json", after)
     override fun home(token: String, userId: String, page: String?): Page =
         reddit.listing(cookies, "/.json", page)
 
