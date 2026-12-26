@@ -262,7 +262,7 @@ internal fun PostCard(
         ) {
             if (post.repostedBy.isNotBlank()) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 5.dp)) {
-                    Icon(Icons.Outlined.Repeat, null, tint = palette.muted, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Outlined.ArrowDownward, null, tint = palette.muted, modifier = Modifier.size(15.dp))
                     Text("Reposted by ${post.repostedBy}", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
                 }
             }
@@ -296,7 +296,7 @@ internal fun PostCard(
                         if (!post.isProtected) DropdownMenuItem(text = { Text("Quote post") }, onClick = { menu = false; quote(post) })
                         if (look.actionBar == "minimal") {
                             DropdownMenuItem(text = { Text(if (post.saved) "Remove bookmark" else "Bookmark") }, onClick = { menu = false; action("save") })
-                            if (!post.isProtected) DropdownMenuItem(text = { Text(if (post.reposted) "Undo repost" else "Repost") }, onClick = { menu = false; action("repost") })
+                            if (!post.isProtected) DropdownMenuItem(text = { Text(if (post.reposted) "Clear vote" else "Downvote") }, onClick = { menu = false; action("repost") })
                         }
                         if (!post.isProtected && post.id.isNotBlank() && post.id.all(Char::isDigit) && !mine.startsWith("local-")) {
                             DropdownMenuItem(text = { Text("Share link") }, onClick = {
@@ -357,7 +357,7 @@ private fun PostActions(post: Post, palette: NexlyPalette, look: Look, action: (
     val scale by animateFloatAsState(if (post.liked && !look.reduceMotion) 1.15f else 1f, LocalMotion.current.spec(), label = "like")
     Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Action(Icons.Outlined.ChatBubbleOutline, "Reply", post.replies, counts, palette.text) { action("reply") }
-        if (full && !post.isProtected) Action(Icons.Outlined.Repeat, if (post.reposted) "Undo repost" else "Repost", post.reposts, counts,
+        if (full && !post.isProtected) Action(Icons.Outlined.ArrowDownward, if (post.reposted) "Clear vote" else "Downvote", post.reposts, counts,
             if (post.reposted) reposted else palette.text) { action("repost") }
         Action(if (post.liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, if (post.liked) "Unlike" else "Like",
             post.likes, counts, if (post.liked) liked else palette.text, scale) { action("like") }

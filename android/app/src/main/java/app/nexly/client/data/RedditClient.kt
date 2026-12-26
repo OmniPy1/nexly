@@ -244,3 +244,59 @@ internal class RedditClient {
         }
     }
 }
+
+    // ---- full client actions ----
+
+    fun subscriptions(cookies: String): List<NList> {
+        val root = runCatching { get("/subreddits/mine.json?limit=100&raw_json=1", cookies) }.getOrNull()
+            ?: return emptyList()
+        val children = root.optJSONObject("data")?.optJSONArray("children") ?: return emptyList()
+        return (0 until children.length()).mapNotNull { i ->
+            val data = children.optJSONObject(i)?.optJSONObject("data") ?: return@mapNotNull null
+            val name = data.optString("display_name").ifBlank { return@mapNotNull null }
+            NList(id = name, name = name, description = data.optString("title"))
+        }
+    }
+
+    fun comment(cookies: String, parent: String, text: String) {
+        post("/api/comment", cookies, FormBody.Builder()
+            .add("api_type", "json")
+            .add("thing_id", parent)
+            .add("text", text)
+            .build())
+    }
+
+    fun delete(cookies: String, id: String) {
+        post("/api/del", cookies, FormBody.Builder().add("id", id).build())
+    }
+
+    fun block(cookies: String, name: String) {
+        post("/api/block_user", cookies, FormBody.Builder().add("name", name.removePrefix("@")).build())
+    }
+
+    fun unblock(cookies: String, name: String) {
+        post("/api/unfriend", cookies, FormBody.Builder()
+            .add("name", name.removePrefix("@"))
+            .add("type", "enemy")
+            .build())
+    }
+
+    fun submitLink(cookies: String, title: String, url: String, subreddit: String) {
+        post("/api/submit", cookies, FormBody.Builder()
+            .add("api_type", "json")
+            .add("kind", "link")
+            .add("sr", subreddit.ifBlank { "test" })
+            .add("title", title)
+            .add("url", url)
+            .build())
+    }
+
+    fun crosspost(cookies: String, id: String, subreddit: String, title: String) {
+        post("/api/submit", cookies, FormBody.Builder()
+            .add("api_type", "json")
+            .add("kind", "crosspost")
+            .add("sr", subreddit)
+            .add("title", title)
+            .add("crosspost_fullname", id)
+            .build())
+    }
