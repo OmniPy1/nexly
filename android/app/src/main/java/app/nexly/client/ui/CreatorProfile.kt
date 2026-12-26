@@ -466,8 +466,14 @@ internal fun ThreadSheet(
     val id = model.threadId ?: return
     Column(Modifier.fillMaxSize().background(palette.ink)) {
         SheetHeading("Conversation", palette, model::closeThread)
+        var sort by remember { mutableStateOf("best") }
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("best", "top", "new", "controversial").forEach { s ->
+                FilterChip(sort == s, { sort = s }, label = { Text(s.replaceFirstChar { it.uppercase() }) })
+            }
+        }
         SocialError(model, palette)
-        key(id) {
+        key(id, sort) {
             Feed(model.thread, model.busy, false, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden,
                 { model.refresh("thread", listId = id) }, {}, onReply, onAuthor,
                 { target -> if (target != id) model.openThread(target) }, onMedia,
