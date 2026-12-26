@@ -94,7 +94,7 @@ internal class LocalNetwork(private val context: Context, private val account: A
         }, page).copy(account = a)
     }
     override fun lists(token: String, userId: String) = listOf(
-        NList("local-art", "Photography", "Nova and Mara"), NList("local-design", "Design", "Keel and Orbit Lab"))
+        NList("local-notes", "Notes", "On this device"), NList("local-media", "Media", "On this device"))
     override fun listPosts(token: String, listId: String, page: String?): Page {
         val authors = if (listId == "local-art") setOf("local-nova", "local-mara") else setOf("local-keel", "local-orbit")
         return slice(all().filter { it.authorId in authors }, page)

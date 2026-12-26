@@ -33,7 +33,11 @@ internal class SessionStore(context: Context) {
     }
 
     private fun records() = runCatching { JSONArray(secure?.getString("profiles", null) ?: "[]") }.getOrDefault(JSONArray())
-    private fun clientKey(session: Session) = if (session.isLocal) "" else CLIENT_ID
+    private fun clientKey(session: Session) = when {
+        session.isLocal -> ""
+        session.isWeb -> "web"
+        else -> CLIENT_ID
+    }
 
     fun loadAccounts(): List<Session> {
         val rows = records()
@@ -49,9 +53,14 @@ internal class SessionStore(context: Context) {
                     verified = row.optBoolean("verified"), location = row.optString("location"),
                     url = row.optString("url"), joined = row.optString("joined"), pinnedPostId = row.optString("pinnedPostId"),
                 )
-                val session = Session(row.getString("access"), row.optString("refresh").ifBlank { null }, account)
+                val cookies = row.optString("cookies").ifBlank { null }
+                val session = Session(row.getString("access"), row.optString("refresh").ifBlank { null }, account, cookies)
                 require(row.getString("client") == clientKey(session))
-                require(if (session.isLocal) session.accessToken.isBlank() else isConfigured && session.accessToken.isNotBlank())
+                require(when {
+                    session.isLocal -> session.accessToken.isBlank()
+                    session.isWeb -> session.cookies?.contains("auth_token=") == true
+                    else -> isConfigured && session.accessToken.isNotBlank()
+                })
                 session
             }.getOrNull()
         }
@@ -80,6 +89,7 @@ internal class SessionStore(context: Context) {
             .put("followers", a.followers).put("following", a.following).put("verified", a.verified)
             .put("location", a.location).put("url", a.url).put("joined", a.joined).put("pinnedPostId", a.pinnedPostId)
             .put("client", clientKey(session)).put("access", session.accessToken).put("refresh", session.refreshToken.orEmpty())
+            .put("cookies", session.cookies.orEmpty())
         checkNotNull(secure).edit().putString("profiles", excluding(a.id).put(row).toString())
             .putString("active", a.id).apply()
     }

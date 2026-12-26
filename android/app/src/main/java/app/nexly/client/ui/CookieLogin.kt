@@ -8,7 +8,8 @@ import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,11 +54,7 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
     val cookies = remember { CookieManager.getInstance() }
     val handler = remember { Handler(Looper.getMainLooper()) }
     DisposableEffect(Unit) {
-        onDispose {
-            handler.removeCallbacksAndMessages(null)
-            cookies.removeAllCookies(null)
-            cookies.flush()
-        }
+        onDispose { handler.removeCallbacksAndMessages(null) }
     }
     Column(Modifier.fillMaxSize().background(Color(0xFF111111)).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -68,7 +64,7 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
                 Text(error ?: status, color = Color(0xFFAAAAAA), fontSize = 11.sp, maxLines = 2)
             }
             TextButton(onClick = {
-                val jar = cookies.getCookie("https://x.com").orEmpty()
+                val jar = cookieJar()
                 if (hasSession(jar)) {
                     done = true
                     onCookies(jar)
@@ -88,18 +84,38 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
                         cookies.setAcceptThirdPartyCookies(this, true)
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
+                        settings.databaseEnabled = true
+                        settings.javaScriptCanOpenWindowsAutomatically = true
+                        settings.setSupportMultipleWindows(true)
                         settings.cacheMode = WebSettings.LOAD_DEFAULT
                         settings.userAgentString = CHROME_UA
                         settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                        settings.useWideViewPort = true
+                        settings.loadWithOverviewMode = true
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message): Boolean {
+                                val child = WebView(view.context)
+                                child.webViewClient = object : WebViewClient() {
+                                    override fun shouldOverrideUrlLoading(popup: WebView, request: WebResourceRequest): Boolean {
+                                        view.loadUrl(request.url.toString())
+                                        return true
+                                    }
+                                }
+                                (resultMsg.obj as WebView.WebViewTransport).webView = child
+                                resultMsg.sendToTarget()
+                                return true
+                            }
+                        }
                         webViewClient = object : WebViewClient() {
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                                val host = request.url.host.orEmpty()
-                                return !(host.endsWith("x.com") || host.endsWith("twitter.com") || host.endsWith("twimg.com") || host.endsWith("google.com") || host.endsWith("apple.com"))
+                                val scheme = request.url.scheme.orEmpty()
+                                return scheme != "https" && scheme != "http"
                             }
 
                             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                                 loading = true
                                 error = null
+                                status = "Loading ${url?.substringAfter("://")?.substringBefore("/") ?: "x.com"}…"
                                 poll(url)
                             }
 
@@ -108,7 +124,7 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
                                 poll(url)
                             }
 
-                            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                                 if (request.isForMainFrame) {
                                     loading = false
                                     status = "Could not load x.com. Check your connection and try again."
@@ -117,7 +133,7 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
 
                             private fun poll(url: String?) {
                                 if (done) return
-                                val jar = cookies.getCookie("https://x.com").orEmpty()
+                                val jar = cookieJar()
                                 if (hasSession(jar)) {
                                     done = true
                                     status = "Session ready. Returning to Nexly…"
@@ -137,11 +153,15 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
                 },
                 onRelease = { it.destroy() },
             )
-            if (loading) {
-                CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color(0xFF111111))
-            }
         }
     }
+}
+
+private fun cookieJar(): String {
+    val manager = CookieManager.getInstance()
+    return listOf("https://x.com", "https://twitter.com", "https://mobile.x.com")
+        .mapNotNull { manager.getCookie(it) }
+        .joinToString("; ")
 }
 
 private fun hasSession(jar: String) = jar.contains("auth_token=") && jar.contains("ct0=")

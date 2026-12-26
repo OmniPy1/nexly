@@ -42,13 +42,15 @@ class AccountIsolationTest {
         try {
             val a = create("Nexly QA A")
             idle(model)
+            onMain { model.publish("seed note", null) {} }
+            idle(model)
             val stale: Post = onMain {
                 model.updateLook(model.look.copy(theme = "mint"))
                 model.addFeed("My photos", "Light", true)
                 model.saveDraft("private draft", null, null)
                 model.toggleWatch("local-nova")
                 model.refresh("search", "Design")
-                model.home.first()
+                model.home.first { it.text == "seed note" }
             }
             val b = create("Nexly QA B")
             idle(model)
