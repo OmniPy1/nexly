@@ -76,6 +76,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     var home by mutableStateOf<List<Post>>(emptyList())
         private set
     var alerts by mutableStateOf<List<Post>>(emptyList())
+    var unreadCount by mutableStateOf(0)
         private set
     var saved by mutableStateOf<List<Post>>(emptyList())
         private set
@@ -91,6 +92,8 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         private set
     var drafts by mutableStateOf(store.drafts())
         private set
+    var subSorts by mutableStateOf<Map<String, String>>(emptyMap())
+    var userTags by mutableStateOf<List<UserTag>>(emptyList())
     var mutes by mutableStateOf(store.mutes())
         private set
     var trends by mutableStateOf<List<Trend>>(emptyList())
@@ -579,6 +582,14 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         store.saveMutes(mutes)
     }
 
+    fun setSubSort(sub: String, sort: String) { subSorts = subSorts + (sub to sort) }
+    fun subSort(sub: String) = subSorts[sub] ?: "hot"
+
+    fun setTag(handle: String, label: String) {
+        userTags = userTags.filter { !it.handle.equals(handle, true) } + UserTag(handle, label)
+    }
+    fun clearTag(handle: String) { userTags = userTags.filter { !it.handle.equals(handle, true) } }
+
     fun toggleMute(id: String) {
         mutes = mutes.map { if (it.id == id) it.copy(active = !it.active) else it }
         store.saveMutes(mutes)
@@ -1054,6 +1065,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         when (kind) {
             "alerts" -> {
                 alerts = place(append, alerts, if (alertsKind == "replies") result.posts.filter { it.isReply } else result.posts)
+                unreadCount = alerts.count { it.isReply }
                 alertsMore = more
                 alertsReady = true
             }

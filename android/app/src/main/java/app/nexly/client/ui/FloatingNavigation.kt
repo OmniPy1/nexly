@@ -71,7 +71,7 @@ private fun icon(tab: String, style: String): ImageVector {
 
 @Composable
 internal fun CapsuleNav(
-    current: String, look: Look, palette: NexlyPalette, onPick: (String) -> Unit, modifier: Modifier, preview: Boolean = false,
+    current: String, look: Look, palette: NexlyPalette, onPick: (String) -> Unit, modifier: Modifier, preview: Boolean = false, unread: Int = 0,
 ) {
     val tabs = listOf("home", "search", "media", "alerts", look.navShortcut)
     val alignment = when (look.navPosition) {
@@ -120,6 +120,7 @@ internal fun CapsuleNav(
                         }), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(icon(tab, if (active && look.navIcons == "outline") "filled" else look.navIcons), title(tab),
                             tint = tint, modifier = Modifier.size(look.navIconSize.dp).graphicsLayer {
+                            // badge placeholder
                                 scaleX = pop
                                 scaleY = pop
                             })

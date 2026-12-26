@@ -107,6 +107,8 @@ data class Draft(
 )
 
 /** Hides posts locally. kind is "word", "user" (handle without @) or "regex". */
+data class UserTag(val handle: String, val label: String, val color: String = "#674BB5")
+
 data class MuteRule(
     val id: String,
     val pattern: String,

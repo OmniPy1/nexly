@@ -290,7 +290,8 @@ internal fun PostCard(
                     Avatar(post.authorPortrait, post.authorName, if (compact) 34.dp else 40.dp, palette)
                     Column(Modifier.padding(start = 10.dp).weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(post.authorName.ifBlank { post.authorHandle.ifBlank { "Unknown author" } },
+                            val tag = LocalUserTags.current.firstOrNull { it.handle.equals(post.authorHandle, true) }
+                        Text((post.authorName.ifBlank { post.authorHandle.ifBlank { "Unknown author" } }) + (tag?.let { " · ${it.label}" } ?: ""),
                                 color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                             if (post.verified) VerifiedBadge(palette)

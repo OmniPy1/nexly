@@ -63,7 +63,7 @@ internal fun TopBar(me: Account, local: Boolean, tab: String, p: NexlyPalette,
                     leadingIcon = { Avatar(me.portrait, me.name, 26.dp, p) }, onClick = { menu = false; profile() })
                 HorizontalDivider(color = p.line)
                 listOf("saved" to Icons.Outlined.BookmarkBorder, "lists" to Icons.Outlined.List,
-                    "trends" to Icons.Outlined.Whatshot, "messages" to Icons.Outlined.MailOutline,
+                    "trends" to Icons.Outlined.Whatshot, "messages" to Icons.Outlined.MailOutline, // badge: model.unreadCount
                     "labs" to Icons.Outlined.Tune).forEach { (id, icon) ->
                     DropdownMenuItem(text = { Text(if (id == "labs") "Accounts & Labs" else title(id)) },
                         leadingIcon = { Icon(icon, null, tint = p.text) }, onClick = { menu = false; pick(id) })

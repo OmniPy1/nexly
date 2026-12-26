@@ -53,6 +53,7 @@ fun NexlyApp(model: NexlyViewModel, palette: NexlyPalette) {
     }
     LaunchedEffect(look.fps) { (context as? Activity)?.let { applyFps(it, look.fps) } }
     CompositionLocalProvider(
+                LocalUserTags provides model.userTags,
         LocalMotion provides motionFor(look), LocalHaptics provides look.haptics,
         LocalReduced provides (look.reduceMotion || look.lowRam),
     ) {
@@ -149,6 +150,7 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
         }
     }
     CompositionLocalProvider(
+                LocalUserTags provides model.userTags,
         LocalDownload provides { download = it },
         LocalQuote provides { compose(null, it) },
         LocalShare provides { if (!it.isProtected) sharePostImage(context, model, it, p) },
@@ -203,7 +205,7 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                         .padding(end = margin + 19.dp, bottom = (look.navHeight + look.navLift + 26).dp).size(50.dp)
                 ) { Icon(Icons.Outlined.Edit, "New post", modifier = Modifier.size(22.dp)) }
-                CapsuleNav(tab, look, p, pick, Modifier.align(Alignment.BottomCenter).padding(start = sidebar)
+                CapsuleNav(tab, look, p, pick, Modifier.align(Alignment.BottomCenter), unread = model.unreadCount.padding(start = sidebar)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)))
             }
             // Keep the previous timeline mounted, and block touch-through on every full-screen surface.
