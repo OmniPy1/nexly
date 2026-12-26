@@ -32,13 +32,13 @@ data class VideoVariant(
 }
 
 data class MediaItem(
-    val galleryCount: Int = 1,
     val type: String,
     val url: String,
     val preview: String? = null,
     val alt: String = "",
     val variants: List<VideoVariant> = emptyList(),
     val canDownload: Boolean = false,
+    val galleryCount: Int = 1,
 ) {
     val isVideo get() = type == "video" || type == "animated_gif"
 }
