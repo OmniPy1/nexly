@@ -81,10 +81,14 @@ internal class RedditClient {
         val children = data.optJSONArray("children") ?: return Page()
         val posts = (0 until children.length()).mapNotNull { i ->
             val child = children.optJSONObject(i) ?: return@mapNotNull null
-            if (child.optString("kind") != "t3") return@mapNotNull null
+            val kind = child.optString("kind")
             val data = child.optJSONObject("data") ?: return@mapNotNull null
             if (data.optBoolean("over_18") && !showNsfw) return@mapNotNull null
-            postFrom(data)
+            when (kind) {
+                "t3" -> postFrom(data)
+                "t4" -> messageFrom(data)
+                else -> null
+            }
         }
         return withAvatars(cookies, Page(posts, data.optString("after").ifBlank { null }))
     }
@@ -161,6 +165,17 @@ internal class RedditClient {
             verified = data.optBoolean("is_gold") || data.optBoolean("verified"),
         )
     }
+
+
+    private fun messageFrom(data: JSONObject): Post = Post(
+        id = data.optString("name").ifBlank { "t4_${data.optString("id")}" },
+        authorId = data.optString("author"),
+        authorName = data.optString("author"),
+        authorHandle = data.optString("author"),
+        text = data.optString("body").ifBlank { data.optString("subject") },
+        createdAt = java.time.Instant.ofEpochSecond(data.optLong("created_utc")).toString(),
+        isReply = true,
+    )
 
     private fun postFrom(data: JSONObject): Post {
         val title = data.optString("title")
@@ -250,6 +265,16 @@ internal class RedditClient {
     }
 
     // ---- full client actions ----
+
+
+    fun friends(cookies: String): List<Account> {
+        val root = runCatching { get("/prefs/friends.json", cookies) }.getOrNull() ?: return emptyList()
+        val data = root.optJSONArray("data") ?: return emptyList()
+        return (0 until data.length()).mapNotNull { i ->
+            val name = data.optString(i).ifBlank { return@mapNotNull null }
+            runCatching { user(cookies, name) }.getOrNull()
+        }
+    }
 
     fun subscriptions(cookies: String): List<NList> {
         val root = runCatching { get("/subreddits/mine.json?limit=100&raw_json=1", cookies) }.getOrNull()

@@ -704,6 +704,15 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
             session = next
             accounts = sessions.loadAccounts().map { it.account }
             meFresh = true
+            loadFollowing()
+        }
+    }
+
+    private fun loadFollowing() {
+        if (session?.isLocal != false) return
+        runTask("following") {
+            val rows = request { api, current -> api.people(current.accessToken, current.account.id, "following") }
+            following = rows
         }
     }
 

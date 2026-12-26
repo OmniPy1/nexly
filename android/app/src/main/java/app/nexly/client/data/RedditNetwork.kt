@@ -11,7 +11,7 @@ internal class RedditNetwork(private val cookies: String, showNsfw: Boolean = fa
         reddit.listing(cookies, "/.json", page)
 
     override fun mentions(token: String, userId: String, page: String?): Page =
-        reddit.listing(cookies, "/message/inbox.json", page)
+        reddit.listing(cookies, "/message/inbox.json?raw_json=1", page)
 
     override fun bookmarks(token: String, userId: String, page: String?): Page =
         reddit.listing(cookies, "/user/$userId/saved.json", page)
@@ -26,7 +26,7 @@ internal class RedditNetwork(private val cookies: String, showNsfw: Boolean = fa
         return if (filter == "people") {
             Page(people = reddit.people(cookies, query))
         } else {
-            reddit.listing(cookies, "/search.json?q=${java.net.URLEncoder.encode(query, "UTF-8")}&sort=$sort&type=$type&include_over_18=on", page)
+            reddit.listing(cookies, "/search.json?q=${java.net.URLEncoder.encode(query, "UTF-8")}&sort=$sort&type=$type&include_over_18=on&restrict_sr=off", page)
         }
     }
 
@@ -80,8 +80,11 @@ internal class RedditNetwork(private val cookies: String, showNsfw: Boolean = fa
     override fun block(token: String, userId: String, target: String) { reddit.block(cookies, target) }
     override fun unblock(token: String, userId: String, target: String) { reddit.unblock(cookies, target) }
 
-    override fun people(token: String, userId: String, kind: String): List<Account> =
-        if (kind == "search") reddit.people(cookies, userId) else emptyList()
+    override fun people(token: String, userId: String, kind: String): List<Account> = when (kind) {
+        "search" -> reddit.people(cookies, userId)
+        "following" -> reddit.friends(cookies)
+        else -> emptyList()
+    }
 
     override fun trends(token: String): List<Trend> = listOf(
         Trend("popular", "Hot", "", "r/popular"),

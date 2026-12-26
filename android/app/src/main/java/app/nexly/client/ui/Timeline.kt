@@ -93,8 +93,11 @@ internal fun Sidebar(me: Account, local: Boolean, tab: String, p: NexlyPalette, 
 
 @Composable
 private fun Stories(model: NexlyViewModel, session: Session, p: NexlyPalette, open: (String) -> Unit) {
-    val users = model.home.asSequence().filter { it.authorId.isNotBlank() && it.authorId != session.account.id &&
+    val fromHome = model.home.asSequence().filter { it.authorId.isNotBlank() && it.authorId != session.account.id &&
         it.id !in model.hidden && !model.isMuted(it) }.distinctBy { it.authorId }.take(18).toList()
+    val users = if (model.following.isNotEmpty()) model.following.take(18).map { 
+        Post(id = it.id, authorId = it.handle, authorName = it.name, authorHandle = it.handle, authorPortrait = it.portrait, text = "")
+    } else fromHome
     LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         item {
             Portrait(session.account.portrait, "You", p, true) { open(session.account.id) }
@@ -111,9 +114,7 @@ private fun Stories(model: NexlyViewModel, session: Session, p: NexlyPalette, op
 private fun Portrait(url: String?, name: String, p: NexlyPalette, self: Boolean, click: () -> Unit) {
     Column(Modifier.width(67.dp).clip(RoundedCornerShape(17.dp)).bounce(click),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(60.dp).clip(CircleShape)
-            .border(if (self) 1.dp else 2.dp, Brush.sweepGradient(listOf(p.accent, p.glow, p.haze, p.accent)), CircleShape)
-            .padding(4.dp)) {
+        Box(Modifier.size(56.dp).clip(CircleShape).padding(2.dp)) {
             if (self && url.isNullOrBlank()) Box(
                 Modifier.size(52.dp).clip(CircleShape).background(p.raised), contentAlignment = Alignment.Center
             ) { Icon(Icons.Outlined.PersonOutline, null, tint = p.text, modifier = Modifier.size(27.dp)) }
