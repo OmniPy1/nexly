@@ -30,6 +30,10 @@ data class NexlyPalette(
 }
 
 private val amoled = NexlyPalette(Ink, Surface, Raised, Line, Text, Muted, Accent, AccentInk, Danger, "AMOLED Grey")
+private val amoledBlack = NexlyPalette(
+    Color.Black, Color.Black, Color(0xFF0A0A0A), Color(0xFF1A1A1A),
+    Text, Muted, Accent, AccentInk, Danger, "AMOLED Black"
+)
 private fun rgb(v: Int) = Color(v or 0xFF000000.toInt())
 private fun light(name: String, bg: Int, shade: Int, accent: Int, glow: Int, haze: Int) =
     NexlyPalette(rgb(bg), Color.White, rgb(shade), lerp(rgb(shade), rgb(0x403857), .14f),
@@ -37,6 +41,7 @@ private fun light(name: String, bg: Int, shade: Int, accent: Int, glow: Int, haz
 
 private val palettes = linkedMapOf(
     "amoled" to amoled,
+    "amoled-black" to amoledBlack,
     "pastel" to light("Pastel Cloud", 0xFCF4FB, 0xF1E5F8, 0x774295, 0xFFBEDF, 0xBCCFFF),
     "mint" to light("Mint & Cream", 0xFAF9F1, 0xE1F0E6, 0x14664E, 0x8BE3C0, 0xF5E4BC),
     "sunset" to light("Sunset Glow", 0xFFF6EF, 0xFFE4DD, 0xAB402C, 0xFFACC3, 0xFFC18C),
