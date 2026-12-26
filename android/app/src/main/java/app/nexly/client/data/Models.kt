@@ -10,6 +10,13 @@ data class Account(
     val followers: Int = 0,
     val following: Int = 0,
     val youFollow: Boolean = false,
+    val verified: Boolean = false,
+    val location: String = "",
+    val url: String = "",
+    val joined: String = "",
+    val pinnedPostId: String = "",
+    val blocking: Boolean = false,
+    internal val viewerId: String = "",
 )
 
 data class VideoVariant(
@@ -30,6 +37,7 @@ data class MediaItem(
     val preview: String? = null,
     val alt: String = "",
     val variants: List<VideoVariant> = emptyList(),
+    val canDownload: Boolean = false,
 ) {
     val isVideo get() = type == "video" || type == "animated_gif"
 }
@@ -52,6 +60,10 @@ data class Post(
     val repostedBy: String = "",
     val quoteText: String = "",
     val quoteHandle: String = "",
+    val verified: Boolean = false,
+    val isReply: Boolean = false,
+    val isProtected: Boolean = false,
+    internal val viewerId: String = "",
 )
 
 data class Page(
@@ -59,6 +71,7 @@ data class Page(
     val next: String? = null,
     val lists: List<NList> = emptyList(),
     val account: Account? = null,
+    val people: List<Account> = emptyList(),
 )
 
 data class NList(
@@ -103,7 +116,7 @@ data class MuteRule(
         if (!active || pattern.isBlank()) return false
         return when (kind) {
             "user", "handle" -> post.authorHandle.equals(pattern.removePrefix("@"), ignoreCase = true)
-            "regex" -> runCatching { Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(post.text) }.getOrDefault(false)
+            "regex" -> runCatching { com.google.re2j.Pattern.compile(pattern, com.google.re2j.Pattern.CASE_INSENSITIVE).matcher(post.text).find() }.getOrDefault(false)
             else -> post.text.contains(pattern, ignoreCase = true) || post.quoteText.contains(pattern, ignoreCase = true)
         }
     }
@@ -121,29 +134,29 @@ data class DownloadJob(
     val progress: Float = 0f,
 )
 
-/** One signed-in account. Web sessions carry [cookies] (auth_token + ct0) and use the free GraphQL path. */
+/** Credentials never leave the encrypted session store or the official API adapter. */
 data class Session(
     val accessToken: String,
     val refreshToken: String?,
     val account: Account,
-    val cookies: String? = null,
 ) {
-    val isWeb get() = !cookies.isNullOrBlank()
+    val isLocal get() = account.id.startsWith("local-")
+    override fun toString() = "Session(redacted)"
 }
 
 data class Look(
     val theme: String = "amoled",
-    val accent: String = "ice",
+    val accent: String = "auto",
     val smoothness: String = "balanced",
     val fps: Int = 60,
     val panelHz: Int = 60,
-    val glass: Boolean = false,
+    val glass: Boolean = true,
     val typeScale: String = "md",
     val density: String = "regular",
     val hideStories: Boolean = false,
     val dataSaver: Boolean = false,
     val mediaFirst: Boolean = false,
-    val captions: Boolean = true,
+    val captions: Boolean = false,
     val gestures: Boolean = true,
     val imageFormat: String = "jpg",
     /** Default photo size for the download sheet: "upscale", "original", "large", "medium", "small". */
@@ -168,4 +181,28 @@ data class Look(
     val autoPlay: String = "wifi",
     /** Set from the device: low-RAM phones get calmer motion. */
     val lowRam: Boolean = false,
+    val customBackground: String = "#F6F3FF",
+    val customSurface: String = "#FFFFFF",
+    val customAccent: String = "#674BB5",
+    val navHeight: Int = 64,
+    val navWidth: Int = 94,
+    val navLift: Int = 0,
+    val navRadius: Int = 32,
+    val navGap: Int = 4,
+    val navIconSize: Int = 23,
+    val navOpacity: Int = 89,
+    val navBlur: Int = 16,
+    val navIcons: String = "outline",
+    val navPosition: String = "center",
+    val navShortcut: String = "messages",
+    val swipeRight: String = "save",
+    val swipeLeft: String = "hide",
+    val swipeThreshold: Int = 80,
+    val profileCover: String = "artwork",
+    val feedStyle: String = "flat",
+    val fontStyle: String = "sans",
+    val smartCollections: Boolean = true,
+    val reduceMotion: Boolean = false,
+    val secureScreen: Boolean = false,
+    val experimentalFocus: Boolean = false,
 )

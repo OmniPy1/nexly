@@ -1,146 +1,148 @@
 package app.nexly.client.theme
 
-import android.app.WallpaperManager
 import android.os.Build
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import app.nexly.client.data.Look
 
-val Ink = Color(0xFF000000)
-val Surface = Color(0xFF121214)
-val Raised = Color(0xFF1A1A1D)
-val Line = Color(0xFF2C2C31)
-val Text = Color(0xFFF2F2F3)
-val Muted = Color(0xFFA3A3A8)
-val Accent = Color(0xFFC9D0D8)
-val AccentInk = Color(0xFF121316)
-val Danger = Color(0xFFE2B1B1)
+val Ink = Color.Black
+val Surface = Color(0xFF111215)
+val Raised = Color(0xFF202126)
+val Line = Color(0xFF303137)
+val Text = Color(0xFFF8F8FA)
+val Muted = Color(0xFFADB0BB)
+val Accent = Color(0xFFD9DCE4)
+val AccentInk = Color(0xFF13141A)
+val Danger = Color(0xFFFF9B9F)
 
 data class NexlyPalette(
-    val ink: Color,
-    val surface: Color,
-    val raised: Color,
-    val line: Color,
-    val text: Color,
-    val muted: Color,
-    val accent: Color,
-    val accentInk: Color,
-    val danger: Color,
-    val name: String,
-)
+    val ink: Color, val surface: Color, val raised: Color, val line: Color,
+    val text: Color, val muted: Color, val accent: Color, val accentInk: Color,
+    val danger: Color, val name: String,
+    val glow: Color = accent, val haze: Color = raised,
+) {
+    val dark get() = ink.luminance() < 0.18f
+}
 
-private val Amoled = NexlyPalette(Ink, Surface, Raised, Line, Text, Muted, Accent, AccentInk, Danger, "AMOLED")
-private val Gray = NexlyPalette(
-    Color(0xFF101012), Color(0xFF1C1C1F), Color(0xFF2A2A2E), Color(0xFF3A3A40),
-    Color(0xFFF2F2F3), Color(0xFFB0B0B6), Color(0xFFD0D0D4), Color(0xFF161618), Danger, "Gray",
-)
-private val Pastel = NexlyPalette(
-    Color(0xFF120E14), Color(0xFF221824), Color(0xFF322434), Color(0xFF4A3450),
-    Color(0xFFFFF4FA), Color(0xFFD7B8C8), Color(0xFFE7B7D8), Color(0xFF1A1016), Color(0xFFE8A0B4), "Pastel Cloud",
-)
-private val Mint = NexlyPalette(
-    Color(0xFF0A120E), Color(0xFF14201A), Color(0xFF1E3026), Color(0xFF2E463A),
-    Color(0xFFF3FFF8), Color(0xFFB7D4C6), Color(0xFF8FCBB0), Color(0xFF0C1612), Color(0xFFD4A0A0), "Mint",
-)
-private val Sunset = NexlyPalette(
-    Color(0xFF140C0A), Color(0xFF241610), Color(0xFF362218), Color(0xFF4E3224),
-    Color(0xFFFFF6F0), Color(0xFFE0C0B0), Color(0xFFE8A07A), Color(0xFF1A100C), Color(0xFFE8A0A0), "Sunset",
-)
-private val Ocean = NexlyPalette(
-    Color(0xFF080E14), Color(0xFF101C28), Color(0xFF182838), Color(0xFF243848),
-    Color(0xFFF4FAFF), Color(0xFFB0C8DC), Color(0xFF7EB6E8), Color(0xFF081018), Color(0xFFE0A0A8), "Ocean",
-)
-private val Lavender = NexlyPalette(
-    Color(0xFF0E0C16), Color(0xFF1A1628), Color(0xFF282238), Color(0xFF3A304E),
-    Color(0xFFF8F4FF), Color(0xFFC8B8E0), Color(0xFFB7A4E8), Color(0xFF120E1C), Color(0xFFE0A8C0), "Lavender",
-)
-private val Midnight = NexlyPalette(
-    Color(0xFF050814), Color(0xFF0E1628), Color(0xFF162038), Color(0xFF243050),
-    Color(0xFFF2F6FF), Color(0xFFA8B8D8), Color(0xFF6B8CFF), Color(0xFF080C18), Color(0xFFE0A0B0), "Midnight",
-)
+private val amoled = NexlyPalette(Ink, Surface, Raised, Line, Text, Muted, Accent, AccentInk, Danger, "AMOLED Grey")
+private fun rgb(v: Int) = Color(v or 0xFF000000.toInt())
+private fun light(name: String, bg: Int, shade: Int, accent: Int, glow: Int, haze: Int) =
+    NexlyPalette(rgb(bg), Color.White, rgb(shade), lerp(rgb(shade), rgb(0x403857), .14f),
+        rgb(0x191727), rgb(0x565267), rgb(accent), Color.White, rgb(0xA52243), name, rgb(glow), rgb(haze))
 
+private val palettes = linkedMapOf(
+    "amoled" to amoled,
+    "pastel" to light("Pastel Cloud", 0xFCF4FB, 0xF1E5F8, 0x774295, 0xFFBEDF, 0xBCCFFF),
+    "mint" to light("Mint & Cream", 0xFAF9F1, 0xE1F0E6, 0x14664E, 0x8BE3C0, 0xF5E4BC),
+    "sunset" to light("Sunset Glow", 0xFFF6EF, 0xFFE4DD, 0xAB402C, 0xFFACC3, 0xFFC18C),
+    "ocean" to light("Ocean Breeze", 0xF2F9FF, 0xDEEFFB, 0x11618A, 0x88DCD8, 0x97C8FC),
+    "lavender" to light("Lavender Mist", 0xF7F3FF, 0xEAE1FF, 0x6540A5, 0xDBB3FC, 0xAAA8FC),
+    "midnight" to NexlyPalette(rgb(0x050C1D), rgb(0x101B31), rgb(0x1B2B48), rgb(0x293C60),
+        rgb(0xF3F6FF), rgb(0xA8B8D5), rgb(0xA8C9FF), rgb(0x091936), Danger, "Midnight Blue", rgb(0x516DD4), rgb(0x2095B5)),
+    "custom" to light("Custom", 0xF6F3FF, 0xECE7FF, 0x674BB5, 0xE9ACFC, 0x99C8FE),
+    "gray" to amoled.copy(ink = rgb(0x101114), surface = rgb(0x1C1E22), raised = rgb(0x282B32), name = "Graphite"),
+    "expressive" to amoled.copy(name = "Wallpaper"),
+)
+val themeChoices = palettes.map { it.key to it.value.name }
+fun namedPalette(theme: String) = palettes[theme] ?: amoled
 fun accentColor(name: String): Color = when (name) {
-    "rose" -> Color(0xFFE7B7D8)
-    "mint" -> Color(0xFF8FCBB0)
-    "gold" -> Color(0xFFE8C07A)
-    "violet" -> Color(0xFFB7A4E8)
-    "crimson" -> Color(0xFFE53935)
-    "ocean" -> Color(0xFF7EB6E8)
-    else -> Color(0xFFC9D0D8)
+    "rose" -> rgb(0xEB91C3)
+    "mint" -> rgb(0x7BE2B5)
+    "gold" -> rgb(0xFFC079)
+    "violet" -> rgb(0xC0A3FF)
+    "crimson" -> rgb(0xFF6A83)
+    "ocean" -> rgb(0x88CFFF)
+    else -> Accent
 }
 
-fun namedPalette(theme: String): NexlyPalette = when (theme) {
-    "gray" -> Gray
-    "pastel" -> Pastel
-    "mint" -> Mint
-    "sunset" -> Sunset
-    "ocean" -> Ocean
-    "lavender" -> Lavender
-    "midnight" -> Midnight
-    else -> Amoled
+internal fun contrast(a: Color, b: Color): Float {
+    val x = a.luminance() + .05f
+    val y = b.luminance() + .05f
+    return maxOf(x, y) / minOf(x, y)
 }
+private fun readable(bg: Color) = if (contrast(Color.Black, bg) > contrast(Color.White, bg)) Color.Black else Color.White
+private fun accessible(c: Color, bg: Color, surface: Color): Color {
+    val target = readable(bg)
+    return (0..20).map { lerp(c, target, it / 20f) }
+        .firstOrNull { contrast(it, bg) >= 4.5f && contrast(it, surface) >= 4.5f } ?: target
+}
+private fun hex(v: String, fallback: Color) =
+    if (v.matches(Regex("#[0-9a-fA-F]{6}"))) rgb(v.drop(1).toInt(16)) else fallback
 
-val themeChoices = listOf(
-    "amoled" to "AMOLED",
-    "gray" to "Gray",
-    "expressive" to "Expressive",
-    "pastel" to "Pastel",
-    "mint" to "Mint",
-    "sunset" to "Sunset",
-    "ocean" to "Ocean",
-    "lavender" to "Lavender",
-    "midnight" to "Midnight",
-)
+fun paletteFor(look: Look, wallpaper: Color? = null): NexlyPalette {
+    val p = namedPalette(look.theme)
+    if (look.theme == "custom") {
+        val bg = hex(look.customBackground, p.ink)
+        val fg = readable(bg)
+        val rawSurface = hex(look.customSurface, p.surface)
+        val surface = if (contrast(fg, rawSurface) >= 4.5f) rawSurface else bg
+        val rawAccent = if (look.accent == "auto") hex(look.customAccent, p.accent) else accentColor(look.accent)
+        val accent = accessible(rawAccent, bg, surface)
+        val raised = lerp(surface, fg, .07f).takeIf { contrast(it, fg) >= 4.5f } ?: surface
+        return p.copy(ink = bg, surface = surface, raised = raised, line = lerp(surface, fg, .17f),
+            text = fg, muted = accessible(lerp(fg, bg, .32f), bg, surface), accent = accent,
+            accentInk = readable(accent), danger = accessible(p.danger, bg, surface), glow = rawAccent, haze = surface)
+    }
+    val tint = when {
+        look.accent != "auto" -> accentColor(look.accent)
+        look.theme == "expressive" && wallpaper != null -> wallpaper
+        else -> return p
+    }
+    val accent = accessible(tint, p.ink, p.surface)
+    return p.copy(accent = accent, accentInk = readable(accent), glow = tint)
+}
 
 @Composable
-fun rememberPalette(theme: String, accent: String = "ice"): NexlyPalette {
+fun rememberPalette(look: Look): NexlyPalette {
     val context = LocalContext.current
-    val named = namedPalette(theme)
-    val tinted = named.copy(accent = accentColor(accent))
-    if (theme != "expressive") return tinted
-    return remember(theme) {
+    val wallpaper = if (look.theme == "expressive") remember(context) {
         runCatching {
-            if (Build.VERSION.SDK_INT >= 31) {
-                val scheme = dynamicDarkColorScheme(context)
-                NexlyPalette(
-                    ink = Color.Black,
-                    surface = Color(0xFF0C0C0E),
-                    raised = scheme.surfaceVariant.copy(alpha = 1f),
-                    line = scheme.outline.copy(alpha = 0.45f),
-                    text = Color(0xFFF7F7F8),
-                    muted = scheme.onSurfaceVariant,
-                    accent = scheme.primary,
-                    accentInk = scheme.onPrimary,
-                    danger = scheme.error,
-                    name = "Expressive",
-                )
-            } else {
-                val colors = WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-                val seed = colors?.primaryColor?.toArgb()?.let { Color(it) } ?: Accent
-                Amoled.copy(accent = seed, name = "Expressive")
-            }
-        }.getOrDefault(Amoled.copy(name = "Expressive"))
+            if (Build.VERSION.SDK_INT >= 31) dynamicDarkColorScheme(context).primary
+            else android.app.WallpaperManager.getInstance(context)
+                .getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)?.primaryColor?.toArgb()?.let { Color(it) }
+        }.getOrNull()
+    } else null
+    return remember(look.theme, look.accent, look.customAccent, look.customBackground, look.customSurface, wallpaper) {
+        paletteFor(look, wallpaper)
     }
 }
 
 @Composable
-fun NexlyTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            background = Ink,
-            surface = Surface,
-            surfaceVariant = Raised,
-            primary = Accent,
-            onPrimary = AccentInk,
-            onBackground = Text,
-            onSurface = Text,
-            onSurfaceVariant = Muted,
-            error = Danger,
-        ),
-        content = content,
-    )
+fun NexlyTheme(look: Look, palette: NexlyPalette, content: @Composable () -> Unit) {
+    val colors = remember(palette) {
+        (if (palette.dark) darkColorScheme() else lightColorScheme()).copy(
+            background = palette.ink, onBackground = palette.text, surface = palette.surface, onSurface = palette.text,
+            surfaceVariant = palette.raised, onSurfaceVariant = palette.muted,
+            surfaceContainer = palette.surface, surfaceContainerLow = palette.surface, surfaceContainerHigh = palette.raised,
+            surfaceContainerHighest = palette.raised, surfaceContainerLowest = palette.ink, surfaceTint = palette.accent,
+            primary = palette.accent, onPrimary = palette.accentInk, primaryContainer = palette.raised,
+            onPrimaryContainer = palette.text, secondary = palette.accent, onSecondary = palette.accentInk,
+            secondaryContainer = palette.raised, onSecondaryContainer = palette.text, tertiary = palette.accent,
+            onTertiary = palette.accentInk, outline = palette.muted, outlineVariant = palette.line,
+            error = palette.danger, inverseSurface = palette.text, inverseOnSurface = palette.ink, inversePrimary = palette.ink,
+        )
+    }
+    val type = remember(look.fontStyle) {
+        val family = when (look.fontStyle) {
+            "mono" -> FontFamily.Monospace
+            "serif" -> FontFamily.Serif
+            else -> FontFamily.SansSerif
+        }
+        with(Typography()) {
+            copy(displayLarge = displayLarge.copy(fontFamily = family), displayMedium = displayMedium.copy(fontFamily = family),
+                displaySmall = displaySmall.copy(fontFamily = family), headlineLarge = headlineLarge.copy(fontFamily = family),
+                headlineMedium = headlineMedium.copy(fontFamily = family), headlineSmall = headlineSmall.copy(fontFamily = family),
+                titleLarge = titleLarge.copy(fontFamily = family), titleMedium = titleMedium.copy(fontFamily = family),
+                titleSmall = titleSmall.copy(fontFamily = family), bodyLarge = bodyLarge.copy(fontFamily = family),
+                bodyMedium = bodyMedium.copy(fontFamily = family), bodySmall = bodySmall.copy(fontFamily = family),
+                labelLarge = labelLarge.copy(fontFamily = family), labelMedium = labelMedium.copy(fontFamily = family),
+                labelSmall = labelSmall.copy(fontFamily = family))
+        }
+    }
+    MaterialTheme(colorScheme = colors, typography = type, content = content)
 }

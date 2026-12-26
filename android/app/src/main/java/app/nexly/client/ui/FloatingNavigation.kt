@@ -1,0 +1,133 @@
+package app.nexly.client.ui
+
+import android.os.Build
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.nexly.client.data.Look
+import app.nexly.client.theme.NexlyPalette
+
+internal val LocalBackdrop = staticCompositionLocalOf<GraphicsLayer?> { null }
+internal val LocalReduced = staticCompositionLocalOf { false }
+internal val Look.canBlur get() = glass && navBlur > 0 && !lowRam && Build.VERSION.SDK_INT >= 31
+
+internal fun title(tab: String) = when (tab) {
+    "search" -> "Discover"
+    "media" -> "Media"
+    "alerts" -> "Alerts"
+    "saved" -> "Saved"
+    "messages" -> "Messages"
+    "labs" -> "Labs"
+    "trends" -> "Trending"
+    "lists" -> "Lists"
+    else -> "Home"
+}
+
+private fun icon(tab: String, style: String): ImageVector {
+    fun pick(a: ImageVector, b: ImageVector, c: ImageVector) = when (style) {
+        "rounded" -> c
+        "filled" -> b
+        else -> a
+    }
+    return when (tab) {
+        "home" -> pick(Icons.Outlined.Home, Icons.Filled.Home, Icons.Rounded.Home)
+        "search" -> pick(Icons.Outlined.Search, Icons.Filled.Search, Icons.Rounded.Search)
+        "media" -> pick(Icons.Outlined.PlayArrow, Icons.Filled.PlayArrow, Icons.Rounded.PlayArrow)
+        "alerts" -> pick(Icons.Outlined.Notifications, Icons.Filled.Notifications, Icons.Rounded.Notifications)
+        "saved" -> pick(Icons.Outlined.BookmarkBorder, Icons.Filled.Bookmark, Icons.Rounded.Bookmark)
+        "trends" -> pick(Icons.Outlined.Whatshot, Icons.Filled.Whatshot, Icons.Rounded.Whatshot)
+        "labs" -> pick(Icons.Outlined.Layers, Icons.Filled.Layers, Icons.Rounded.Layers)
+        else -> pick(Icons.Outlined.MailOutline, Icons.Filled.Mail, Icons.Rounded.Mail)
+    }
+}
+
+@Composable
+internal fun CapsuleNav(
+    current: String, look: Look, palette: NexlyPalette, onPick: (String) -> Unit, modifier: Modifier, preview: Boolean = false,
+) {
+    val tabs = listOf("home", "search", "media", "alerts", look.navShortcut)
+    val alignment = when (look.navPosition) {
+        "left" -> Alignment.CenterStart
+        "right" -> Alignment.CenterEnd
+        else -> Alignment.Center
+    }
+    val shape = RoundedCornerShape(look.navRadius.dp)
+    val backdrop = if (preview) null else LocalBackdrop.current
+    val buzz = LocalHapticFeedback.current
+    val motion = motionFor(look)
+    val outer = if (preview) modifier else modifier.navigationBarsPadding()
+        .padding(start = 12.dp, end = 12.dp, bottom = (14 + look.navLift).dp)
+    BoxWithConstraints(outer.fillMaxWidth(), contentAlignment = alignment) {
+        val available = minOf(maxWidth, 580.dp)
+        val effective = (available * (look.navWidth / 100f)).coerceAtLeast(minOf(available, 256.dp))
+        val gap = look.navGap.dp.coerceAtMost(((effective - 252.dp) / 4).coerceAtLeast(0.dp))
+        val opacity = if (look.glass) look.navOpacity / 100f else 1f
+        val rim = Brush.verticalGradient(listOf(palette.text.copy(alpha = .30f), palette.line.copy(.85f), palette.text.copy(.13f)))
+        Box(Modifier.width(effective).height(look.navHeight.dp)
+            .shadow(if (preview) 3.dp else 12.dp, shape).clip(shape).border(1.dp, rim, shape)) {
+            // Only the content under the bar is blurred. Icons and text stay sharp.
+            if (look.canBlur && backdrop != null) {
+                var origin by remember { mutableStateOf(Offset.Zero) }
+                Spacer(Modifier.matchParentSize().onGloballyPositioned { origin = it.positionInRoot() }
+                    .blur(look.navBlur.dp).drawBehind {
+                        translate(-origin.x, -origin.y) { drawLayer(backdrop) }
+                    })
+            } else if (preview && look.canBlur) {
+                ThemeArtwork(palette, Modifier.matchParentSize().blur(look.navBlur.dp))
+            }
+            Box(Modifier.matchParentSize().background(palette.surface.copy(alpha = opacity)))
+            if (look.glass) Spacer(Modifier.matchParentSize().background(Brush.linearGradient(
+                listOf(palette.glow.copy(.20f), palette.raised.copy(.05f), palette.haze.copy(.22f)))))
+            Row(Modifier.fillMaxSize().padding(horizontal = 6.dp).selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                tabs.forEach { tab ->
+                    val active = current == tab
+                    val pop by animateFloatAsState(if (active) 1.13f else 1f,
+                        animationSpec = if (look.reduceMotion) snap() else motion.spec(), label = "destination")
+                    val tint = if (active) palette.accent else palette.text.copy(alpha = .77f)
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(shape).selectable(
+                        selected = active, role = Role.Tab, onClick = {
+                            if (look.haptics) buzz.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onPick(tab)
+                        }), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(icon(tab, if (active && look.navIcons == "outline") "filled" else look.navIcons), title(tab),
+                            tint = tint, modifier = Modifier.size(look.navIconSize.dp).graphicsLayer {
+                                scaleX = pop
+                                scaleY = pop
+                            })
+                        if (look.navLabels && active) Text(title(tab), color = tint, fontSize = 10.sp,
+                            lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}

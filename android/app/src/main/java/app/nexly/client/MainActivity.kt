@@ -11,7 +11,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.core.view.WindowCompat
+import android.view.WindowManager
 import app.nexly.client.theme.NexlyTheme
+import app.nexly.client.theme.rememberPalette
 import app.nexly.client.ui.NexlyApp
 
 class MainActivity : ComponentActivity() {
@@ -20,14 +23,24 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         authIntent = intent
         setContent {
             val model: NexlyViewModel = viewModel()
             LaunchedEffect(authIntent) { model.handleAuth(authIntent) }
-            NexlyTheme { NexlyApp(model) }
+            val palette = rememberPalette(model.look)
+            LaunchedEffect(palette.dark) {
+                val bars = WindowCompat.getInsetsController(window, window.decorView)
+                bars.isAppearanceLightStatusBars = !palette.dark
+                bars.isAppearanceLightNavigationBars = !palette.dark
+            }
+            LaunchedEffect(model.look.secureScreen) {
+                if (model.look.secureScreen) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+            NexlyTheme(model.look, palette) { NexlyApp(model, palette) }
         }
     }
 
