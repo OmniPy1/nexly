@@ -314,9 +314,11 @@ internal fun PostCard(
                     }
                 }
             }
-            if (look.mediaFirst && post.media.isNotEmpty()) MediaBlock(post.media, palette, look, doubleTap, !post.isProtected && !mine.startsWith("local-"), onMedia)
-            if (post.text.isNotBlank()) PostBody(post.text, palette, body, Modifier.fillMaxWidth().padding(top = gap * 0.55f), onLink)
-            if (!look.mediaFirst && post.media.isNotEmpty()) MediaBlock(post.media, palette, look, doubleTap, !post.isProtected && !mine.startsWith("local-"), onMedia)
+            val poster = look.viewMode == "poster"
+            if ((look.mediaFirst || poster) && post.media.isNotEmpty()) MediaBlock(post.media, palette, look, doubleTap, !post.isProtected && !mine.startsWith("local-"), onMedia, poster)
+            if (post.text.isNotBlank() && !poster) PostBody(post.text, palette, body, Modifier.fillMaxWidth().padding(top = gap * 0.55f), onLink)
+            if (!look.mediaFirst && !poster && post.media.isNotEmpty()) MediaBlock(post.media, palette, look, doubleTap, !post.isProtected && !mine.startsWith("local-"), onMedia, false)
+            if (poster && post.text.isNotBlank()) PostBody(post.text, palette, body, Modifier.fillMaxWidth().padding(top = gap * 0.55f), onLink)
             if (post.quoteText.isNotBlank()) {
                 Column(Modifier.fillMaxWidth().padding(top = 10.dp)
                     .clip(NexlyTokens.buttonShape).border(1.dp, palette.line, NexlyTokens.buttonShape).padding(14.dp)) {
@@ -414,6 +416,7 @@ private fun MediaBlock(
     doubleTap: (() -> Unit)?,
     isPublic: Boolean,
     onOpen: (MediaItem) -> Unit,
+    poster: Boolean = false,
 ) {
     val showGallery = LocalOpenGallery.current
     val items = remember(media) { media.distinctBy { it.url } }
@@ -421,7 +424,7 @@ private fun MediaBlock(
     val photoRatio = if (look.density == "compact") 2.05f else 1.64f
     Spacer(Modifier.height(if (look.density == "compact") 6.dp else 10.dp))
     when {
-        items.size == 1 -> Thumb(items.first(), palette, look, Modifier.fillMaxWidth().aspectRatio(photoRatio), doubleTap, isPublic, open)
+        items.size == 1 -> Thumb(items.first(), palette, look, Modifier.fillMaxWidth().aspectRatio(if (poster) 0.75f else photoRatio), doubleTap, isPublic, open)
         look.mediaGrid == "carousel" -> LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             items(items, key = { it.url }) { photo ->
                 Thumb(photo, palette, look, Modifier.fillParentMaxWidth(.86f).aspectRatio(1.4f), doubleTap, isPublic, open)

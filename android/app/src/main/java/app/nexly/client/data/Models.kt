@@ -215,6 +215,18 @@ data class Look(
     val experimentalFocus: Boolean = false,
     /** Show Reddit posts marked NSFW. */
     val showNsfw: Boolean = false,
+    /** View mode: "cards", "compact", "poster", "grid". */
+    val viewMode: String = "cards",
+    /** Hide posts below this score. */
+    val minScore: Int = 0,
+    /** Hide posts already opened. */
+    val hideSeen: Boolean = false,
+    /** Auto-scroll the feed. */
+    val lazyScroll: Boolean = false,
+    /** Video playback speed: 1.0, 1.25, 1.5, 2.0. */
+    val videoSpeed: Float = 1f,
+    /** Blur spoiler posts until tapped. */
+    val blurSpoilers: Boolean = true,
 )
 
 /** Auto follows the active display. Leave a user's explicit rate and motion choices intact. */

@@ -590,6 +590,17 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
     fun isMuted(post: Post) = post.authorId in blocked || mutes.any { it.matches(post) }
 
+    fun passesFilters(post: Post): Boolean {
+        if (isMuted(post)) return false
+        if (post.id in hidden) return false
+        if (look.minScore > 0 && post.likes < look.minScore) return false
+        if (look.hideSeen && post.id in seen) return false
+        return true
+    }
+
+    private val seen = mutableSetOf<String>()
+    fun markSeen(id: String) { seen.add(id) }
+
     // ---- downloads ----
 
     fun download(item: MediaItem, size: String, format: String, variant: VideoVariant? = null) {

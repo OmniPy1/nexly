@@ -255,7 +255,7 @@ internal fun Timeline(
                     color = p.muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp))
             }
         }
-        val (posts, more) = when (tab) {
+        val raw = when (tab) {
             "search" -> model.found to model.foundMore
             "media" -> model.home.filter { it.media.isNotEmpty() } to model.homeMore
             "alerts", "messages" -> if (watched) model.home.filter { it.authorId in model.watched } to model.homeMore
@@ -275,6 +275,7 @@ internal fun Timeline(
             }
             else -> if (feed != null) model.feedPosts to model.feedMore else model.home to model.homeMore
         }
+        val (posts, more) = raw.first.filter { model.passesFilters(it) } to raw.second
         val header: (@Composable () -> Unit)? = if (tab != "home") null else {
             {
                 if (!look.hideStories) Stories(model, session, p, onAuthor)

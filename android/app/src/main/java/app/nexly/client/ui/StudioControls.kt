@@ -44,6 +44,7 @@ internal fun FeedStudio(model: NexlyViewModel, p: NexlyPalette) {
     val look = model.look
     StudioGroup("Posts", p) {
         StudioChoice("Layout", look.feedStyle, p, listOf("flat", "cards")) { model.updateLook(look.copy(feedStyle = it)) }
+        StudioChoice("View", look.viewMode, p, listOf("cards", "compact", "poster", "grid")) { model.updateLook(look.copy(viewMode = it)) }
         StudioChoice("Spacing", look.density, p, listOf("compact", "regular", "roomy")) { model.updateLook(look.copy(density = it)) }
         StudioChoice("Actions", look.actionBar, p, listOf("full", "compact", "minimal")) { model.updateLook(look.copy(actionBar = it)) }
         SettingsDivider(p)
@@ -55,6 +56,14 @@ internal fun FeedStudio(model: NexlyViewModel, p: NexlyPalette) {
         SettingsNavRow("Show hidden posts", "Unhide all ${model.hidden.size} posts on this profile", Icons.Outlined.Visibility, p, model::clearHidden)
     }
     StudioGroup("Mute rules", p) { MutesPanel(model, p) }
+    StudioGroup("Filters", p) {
+        SettingsSwitchRow("Hide seen", "Hide posts you already opened.", look.hideSeen, p) { model.updateLook(look.copy(hideSeen = it)) }
+        SettingsSwitchRow("Blur spoilers", "Blur spoiler posts until tapped.", look.blurSpoilers, p) { model.updateLook(look.copy(blurSpoilers = it)) }
+        SettingsSwitchRow("Lazy scroll", "Auto-scroll the feed slowly.", look.lazyScroll, p) { model.updateLook(look.copy(lazyScroll = it)) }
+        StudioChoice("Min score", look.minScore.toString(), p, listOf("0", "10", "50", "100", "500")) { 
+            model.updateLook(look.copy(minScore = it.toIntOrNull() ?: 0)) 
+        }
+    }
 }
 
 @Composable
@@ -122,6 +131,9 @@ internal fun MediaStudio(model: NexlyViewModel, p: NexlyPalette) {
         StudioChoice("Multiple photos", look.mediaGrid, p, listOf("grid", "carousel", "stack")) { model.updateLook(look.copy(mediaGrid = it)) }
         if (model.session?.isLocal == false) StudioChoice("Video quality", look.videoQuality, p, listOf("best", "medium", "low")) { model.updateLook(look.copy(videoQuality = it)) }
         StudioChoice("Autoplay", look.autoPlay, p, listOf("always", "wifi", "never")) { model.updateLook(look.copy(autoPlay = it)) }
+        StudioChoice("Video speed", look.videoSpeed.toString(), p, listOf("1.0", "1.25", "1.5", "2.0")) { 
+            model.updateLook(look.copy(videoSpeed = it.toFloatOrNull() ?: 1f)) 
+        }
         SettingsSwitchRow("Data Saver", "Limit media previews.", look.dataSaver, p) { model.updateLook(look.copy(dataSaver = it)) }
         SettingsSwitchRow("Show NSFW", "Show Reddit posts marked 18+.", look.showNsfw, p) { model.updateLook(look.copy(showNsfw = it)) }
     }

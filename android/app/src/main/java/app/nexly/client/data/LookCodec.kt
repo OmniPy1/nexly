@@ -55,6 +55,12 @@ object LookCodec {
         put("secureScreen", look.secureScreen)
         put("experimentalFocus", look.experimentalFocus)
         put("showNsfw", look.showNsfw)
+        put("viewMode", look.viewMode)
+        put("minScore", look.minScore)
+        put("hideSeen", look.hideSeen)
+        put("lazyScroll", look.lazyScroll)
+        put("videoSpeed", look.videoSpeed.toDouble())
+        put("blurSpoilers", look.blurSpoilers)
     }.toString()
 
     fun decode(raw: String, base: Look = Look()): Look {
@@ -131,6 +137,12 @@ object LookCodec {
             secureScreen = flag("secureScreen", base.secureScreen),
             experimentalFocus = flag("experimentalFocus", base.experimentalFocus),
             showNsfw = flag("showNsfw", base.showNsfw),
+            viewMode = option("viewMode", base.viewMode, "cards compact poster grid"),
+            minScore = o.optInt("minScore", base.minScore).coerceIn(0, 10000),
+            hideSeen = flag("hideSeen", base.hideSeen),
+            lazyScroll = flag("lazyScroll", base.lazyScroll),
+            videoSpeed = o.optDouble("videoSpeed", base.videoSpeed.toDouble()).toFloat().coerceIn(0.5f, 3f),
+            blurSpoilers = flag("blurSpoilers", base.blurSpoilers),
         )
         require(next.swipeLeft == "none" || next.swipeLeft != next.swipeRight)
         return next
