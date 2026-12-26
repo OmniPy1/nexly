@@ -130,7 +130,7 @@ internal fun MediaStudio(model: NexlyViewModel, p: NexlyPalette) {
         StudioChoice("Size", look.imageSize, p, listOf("upscale", "original", "large", "medium", "small")) {
             model.updateLook(look.copy(imageSize = it))
         }
-        StudioNote("Downloads are limited to your own public X uploads. Upscaling is performed on the device.", p)
+        StudioNote("Images and videos save to Downloads/Nexly. Upscaling runs on this device.", p)
     }
     if (model.downloads.isNotEmpty()) StudioGroup("Recent downloads", p) {
         model.downloads.take(12).forEachIndexed { index, job ->
@@ -143,6 +143,8 @@ internal fun MediaStudio(model: NexlyViewModel, p: NexlyPalette) {
             if (job.detail.isNotBlank()) StudioNote(job.detail, p)
         }
         TextButton(onClick = model::clearDownloads) { Text("Clear history", color = p.text) }
+        val failed = model.downloads.count { it.status == "failed" }
+        if (failed > 0) StudioNote("$failed failed. Tap a download icon on a post to try again.", p)
     }
     ImageCacheControls(p)
 }

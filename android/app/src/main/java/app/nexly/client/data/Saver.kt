@@ -24,7 +24,12 @@ class Saver(private val context: Context) {
 
     /** Resize after fetching the exact authorized image. Never guess an alternate CDN path. */
     fun saveImage(url: String, name: String, size: String, format: String, onProgress: (Float) -> Unit): String {
-        require(url.startsWith("https://pbs.twimg.com/media/") && size in photoSizes && format in photoFormats)
+        require(size in photoSizes && format in photoFormats)
+        require(url.startsWith("https://") && (
+            url.contains("pbs.twimg.com") || url.contains("redd.it") ||
+            url.contains("imgur.com") || url.endsWith(".jpg") || url.endsWith(".jpeg") ||
+            url.endsWith(".png") || url.endsWith(".webp") || url.endsWith(".gif")
+        ))
         val contents = fetch(url, onProgress)
         val bytes = if (size == "upscale") upscale(contents, format) else {
             val limit = when (size) { "large" -> 2048; "medium" -> 1200; "small" -> 680; else -> 0 }
@@ -36,7 +41,10 @@ class Saver(private val context: Context) {
 
     /** Queues a video variant with the system DownloadManager. Returns the download id. */
     fun enqueueVideo(url: String, name: String): Long {
-        require(url.startsWith("https://video.twimg.com/") && url.substringBefore('?').endsWith(".mp4", ignoreCase = true))
+        require(url.startsWith("https://") && (
+            url.contains("video.twimg.com") || url.contains("v.redd.it") ||
+            url.endsWith(".mp4") || url.contains(".mp4")
+        ))
         if (url.contains(".m3u8", ignoreCase = true)) throw IllegalStateException("This video is a stream, not a file Nexly can save.")
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val request = DownloadManager.Request(Uri.parse(url))
