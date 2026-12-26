@@ -33,3 +33,18 @@ internal fun fieldColors(palette: NexlyPalette) = OutlinedTextFieldDefaults.colo
     focusedBorderColor = palette.accent, unfocusedBorderColor = palette.line,
     cursorColor = palette.accent, focusedLabelColor = palette.accent, unfocusedLabelColor = palette.muted
 )
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
+
+fun Modifier.bounce(interaction: MutableInteractionSource = MutableInteractionSource()): Modifier = composed {
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, spring())
+    graphicsLayer { scaleX = scale; scaleY = scale }
+}
