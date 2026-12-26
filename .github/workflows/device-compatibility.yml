@@ -94,29 +94,29 @@ jobs:
           adb shell wm size 720x1600
           adb shell wm density 280
           adb install Nexly-release-preview.apk
-          adb shell am start -W app.nexly.client.preview/app.nexly.client.MainActivity
+          adb shell am start -W app.nexly.client/app.nexly.client.MainActivity
           sleep 5
-          adb shell pidof app.nexly.client.preview
+          adb shell pidof app.nexly.client
           adb exec-out screencap -p > welcome.png
-          adb shell am force-stop app.nexly.client.preview
+          adb shell am force-stop app.nexly.client
       - name: Verify debug and run on-device suite
         timeout-minutes: 8
         run: |
           set -euo pipefail
           adb install Nexly-debug.apk
           adb install tests.apk
-          remote=/sdcard/Android/data/app.nexly.client.debug/files/screenshots
+          remote=/sdcard/Android/data/app.nexly.client/files/screenshots
           adb logcat -s TestRunner:I AndroidRuntime:E > test-runner.txt &
           logpid=$!
           (while adb shell true; do adb pull "$remote" . >/dev/null 2>&1 || true; sleep 6; done) &
           watcher=$!
           trap 'kill "$watcher" "$logpid" || true; adb pull "$remote" . || true' EXIT
-          timeout 350 adb shell am instrument -w app.nexly.client.debug.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+          timeout 350 adb shell am instrument -w app.nexly.client.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
           grep -E 'OK \([0-9]+ tests?\)' result.txt
       - name: Check cold restart and rotation
         run: |
-          adb shell am force-stop app.nexly.client.debug
-          adb shell am start -W app.nexly.client.debug/app.nexly.client.MainActivity
+          adb shell am force-stop app.nexly.client
+          adb shell am start -W app.nexly.client/app.nexly.client.MainActivity
           sleep 5
           adb exec-out screencap -p > screenshots/reopen.png
           adb shell wm size 1200x1920
@@ -124,7 +124,7 @@ jobs:
           adb shell settings put system accelerometer_rotation 0
           adb shell settings put system user_rotation 1
           sleep 5
-          adb shell pidof app.nexly.client.debug
+          adb shell pidof app.nexly.client
           adb exec-out screencap -p > screenshots/wide.png
       - name: Stop emulator
         if: always()
