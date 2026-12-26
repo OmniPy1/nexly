@@ -206,8 +206,10 @@ internal class RedditClient {
             }
         }
         val preview = bestUrl ?: sourceUrl
-        val video = data.optJSONObject("media")?.optJSONObject("reddit_video")?.optString("fallback_url")
-            ?: data.optJSONObject("secure_media")?.optJSONObject("reddit_video")?.optString("fallback_url")
+        val rv = data.optJSONObject("media")?.optJSONObject("reddit_video")
+            ?: data.optJSONObject("secure_media")?.optJSONObject("reddit_video")
+        val video = rv?.optString("hls_url")?.takeIf { it.startsWith("http") }
+            ?: rv?.optString("fallback_url")
         if (!data.optBoolean("over_18") || showNsfw) {
             when {
                 !video.isNullOrBlank() -> media.add(MediaItem("video", video, preview ?: thumb, canDownload = true))

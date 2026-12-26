@@ -56,6 +56,11 @@ internal fun FeedStudio(model: NexlyViewModel, p: NexlyPalette) {
         SettingsNavRow("Show hidden posts", "Unhide all ${model.hidden.size} posts on this profile", Icons.Outlined.Visibility, p, model::clearHidden)
     }
     StudioGroup("Mute rules", p) { MutesPanel(model, p) }
+    StudioGroup("Multireddits", p) {
+        var multi by remember { mutableStateOf("") }
+        OutlinedTextField(multi, { multi = it }, label = { Text("Multireddit name") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { if (multi.isNotBlank()) { model.openMulti(multi); multi = "" } }) { Text("Open") }
+    }
     StudioGroup("Albums", p) {
         var name by remember { mutableStateOf("") }
         OutlinedTextField(name, { name = it }, label = { Text("New album") }, modifier = Modifier.fillMaxWidth())

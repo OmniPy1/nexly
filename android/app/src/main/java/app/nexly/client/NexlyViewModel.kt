@@ -417,6 +417,11 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         threadId = null
     }
 
+    fun openMulti(name: String) {
+        if (name.isBlank()) return
+        activeFeed = CustomFeed("m/$name", "r/$name", mediaOnly = false)
+        refresh("feed", "r/$name")
+    }
     fun openProfile(id: String) {
         if (id.isBlank()) return
         profileId = id
