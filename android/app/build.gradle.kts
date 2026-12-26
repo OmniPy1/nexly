@@ -4,6 +4,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val xClient = providers.gradleProperty("X_CLIENT_ID").orNull.orEmpty()
+require(xClient.matches(Regex("[A-Za-z0-9_.=-]{0,256}")))
+val approved = providers.gradleProperty("X_AUTHORIZED").orNull == "true"
+val enterprise = providers.gradleProperty("X_ENTERPRISE").orNull == "true"
+val keyPath = providers.environmentVariable("NEXLY_KEYSTORE").orNull
+
 android {
     namespace = "app.nexly.client"
     compileSdk = 35
@@ -12,24 +18,35 @@ android {
         applicationId = "app.nexly.client"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.7.10"
+        versionCode = 17
+        versionName = "1.8.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "X_CLIENT_ID", "\"$xClient\"")
+        buildConfigField("boolean", "X_AUTHORIZED", approved.toString())
+        buildConfigField("boolean", "X_ENTERPRISE", enterprise.toString())
     }
 
-    signingConfigs {
-        create("nexly") {
-            storeFile = file("../keystore/nexly.keystore")
-            storePassword = "nexlypass"
-            keyAlias = "nexly"
-            keyPassword = "nexlypass"
+    if (keyPath != null) {
+        signingConfigs.create("production") {
+            storeFile = file(keyPath)
+            storePassword = providers.environmentVariable("NEXLY_STORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("NEXLY_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("NEXLY_KEY_PASSWORD").get()
         }
     }
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("nexly")
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
         }
         release {
-            signingConfig = signingConfigs.getByName("nexly")
+            if (keyPath == null) {
+                applicationIdSuffix = ".preview"
+                versionNameSuffix = "-preview"
+                signingConfig = signingConfigs.getByName("debug")
+            } else {
+                signingConfig = signingConfigs.getByName("production")
+            }
             isMinifyEnabled = false
         }
     }
@@ -63,4 +80,14 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+    androidTestImplementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

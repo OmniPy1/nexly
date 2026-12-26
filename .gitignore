@@ -11,3 +11,10 @@ android/app/src/main/assets/www
 .env
 .env.*
 .DS_Store
+
+*.keystore
+*.jks
+android/local.properties
+android/.gradle/
+android/**/build/
+android/build/
