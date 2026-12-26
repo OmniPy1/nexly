@@ -186,13 +186,19 @@ internal fun TumblrFab(
     
     val animX by animateFloatAsState(offsetX, spring(stiffness = Spring.StiffnessMediumLow))
     val animY by animateFloatAsState(offsetY, spring(stiffness = Spring.StiffnessMediumLow))
+    val infiniteTransition = rememberInfiniteTransition(label = "bob")
+    val bob by infiniteTransition.animateFloat(
+        initialValue = 0f, targetValue = 8f,
+        animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Reverse),
+        label = "bobY"
+    )
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
         androidx.compose.animation.AnimatedVisibility(
             expanded,
             enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(),
             exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(),
-            modifier = Modifier.offset { androidx.compose.ui.unit.IntOffset(animX.roundToInt(), animY.roundToInt()) }.padding(end = 16.dp, bottom = 80.dp)
+            modifier = Modifier.offset { androidx.compose.ui.unit.IntOffset(animX.roundToInt(), (animY - bob).roundToInt()) }.padding(end = 16.dp, bottom = 80.dp)
         ) {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(
