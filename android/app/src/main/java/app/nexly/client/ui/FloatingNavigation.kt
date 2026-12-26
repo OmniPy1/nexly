@@ -171,6 +171,9 @@ internal fun TumblrFab(
     var offsetX by remember { mutableStateOf(0f) }
     var offsetY by remember { mutableStateOf(0f) }
     var expanded by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    
     val animX by animateFloatAsState(offsetX, spring(stiffness = Spring.StiffnessMediumLow))
     val animY by animateFloatAsState(offsetY, spring(stiffness = Spring.StiffnessMediumLow))
 
@@ -206,7 +209,14 @@ internal fun TumblrFab(
                         onDragEnd = { offsetX = 0f; offsetY = 0f },
                         onDrag = { change, drag -> change.consume(); offsetX += drag.x; offsetY += drag.y }
                     )
-                }.combinedClickable(onClick = { expanded = !expanded }, onLongClick = { expanded = false; onDraft() }),
+                }.combinedClickable(onClick = { expanded = !expanded }, onLongClick = {
+            expanded = false
+            permLauncher.launch(arrayOf(
+                Manifest.permission.READ_MEDIA_IMAGES,
+                Manifest.permission.READ_MEDIA_VIDEO
+            ))
+            onDraft()
+        }),
             contentAlignment = Alignment.Center
         ) { Icon(Icons.Outlined.Add, "Create", tint = Color.White, modifier = Modifier.size(28.dp)) }
     }
