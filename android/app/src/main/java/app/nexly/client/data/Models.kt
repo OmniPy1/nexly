@@ -146,6 +146,10 @@ data class Look(
     val captions: Boolean = true,
     val gestures: Boolean = true,
     val imageFormat: String = "jpg",
+    /** Default photo size for the download sheet: "upscale", "original", "large", "medium", "small". */
+    val imageSize: String = "original",
+    /** Preferred video quality: "best", "medium", "low". */
+    val videoQuality: String = "best",
     /** Labs: "full", "compact" (no counts) or "minimal" (like + reply only). */
     val actionBar: String = "full",
     /** Labs: "grid", "carousel" or "stack". */

@@ -25,6 +25,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -283,7 +285,7 @@ fun NexlyApp(model: NexlyViewModel) {
             MediaViewer(item, palette, model.look, { downloadItem = item }) { viewer = null }
         }
         downloadItem?.let { item ->
-            DownloadSheet(item, palette, model.look.imageFormat, { size, format, variant -> model.download(item, size, format, variant) }) { downloadItem = null }
+            DownloadSheet(item, palette, model.look.imageFormat, model.look.imageSize, { size, format, variant -> model.download(item, size, format, variant) }) { downloadItem = null }
         }
     }
     }
@@ -771,7 +773,7 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
                 Text(title, color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (section == "home") {
                 SettingsSectionLabel("Account", palette)
                 SettingsCard(palette) {
@@ -797,33 +799,59 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
                     Spacer(Modifier.fillMaxWidth().height(1.dp).background(palette.line))
                     SettingsNavRow("Check for updates", model.updateNote ?: "Look for a newer build", "↻", palette) { model.checkUpdate() }
                 }
-                Text("Nexly 1.7.8", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+                Text("Nexly 1.7.9", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
             } else when (section) {
                 "account" -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(model.session?.account?.portrait, model.session?.account?.name ?: "", 48.dp, palette)
-                        Column(Modifier.padding(start = 12.dp)) {
-                            Text(model.session?.account?.name ?: "", color = palette.text, fontWeight = FontWeight.SemiBold)
-                            Text("@${model.session?.account?.handle}", color = palette.muted)
+                    SettingsCard(palette) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Avatar(model.session?.account?.portrait, model.session?.account?.name ?: "", 56.dp, palette)
+                            Column(Modifier.padding(start = 14.dp).weight(1f)) {
+                                Text(model.session?.account?.name ?: "", color = palette.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                                Text("@${model.session?.account?.handle}", color = palette.muted, fontSize = 14.sp)
+                            }
+                        }
+                        if (!model.session?.account?.bio.isNullOrBlank()) {
+                            Text(
+                                model.session?.account?.bio ?: "",
+                                color = palette.text,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                            )
                         }
                     }
-                    if (!model.session?.account?.bio.isNullOrBlank()) Text(model.session?.account?.bio ?: "", color = palette.muted, modifier = Modifier.padding(top = 8.dp))
-                    model.accounts.forEach { account ->
-                        val current = account.id == model.session?.account?.id
-                        TextButton(onClick = { model.switchAccount(account.id) }) {
-                            Text(if (current) "@${account.handle} · current" else "Switch to @${account.handle}", color = if (current) palette.accent else palette.text)
+                    SettingsSectionLabel("Accounts", palette)
+                    SettingsCard(palette) {
+                        model.accounts.forEachIndexed { index, account ->
+                            val current = account.id == model.session?.account?.id
+                            Row(
+                                Modifier.fillMaxWidth().bounce { model.switchAccount(account.id) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Avatar(account.portrait, account.name, 36.dp, palette)
+                                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                                    Text(account.name, color = palette.text, fontWeight = FontWeight.Medium)
+                                    Text("@${account.handle}", color = palette.muted, fontSize = 13.sp)
+                                }
+                                if (current) Text("Current", color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            }
+                            if (index < model.accounts.lastIndex) SettingsDivider(palette)
                         }
                     }
-                    TextButton(onClick = { addWeb = true }) { Text("Add account with X web sign-in", color = palette.accent) }
-                    TextButton(onClick = { model.signIn { model.openAuth(context, it) } }) { Text("Add account with official OAuth", color = palette.text) }
-                    Text(if (model.usingWeb) "This account uses the free web GraphQL path." else "This account uses the official API. Add web sign-in to avoid API credits.", color = palette.muted, fontSize = 12.sp)
+                    SettingsSectionLabel("Add", palette)
+                    SettingsCard(palette) {
+                        SettingsNavRow("Web sign-in", "Free GraphQL path", "+", palette) { addWeb = true }
+                        SettingsDivider(palette)
+                        SettingsNavRow("Official OAuth", "Needs API credits", "🔑", palette) { model.signIn { model.openAuth(context, it) } }
+                    }
+                    Text(
+                        if (model.usingWeb) "This account uses the free web GraphQL path." else "This account uses the official API. Add web sign-in to avoid API credits.",
+                        color = palette.muted,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                     TextButton(onClick = { model.signOut() }) { Text("Sign out", color = palette.danger) }
                     Text("Direct messages stay on X. This app cannot read them.", color = palette.muted, fontSize = 12.sp)
-                    Section("Lists", palette)
-                    TextButton(onClick = { if (!model.listsReady) model.refresh("lists") }) { Text(if (model.listsReady) "Refresh lists" else "Load your lists", color = palette.text) }
-                    model.lists.forEach { list ->
-                        TextButton(onClick = { model.openList(list); close() }) { Text(list.name, color = palette.text) }
-                    }
                 }
                 "look" -> {
                     Text("The bar stays solid and takes its color from the theme. Expressive reads your wallpaper.", color = palette.muted, fontSize = 13.sp)
@@ -863,14 +891,43 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
                 "feeds" -> FeedsPanel(model, palette)
                 "mutes" -> MutesPanel(model, palette)
                 "downloads" -> {
-                    Text("Every photo and video has a download button. Default photo format:", color = palette.muted, fontSize = 13.sp)
-                    ChoiceRow(listOf("jpg", "png", "webp"), look.imageFormat, palette) { model.updateLook(look.copy(imageFormat = it)) }
-                    if (model.downloads.isEmpty()) Text("Nothing saved yet.", color = palette.muted, fontSize = 13.sp)
-                    model.downloads.take(10).forEach { job ->
-                        Text("${job.title} · ${job.size} ${job.format} · ${job.status}", color = palette.text, fontSize = 14.sp)
-                        if (job.status == "saving") androidx.compose.material3.LinearProgressIndicator(progress = { job.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), color = palette.accent, trackColor = palette.raised)
-                        if (job.detail.isNotBlank()) Text(job.detail, color = palette.muted, fontSize = 12.sp)
-                        Spacer(Modifier.height(6.dp))
+                    Text("Photos and videos save from the media viewer. Defaults apply to the download sheet.", color = palette.muted, fontSize = 13.sp)
+                    SettingsSectionLabel("Defaults", palette)
+                    SettingsCard(palette) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Photo format", color = palette.muted, fontSize = 12.sp)
+                            ChoiceRow(listOf("jpg", "png", "webp"), look.imageFormat, palette) { model.updateLook(look.copy(imageFormat = it)) }
+                            Text("Photo size", color = palette.muted, fontSize = 12.sp)
+                            ChoiceRow(listOf("upscale", "original", "large", "medium", "small"), look.imageSize, palette) { model.updateLook(look.copy(imageSize = it)) }
+                            Text("Video quality", color = palette.muted, fontSize = 12.sp)
+                            ChoiceRow(listOf("best", "medium", "low"), look.videoQuality, palette) { model.updateLook(look.copy(videoQuality = it)) }
+                        }
+                    }
+                    SettingsSectionLabel("Recent", palette)
+                    if (model.downloads.isEmpty()) {
+                        SettingsCard(palette) {
+                            Text("Nothing saved yet.", color = palette.muted, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+                        }
+                    } else {
+                        SettingsCard(palette) {
+                            model.downloads.take(12).forEachIndexed { index, job ->
+                                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                    Text(job.title, color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                    Text("${job.size} · ${job.format.uppercase()} · ${job.status}", color = palette.muted, fontSize = 12.sp)
+                                    if (job.status == "saving") {
+                                        androidx.compose.material3.LinearProgressIndicator(
+                                            progress = { job.progress },
+                                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                                            color = palette.accent,
+                                            trackColor = palette.raised,
+                                        )
+                                    }
+                                    if (job.detail.isNotBlank()) Text(job.detail, color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                                }
+                                if (index < model.downloads.take(12).lastIndex) SettingsDivider(palette)
+                            }
+                        }
+                        TextButton(onClick = { model.clearDownloads() }) { Text("Clear history", color = palette.muted) }
                     }
                 }
                 else -> {
@@ -883,7 +940,7 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
                     }) { Text("Copy settings", color = palette.accent) }
                     OutlinedTextField(backup, { backup = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Paste a backup") }, colors = fieldColors(palette))
                     TextButton(onClick = { if (backup.isNotBlank()) model.importLook(backup) }) { Text("Restore", color = palette.text) }
-                    Text("Nexly 1.7.8", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
+                    Text("Nexly 1.7.9", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
                 }
             }
         }
@@ -1185,15 +1242,27 @@ private fun Section(title: String, palette: NexlyPalette) {
     Text(title, color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 22.dp, bottom = 6.dp))
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChoiceRow(values: List<String>, current: String, palette: NexlyPalette, onPick: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         values.forEach { value ->
             val on = value == current
             Text(
-                value,
+                value.replaceFirstChar { it.uppercase() },
                 color = if (on) palette.accentInk else palette.text,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) palette.accent else palette.raised).bounce { onPick(value) }.padding(horizontal = 12.dp, vertical = 10.dp),
+                fontSize = 14.sp,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (on) palette.accent else palette.raised)
+                    .bounce { onPick(value) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
     }

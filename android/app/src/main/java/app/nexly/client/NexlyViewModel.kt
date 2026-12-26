@@ -618,6 +618,10 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         client.saveHidden(emptySet())
     }
 
+    fun clearDownloads() {
+        downloads = emptyList()
+    }
+
     fun follow(account: Account) {
         val current = session ?: return
         if (account.id == current.account.id) return
@@ -678,6 +682,8 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         .put("captions", look.captions)
         .put("gestures", look.gestures)
         .put("imageFormat", look.imageFormat)
+        .put("imageSize", look.imageSize)
+        .put("videoQuality", look.videoQuality)
         .put("actionBar", look.actionBar)
         .put("mediaGrid", look.mediaGrid)
         .put("saveTarget", look.saveTarget)
@@ -706,6 +712,8 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
                     captions = json.optBoolean("captions", look.captions),
                     gestures = json.optBoolean("gestures", look.gestures),
                     imageFormat = json.optString("imageFormat", look.imageFormat),
+                    imageSize = json.optString("imageSize", look.imageSize),
+                    videoQuality = json.optString("videoQuality", look.videoQuality),
                     actionBar = json.optString("actionBar", look.actionBar),
                     mediaGrid = json.optString("mediaGrid", look.mediaGrid),
                     saveTarget = json.optString("saveTarget", look.saveTarget),

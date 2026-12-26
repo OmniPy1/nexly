@@ -126,6 +126,30 @@ fun TrendsTab(model: NexlyViewModel, palette: NexlyPalette, onSearch: (String) -
 fun LabsPanel(model: NexlyViewModel, palette: NexlyPalette) {
     val look = model.look
     Text("Everything here saves on this phone and changes the look instantly.", color = palette.muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 12.dp))
+    SettingsSectionLabel("Preview", palette)
+    SettingsCard(palette) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(36.dp).clip(CircleShape).background(palette.accent))
+                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                    Text("Sample post", color = palette.text, fontWeight = FontWeight.SemiBold, fontSize = if (look.typeScale == "lg") 17.sp else if (look.typeScale == "sm") 13.sp else 15.sp)
+                    Text("@nexly", color = palette.muted, fontSize = 12.sp)
+                }
+            }
+            Text(
+                "This is how density and type size look on a post.",
+                color = palette.text,
+                fontSize = if (look.typeScale == "lg") 16.sp else if (look.typeScale == "sm") 13.sp else 15.sp,
+                modifier = Modifier.padding(top = if (look.density == "roomy") 16.dp else if (look.density == "compact") 4.dp else 10.dp),
+            )
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("♥", color = palette.accent, fontSize = 14.sp)
+                Text("↻", color = palette.muted, fontSize = 14.sp)
+                Text("💬", color = palette.muted, fontSize = 14.sp)
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
     SettingsSectionLabel("Theme", palette)
     SettingsCard(palette) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -50,13 +50,14 @@ fun DownloadSheet(
     item: MediaItem,
     palette: NexlyPalette,
     defaultFormat: String,
+    defaultSize: String = "original",
     onConfirm: (size: String, format: String, variant: VideoVariant?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val video = item.isVideo
-    var size by remember { mutableStateOf("original") }
+    var size by remember { mutableStateOf(if (defaultSize in photoSizes) defaultSize else "original") }
     var format by remember { mutableStateOf(if (defaultFormat in photoFormats) defaultFormat else "jpg") }
     val variants = item.variants.ifEmpty { listOf(VideoVariant(item.url)) }
     var variant by remember { mutableStateOf(variants.maxByOrNull { it.bitrate } ?: variants.first()) }
