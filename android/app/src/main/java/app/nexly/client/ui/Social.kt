@@ -511,6 +511,11 @@ internal fun Thumb(
                 Text(if (suppressed) "Load $kind" else "Open $kind", color = palette.text, fontSize = 13.sp)
             }
         }
+        if (item.galleryCount > 1) {
+            Text("${item.galleryCount}", color = Color.White, fontSize = 11.sp,
+                modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+                    .clip(CircleShape).background(Color.Black.copy(.6f)).padding(horizontal = 6.dp, vertical = 2.dp))
+        }
         if (item.url.startsWith("https://")) {
             val download = LocalDownload.current
             IconButton(onClick = { download(item) }, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)) {
