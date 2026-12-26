@@ -309,6 +309,7 @@ private fun VideoPage(
             player.setAudioAttributes(AudioAttributes.DEFAULT, true)
             player.setHandleAudioBecomingNoisy(true)
             player.repeatMode = Player.REPEAT_MODE_ONE
+            player.setPlaybackSpeed(look.videoSpeed)
             player.volume = 0f
             player.volume = if (muted) 0f else 1f
             player.setMediaItem(Playable.fromUri(url), position)

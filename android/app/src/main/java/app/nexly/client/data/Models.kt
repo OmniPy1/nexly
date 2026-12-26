@@ -63,6 +63,7 @@ data class Post(
     val verified: Boolean = false,
     val isReply: Boolean = false,
     val isProtected: Boolean = false,
+    val spoiler: Boolean = false,
     internal val viewerId: String = "",
 )
 

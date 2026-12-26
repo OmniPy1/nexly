@@ -210,6 +210,7 @@ internal class RedditClient {
             replies = data.optInt("num_comments"),
             liked = data.optBoolean("likes"),
             saved = data.optBoolean("saved"),
+            spoiler = data.optBoolean("spoiler"),
         )
     }
 

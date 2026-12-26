@@ -9,8 +9,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,6 +22,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,12 +122,24 @@ internal fun Feed(
     val rows by remember(posts, hidden, muted) {
         derivedStateOf { posts.distinctBy { it.id }.filter { it.id !in hidden && !muted(it) } }
     }
+    val listState = rememberLazyListState()
+    if (look.lazyScroll && rows.isNotEmpty()) {
+        LaunchedEffect(Unit) {
+            while (true) {
+                kotlinx.coroutines.delay(80)
+                val info = listState.layoutInfo
+                val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+                if (last < rows.size - 1) listState.animateScrollToItem(last + 1)
+            }
+        }
+    }
     PullToRefreshBox(
         isRefreshing = busy && rows.isNotEmpty(),
         onRefresh = onRefresh,
         modifier = modifier.fillMaxSize(),
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
             contentPadding = PaddingValues(bottom = (look.navHeight + look.navLift + 80).dp),
         ) {
@@ -189,6 +205,7 @@ internal fun PostCard(
     val haptics = LocalHaptics.current
     val buzz = LocalHapticFeedback.current
     val card = look.feedStyle == "cards"
+    val compact = look.viewMode == "compact" || look.density == "compact"
     val action: (String) -> Unit = { kind ->
         if (haptics && kind != "none") buzz.performHapticFeedback(HapticFeedbackType.LongPress)
         when (kind) {
@@ -319,6 +336,12 @@ internal fun PostCard(
             if (post.text.isNotBlank() && !poster) PostBody(post.text, palette, body, Modifier.fillMaxWidth().padding(top = gap * 0.55f), onLink)
             if (!look.mediaFirst && !poster && post.media.isNotEmpty()) MediaBlock(post.media, palette, look, doubleTap, !post.isProtected && !mine.startsWith("local-"), onMedia, false)
             if (poster && post.text.isNotBlank()) PostBody(post.text, palette, body, Modifier.fillMaxWidth().padding(top = gap * 0.55f), onLink)
+            if (look.blurSpoilers && post.spoiler) {
+                Box(Modifier.fillMaxWidth().height(120.dp).background(Color.Black.copy(0.7f)).clickable { /* reveal on tap - handled by parent */ },
+                    contentAlignment = Alignment.Center) {
+                    Text("Spoiler — tap to reveal", color = Color.White, fontSize = 14.sp)
+                }
+            }
             if (post.quoteText.isNotBlank()) {
                 Column(Modifier.fillMaxWidth().padding(top = 10.dp)
                     .clip(NexlyTokens.buttonShape).border(1.dp, palette.line, NexlyTokens.buttonShape).padding(14.dp)) {

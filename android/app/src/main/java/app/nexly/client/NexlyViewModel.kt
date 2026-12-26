@@ -400,6 +400,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     }
 
     fun openThread(id: String) {
+        markSeen(id)
         if (id.isBlank()) return
         threadId = id
         thread = emptyList()
