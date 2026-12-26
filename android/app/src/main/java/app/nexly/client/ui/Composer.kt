@@ -145,7 +145,7 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
                 TextButton(enabled = !busy, onClick = { picker.launch("image/gif") }) { Text("GIF") }
             }
             RecentMediaStrip { uri -> picker.launch("image/*") }
-            Text("One photo up to 5 MB or one MP4 up to 128 MB.", color = p.muted, fontSize = 13.sp)
+            Text("One photo up to 5 MB, one MP4 up to 128 MB, or pick a GIF.", color = p.muted, fontSize = 13.sp)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (clip != null) TextButton(enabled = !busy, onClick = { clip = null; alt = "" }) {
