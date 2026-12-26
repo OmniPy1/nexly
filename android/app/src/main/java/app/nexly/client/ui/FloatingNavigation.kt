@@ -159,3 +159,50 @@ internal fun CapsuleNav(
         }
     }
 }
+
+
+@Composable
+internal fun TumblrFab(
+    onText: () -> Unit, onPhoto: () -> Unit, onLink: () -> Unit, onQuote: () -> Unit,
+    palette: app.nexly.client.theme.NexlyPalette,
+) {
+    var offsetX by remember { mutableStateOf(0f) }
+    var offsetY by remember { mutableStateOf(0f) }
+    var expanded by remember { mutableStateOf(false) }
+    val animX by animateFloatAsState(offsetX, spring(stiffness = Spring.StiffnessMediumLow))
+    val animY by animateFloatAsState(offsetY, spring(stiffness = Spring.StiffnessMediumLow))
+
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+        androidx.compose.animation.AnimatedVisibility(
+            expanded,
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(),
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(),
+            modifier = Modifier.offset { androidx.compose.ui.unit.IntOffset(animX.roundToInt(), animY.roundToInt()) }.padding(end = 16.dp, bottom = 80.dp)
+        ) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(
+                    Icons.Outlined.Edit to onText,
+                    Icons.Outlined.Image to onPhoto,
+                    Icons.Outlined.Link to onLink,
+                    Icons.Outlined.FormatQuote to onQuote,
+                ).forEach { (ic, action) ->
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(palette.raised)
+                        .clickable { expanded = false; action() }, contentAlignment = Alignment.Center) {
+                        Icon(ic, null, tint = palette.text, modifier = Modifier.size(24.dp))
+                    }
+                }
+            }
+        }
+        Box(
+            Modifier.offset { androidx.compose.ui.unit.IntOffset(animX.roundToInt(), animY.roundToInt()) }
+                .padding(end = 16.dp, bottom = 16.dp).size(56.dp).clip(CircleShape).background(Color.Black)
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragEnd = { offsetX = 0f; offsetY = 0f },
+                        onDrag = { change, drag -> change.consume(); offsetX += drag.x; offsetY += drag.y }
+                    )
+                }.clickable { expanded = !expanded },
+            contentAlignment = Alignment.Center
+        ) { Icon(Icons.Outlined.Add, "Create", tint = Color.White, modifier = Modifier.size(28.dp)) }
+    }
+}
