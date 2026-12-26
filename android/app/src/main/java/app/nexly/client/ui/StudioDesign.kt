@@ -67,7 +67,7 @@ internal fun AppearanceStudio(model: NexlyViewModel, p: NexlyPalette) {
                             group.forEach { (key, label) ->
                                 val preview = rememberPalette(look.copy(theme = key, accent = "auto"))
                                 val active = look.theme == key
-                                val shape = RoundedCornerShape(17.dp)
+                                val shape = NexlyTokens.compactShape
                                 Column(Modifier.weight(1f).clip(shape).semantics { selected = active }
                                     .clickable(role = Role.RadioButton) { model.updateLook(look.copy(theme = key, accent = "auto")) }
                                     .padding(2.dp)) {
@@ -196,7 +196,7 @@ internal fun NavigationStudio(model: NexlyViewModel, p: NexlyPalette, presets: S
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().then(if (pinPreview) Modifier else Modifier.verticalScroll(scroll))
         .padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(theme.ink).border(1.dp, p.line, RoundedCornerShape(22.dp))) {
+    Box(Modifier.fillMaxWidth().clip(NexlyTokens.cardShape).background(theme.ink).border(1.dp, p.line, NexlyTokens.cardShape)) {
         ThemeArtwork(theme, Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Preview  ·  ${theme.name}", color = theme.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,

@@ -30,8 +30,8 @@ internal fun SettingsCard(palette: NexlyPalette, content: @Composable ColumnScop
     Column(
         Modifier.fillMaxWidth()
             .clip(NexlyTokens.cardShape)
-            .background(if (palette.background == Color(0xFF000000)) Color(0xFF0A0A0A) else palette.surface)
-            .border(1.dp, palette.line.copy(alpha = 0.4f), NexlyTokens.cardShape),
+            .background(palette.surface)
+            .border(0.5.dp, palette.line.copy(alpha = 0.3f), NexlyTokens.cardShape),
         content = content,
     )
 }
