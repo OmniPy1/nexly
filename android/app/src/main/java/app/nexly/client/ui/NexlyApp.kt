@@ -38,6 +38,7 @@ import app.nexly.client.NexlyViewModel
 import app.nexly.client.applyFps
 import app.nexly.client.data.*
 import app.nexly.client.panelHz
+import app.nexly.client.ui.LocalUserTags
 import app.nexly.client.isLowRam
 import app.nexly.client.theme.NexlyPalette
 import coil.compose.AsyncImage
@@ -205,7 +206,7 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                         .padding(end = margin + 19.dp, bottom = (look.navHeight + look.navLift + 26).dp).size(50.dp)
                 ) { Icon(Icons.Outlined.Edit, "New post", modifier = Modifier.size(22.dp)) }
-                CapsuleNav(tab, look, p, pick, Modifier.align(Alignment.BottomCenter), unread = model.unreadCount.padding(start = sidebar)
+                CapsuleNav(tab, look, p, pick, Modifier.align(Alignment.BottomCenter).padding(start = sidebar), unread = model.unreadCount
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)))
             }
             // Keep the previous timeline mounted, and block touch-through on every full-screen surface.
