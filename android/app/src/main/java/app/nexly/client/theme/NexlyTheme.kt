@@ -103,8 +103,9 @@ fun rememberPalette(look: Look): NexlyPalette {
     val wallpaper = if (look.theme == "expressive") remember(context) {
         runCatching {
             if (Build.VERSION.SDK_INT >= 31) dynamicDarkColorScheme(context).primary
-            else android.app.WallpaperManager.getInstance(context)
+            else if (Build.VERSION.SDK_INT >= 27) android.app.WallpaperManager.getInstance(context)
                 .getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)?.primaryColor?.toArgb()?.let { Color(it) }
+            else Accent
         }.getOrNull()
     } else null
     return remember(look.theme, look.accent, look.customAccent, look.customBackground, look.customSurface, wallpaper) {

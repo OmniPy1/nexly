@@ -154,8 +154,9 @@ private fun ImageCacheControls(p: NexlyPalette) {
     var clearing by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
-    val diskBytes by produceState<Long?>(null, loader, clearing) {
-        if (!clearing) value = withContext(Dispatchers.IO) { runCatching { loader.diskCache?.size }.getOrNull() }
+    var diskBytes by remember(loader) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(loader, clearing) {
+        if (!clearing) diskBytes = withContext(Dispatchers.IO) { runCatching { loader.diskCache?.size }.getOrNull() }
     }
     StudioGroup("Image cache", p) {
         val format: (Long) -> String = { Formatter.formatShortFileSize(context, it) }

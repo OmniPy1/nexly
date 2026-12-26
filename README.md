@@ -1,70 +1,45 @@
-# Nexly
+# Nexly for Android
 
-Nexly is a privacy-focused native Android client for X (Twitter), written in Kotlin with Jetpack Compose. It lives in `android/`. The app is fully native. The only WebView is the login screen that captures your X session cookies.
+Nexly is a Kotlin and Jetpack Compose social reader and local photo journal. The 1.8 review branch runs independently on your device. Its built-in contributors are fictional examples. The separate web preview under `src/` does not power the Android application.
 
-Like QuaX and other open-source clients, Nexly can talk to X's own **web GraphQL endpoints** with your session cookies, so it does not use paid API credits. The official X API (OAuth 2.0 PKCE) is still there as a fallback.
+## Try the Android build
 
-> **Unofficial path warning.** The web GraphQL path is not an official X API. X can change it without notice, rate-limit it, or lock or suspend accounts that use third-party clients this way. Use an account you are willing to risk.
+1. Open the [Android workflow](https://github.com/OmniPy1/nexly/actions/workflows/build-apk.yml), select a successful run for this branch and download **Nexly-Android**. Extract the ZIP. Use **Nexly-release-preview.apk** for a non-debuggable test install. Check the included checksum and build record.
+2. Choose **Get started**, enter a display name, choose a palette and create a local profile. Your posts, replies, reactions, collections and other changes remain on this device.
+3. Tap a creator circle to explore their cover, biography, posts and gallery. Tap a photo for full screen. Double tap to zoom or use a pinch gesture. Tap the pencil to write your own post with an optional image and description.
+4. Tap the layer icon for **Nexly Labs**. Open **Appearance** to change the whole app or **Navigation** to try a layout, save it and apply it. Use the account row to switch profiles. The avatar menu also leads to Saved, lists and trending topics.
+5. Use **Backup & recovery** before experimenting with packs. Configurations exclude credentials, posts, drafts and photos. Deleting a local profile removes its private data.
 
-## Features (1.7.0)
+## X access
 
-- **Free web GraphQL path.** Home (Following, plus For You), profiles and their posts, search, bookmarks, lists, threads, following and followers, and Trends, plus like, repost, bookmark, post, reply, quote and delete. Auth uses the `auth_token` and `ct0` cookies, the `x-csrf-token` header and the public web bearer token. Every query ID and feature flag is in [`data/GraphQL.kt`](android/app/src/main/java/app/nexly/client/data/GraphQL.kt).
-- **Graceful errors.** A 429 shows "rate limited, try again in N min". An expired cookie asks you to sign in again. If the web path fails and the account also has an OAuth token, Nexly falls back to the official API.
-- **Multiple accounts.** Web and OAuth accounts can be mixed and switched in Settings.
-- **Downloads.** Every photo and video has a download button that opens a bottom sheet:
-  - Photos: original, large, medium or small, as JPG, PNG or WebP, served straight from X's CDN.
-  - Videos: every MP4 variant, with the best bitrate preselected.
-  - Saving goes through MediaStore (Pictures/Nexly) or DownloadManager (Downloads/Nexly), with progress and a snackbar.
-- **Trends tab.** Live Explore trends on the web path, with labelled suggestions as a fallback.
-- **Composer.** Replies, quote posts and drafts, which are saved on close and can be reopened.
-- **Custom feeds.** Saved searches that get their own chip on Home, with an optional media-only filter.
-- **Mute rules.** Hide posts by word, @user or regex. The rules apply everywhere and stay on this phone.
-- **Offline cache.** Nexly keeps the last Home timeline and shows it when you're offline.
-- **Share as image.** Renders a post as an AMOLED card PNG and opens the share sheet.
-- **Design.** AMOLED-first themes and a floating, solid (not glass) capsule nav. Springy, bouncy motion uses `spring()` with medium-low stiffness and medium bouncy damping. The Welcome screen has an animated wave backdrop.
-- **Device-aware smoothness.** Nexly detects the panel refresh rate and requests a matching frame rate. Low-RAM phones get calmer motion automatically.
-- **Nexly Labs (Mods & Tweaks).** Theme, density, type size, action bar (full, compact or minimal), media grid (grid, carousel or stack), where saves go (X bookmark, local or both), swipe gestures, double-tap to like, nav labels, the offline cache and data saver. All settings persist, and backup and restore uses JSON.
+There is no cookie-based sign-in or scraping in this Android branch. The OAuth adapter is disabled for the review builds. The standard X Developer Agreement restricts substitute clients. An approved product use case or separate authorization is required before enabling live X access. The [capability and privacy matrix](docs/X-API.md) covers API permissions, costs, limits and untested behavior.
 
-## Signing in
+Messages opens X externally. Check the identity shown there. Following is chronological, the creator row opens profiles and Watching filters loaded posts. Nexly does not simulate X's ranked timeline, stories, unread counts or a live inbox.
 
-1. **Sign in with X (recommended).** Tap **Sign in with X** on the Welcome screen. It opens the real `x.com` login in a WebView, so your password goes only to X. Once X sets `auth_token`, `ct0` and `twid`:
-   - Nexly reads only those three cookies through `CookieManager`.
-   - It stores them in `EncryptedSharedPreferences`, backed by the Android Keystore.
-   - It clears the WebView cookie jar.
-   - To add more accounts, use **Settings → Add account with X web sign-in**.
-2. **Official X API (OAuth fallback).** Tap **Use the official X API (OAuth) instead**. This uses OAuth 2.0 PKCE in a Custom Tab and needs API credits on the developer app, so feeds may come back empty when credits run out.
+## Building and verifying
 
-Sign out removes that account's cookies and tokens from the phone.
-
-## Building
-
-GitHub Actions (`.github/workflows/build-apk.yml`) builds debug and release APKs on every push to `main` and uploads them as the `Nexly-debug-apk` and `Nexly-release-apk` artifacts.
-
-To build locally (JDK 17, Android SDK platform 35, build-tools 35.0.0, Gradle 8.11.1):
+Use JDK 17, Android SDK platform 35, build tools 35.0.0 and Gradle 8.11.1. With the SDK configured, run the following in `android/`.
 
 ```sh
-cd android
-echo "sdk.dir=$ANDROID_HOME" > local.properties
-gradle assembleDebug assembleRelease
+gradle testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest lintDebug
 ```
 
-The release build is signed with the debug key so it can be sideloaded.
+Use an empty test emulator for `gradle connectedDebugAndroidTest`. The UI scenario expects a fresh installation and creates a local test profile. The Actions workflow verifies signatures and package metadata and runs on an API 35 emulator. See [implementation status](docs/IMPLEMENTATION.md) for run evidence and gaps.
 
-## Updating GraphQL query IDs
+| Variant | Application ID | Signing |
+|---|---|---|
+| Debug | `app.nexly.client.debug` | Android debug key |
+| Release preview | `app.nexly.client.preview` | Temporary build key, for evaluation |
+| Production | `app.nexly.client` | Requires a separately secured signing key |
 
-When X ships a new web build, calls can start failing with 400 or 404 errors. To fix them, copy fresh `queryId` and `features` values from [fa0311/twitter-openapi `placeholder.json`](https://github.com/fa0311/twitter-openapi/blob/main/src/config/placeholder.json) into `GraphQL.kt`. Nothing else needs to change.
+**Do not reuse the signing key from older public commits.** It cannot be trusted. The two test packages can coexist with each other and the previous installation. Each hosted build may have a different test key. Replacing a package signed with another key may require uninstalling it and losing its local data. Never remove the original app just to try this preview.
 
-## Privacy
+Production signing uses the environment variables `NEXLY_KEYSTORE` (path to a protected keystore), `NEXLY_STORE_PASSWORD`, `NEXLY_KEY_ALIAS` and `NEXLY_KEY_PASSWORD`. The verification workflow never imports a production key. No store release or key rotation is implied.
 
-- No analytics, no ads and no third-party SDKs. Network calls go only to X (`x.com`, `api.x.com`, `pbs.twimg.com` and `video.twimg.com`).
-- Session cookies are encrypted at rest and never logged. No cookies or secrets are in this repository.
-- Drafts, mute rules, custom feeds, local saves and the offline cache stay on the device, and `allowBackup` is off.
-- The bearer token in `GraphQL.kt` is the public token the x.com web app ships to every visitor. It is not a secret.
+## Project references
 
-## Known gaps
-
-See [docs/LIMITATIONS.md](docs/LIMITATIONS.md). These are the main ones:
-- Following and unfollowing accounts on the web path isn't wired yet (it needs OAuth).
-- Lists need OAuth on the web path.
-- Alerts on the web path are a mentions search, not the notifications timeline.
-- Direct messages aren't supported.
+- [Feature checklist and engineering decisions](docs/IMPLEMENTATION.md)
+- [Nexly Labs and design system](docs/LABS.md)
+- [API access and account boundaries](docs/X-API.md)
+- [Limitations and release criteria](docs/LIMITATIONS.md)
+- [Original Android project directive](docs/DIRECTIVE.txt)

@@ -93,7 +93,7 @@ internal fun Welcome(model: NexlyViewModel, p: NexlyPalette) {
             NexlyMark(p, Modifier.size(if (setup) 66.dp else 94.dp))
             Text(if (setup) "Your space" else "Nexly", color = p.text, fontSize = if (setup) 34.sp else 46.sp,
                 letterSpacing = (-1.7).sp, fontWeight = FontWeight.Bold)
-            Text(if (setup) "Choose your name and colors." else "Social. Personalized. Yours.", color = p.muted,
+            Text(if (setup) "Choose your name and colors." else "Social. Personalized. Yours.", color = p.text.copy(.86f),
                 fontSize = 16.sp, modifier = Modifier.padding(top = 4.dp, bottom = 30.dp))
             if (setup) {
                 OutlinedTextField(name, { name = it.take(36) }, singleLine = true,

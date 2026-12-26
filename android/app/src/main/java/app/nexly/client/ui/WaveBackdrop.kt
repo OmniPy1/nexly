@@ -53,12 +53,12 @@ fun WaveBackdrop(accent: Color, base: Color, calm: Boolean, modifier: Modifier =
             )
         )
 
-        val layers = 5
+        val layers = 3
         for (layer in 0 until layers) {
             val t = layer / (layers - 1).toFloat().coerceAtLeast(1f)
-            val baseline = size.height * (0.28f + t * 0.18f)
-            val amplitude = size.height * 0.055f * swell * (1.1f - t * 0.25f)
-            val length = size.width * (1.1f + t * 0.4f)
+            val baseline = size.height * (0.15f + t * 0.105f)
+            val amplitude = size.height * 0.067f * swell * (1.1f - t * 0.25f)
+            val length = size.width * (1.52f + t * 0.4f)
             val path = Path().apply {
                 moveTo(0f, size.height)
                 lineTo(0f, baseline)
@@ -67,7 +67,7 @@ fun WaveBackdrop(accent: Color, base: Color, calm: Boolean, modifier: Modifier =
                 while (x <= size.width + step) {
                     val wave = sin(
                         (x / length) * 2f * PI.toFloat() +
-                            phase * (1f + t * 0.45f) +
+                            phase +
                             layer * 0.8f
                     )
                     val y = baseline + amplitude * wave
@@ -81,19 +81,19 @@ fun WaveBackdrop(accent: Color, base: Color, calm: Boolean, modifier: Modifier =
                 path = path,
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        accent.copy(alpha = 0.22f - t * 0.04f),
+                        accent.copy(alpha = 0.42f - t * 0.1f),
                         accent.copy(alpha = 0.06f),
                         base.copy(alpha = 0f)
                     ),
                     startY = baseline - amplitude,
-                    endY = size.height * 0.85f
+                    endY = baseline + amplitude * 1.95f
                 )
             )
         }
 
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(accent.copy(alpha = 0.14f), Color.Transparent),
+                colors = listOf(accent.copy(alpha = 0.10f), Color.Transparent),
                 center = Offset(size.width * 0.72f, size.height * 0.22f),
                 radius = size.width * 0.55f * swell
             ),

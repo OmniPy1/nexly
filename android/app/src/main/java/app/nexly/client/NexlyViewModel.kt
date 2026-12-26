@@ -198,6 +198,31 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         activate(Session("", null, Account(id, display, handle, joined = java.time.Instant.now().toString())))
     }
 
+    fun editPortfolio(expectedOwner: String, name: String, bio: String, city: String,
+                      portrait: Uri?, banner: Uri?, done: () -> Unit) {
+        val active = session ?: return
+        val local = source as? LocalNetwork ?: return
+        if (!active.isLocal || expectedOwner != owner || name.isBlank()) return
+        runTask("portfolio") {
+            val portraitPath = portrait?.let { withContext(Dispatchers.IO) { local.storeArtwork(it, "portrait") } }
+            val bannerPath = banner?.let { withContext(Dispatchers.IO) { local.storeArtwork(it, "banner") } }
+            if (expectedOwner != owner) return@runTask
+            val account = (session ?: return@runTask).account
+            val edited = account.copy(name = name.trim().take(48), bio = bio.trim().take(240),
+                location = city.trim().take(60), portrait = portraitPath ?: account.portrait,
+                banner = bannerPath ?: account.banner)
+            val changed = active.copy(account = edited)
+            sessions.save(changed)
+            session = changed
+            accounts = sessions.loadAccounts().map { it.account }
+            source = sourceFor(changed)
+            done()
+            refresh("home")
+            if (profileId == owner) refresh("profile")
+            say("Local profile updated")
+        }
+    }
+
     fun signIn(open: (String) -> Unit) {
         if (!xConfigured) {
             error = if (!sessions.available) storageError else "X access is unavailable in this build."

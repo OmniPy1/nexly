@@ -212,13 +212,15 @@ fun sharePostImage(context: Context, model: NexlyViewModel, post: Post, palette:
         layout.draw(canvas)
         canvas.restore()
         canvas.drawText("\u2665 ${post.likes}   \u21BB ${post.reposts}   · shared with Nexly", pad, height - pad, handle)
-        val file = model.saver.cachePng(bitmap, "nexly-post-${post.id}.png")
+        val file = model.saver.cachePng(bitmap, "nexly-post-${java.util.UUID.randomUUID()}.png")
         bitmap.recycle()
         val uri = FileProvider.getUriForFile(context, context.packageName + ".share", file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, "https://x.com/${post.authorHandle}/status/${post.id}")
+            if (model.session?.isLocal == false && post.id.all(Char::isDigit)) {
+                putExtra(Intent.EXTRA_TEXT, "https://x.com/${post.authorHandle}/status/${post.id}")
+            }
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, "Share post").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

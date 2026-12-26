@@ -107,7 +107,7 @@ internal fun Feed(
     onHide: (String) -> Unit,
     onDelete: (Post) -> Unit,
     onLink: (String) -> Unit,
-    modifier: Modifier = Modifier.fillMaxSize(),
+    modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)? = null,
 ) {
     val muted = LocalMuted.current
@@ -117,7 +117,7 @@ internal fun Feed(
     PullToRefreshBox(
         isRefreshing = busy && rows.isNotEmpty(),
         onRefresh = onRefresh,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxSize(),
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),

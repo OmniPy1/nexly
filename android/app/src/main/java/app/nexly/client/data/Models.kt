@@ -112,11 +112,16 @@ data class MuteRule(
     val kind: String = "word",
     val active: Boolean = true,
 ) {
+    private val compiled by lazy {
+        if (kind == "regex") runCatching {
+            com.google.re2j.Pattern.compile(pattern, com.google.re2j.Pattern.CASE_INSENSITIVE)
+        }.getOrNull() else null
+    }
     fun matches(post: Post): Boolean {
         if (!active || pattern.isBlank()) return false
         return when (kind) {
             "user", "handle" -> post.authorHandle.equals(pattern.removePrefix("@"), ignoreCase = true)
-            "regex" -> runCatching { com.google.re2j.Pattern.compile(pattern, com.google.re2j.Pattern.CASE_INSENSITIVE).matcher(post.text).find() }.getOrDefault(false)
+            "regex" -> compiled?.matcher(post.text)?.find() == true
             else -> post.text.contains(pattern, ignoreCase = true) || post.quoteText.contains(pattern, ignoreCase = true)
         }
     }

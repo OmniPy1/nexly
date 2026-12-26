@@ -233,6 +233,7 @@ private fun AccountStudio(model: NexlyViewModel, p: NexlyPalette, presets: Studi
             }
         }
     }
+    if (current.isLocal) LocalProfileEditor(model, p, current.account)
     StudioGroup("Profile view", p) {
         val look = model.look
         StudioChoice("Cover", look.profileCover, p, listOf("artwork", "gradient")) { model.updateLook(look.copy(profileCover = it)) }

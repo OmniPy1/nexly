@@ -1,6 +1,7 @@
 package app.nexly.client.data
 
 import android.content.Context
+import app.nexly.client.R
 import java.io.File
 import java.time.Instant
 import java.util.UUID
@@ -15,15 +16,15 @@ internal class LocalNetwork(private val context: Context, private val account: A
     private val owner = accountKey(account.id).also { require(it.startsWith("local-")) }
     private val prefs by lazy { vault(context.applicationContext, "portfolio-$owner") }
     private val images = File(context.filesDir, "portfolio-$owner")
-    private fun asset(name: String) = "android.resource://${context.packageName}/drawable/$name"
+    private fun asset(id: Int) = "android.resource://${context.packageName}/$id"
     private val creators = listOf(
-        Account("local-nova", "Nova Ell", "nova", asset("nova"), asset("alpine"),
+        Account("local-nova", "Nova Ell", "nova", asset(R.drawable.nova), asset(R.drawable.alpine),
             "Chasing the last ten minutes of light. Mountain walks and field notes.", location = "Lisbon", pinnedPostId = "local-light"),
-        Account("local-keel", "Keel Marin", "keel", asset("keel"), asset("phone"),
+        Account("local-keel", "Keel Marin", "keel", asset(R.drawable.keel), asset(R.drawable.phone),
             "I take things apart to see how they work.", location = "Chicago", pinnedPostId = "local-film"),
-        Account("local-mara", "Mara Voss", "mara", asset("mara"), asset("fold"),
+        Account("local-mara", "Mara Voss", "mara", asset(R.drawable.mara), asset(R.drawable.fold),
             "A notebook for the things I almost walked past.", location = "Chicago", pinnedPostId = "local-fold"),
-        Account("local-orbit", "Orbit Lab", "orbit", asset("glass"), asset("glass"),
+        Account("local-orbit", "Orbit Lab", "orbit", asset(R.drawable.glass), asset(R.drawable.glass),
             "A small design studio exploring light and texture.", pinnedPostId = "local-glass"),
     )
     private val initial = creators.map { it.id }.toSet()
@@ -38,19 +39,19 @@ internal class LocalNetwork(private val context: Context, private val account: A
         val old = ids(key)
         prefs.edit().putStringSet(key, if (value) old + id else old - id).apply()
     }
-    private fun sample(id: String, who: Int, hour: Int, text: String, vararg photos: Pair<String, String>): Post {
+    private fun sample(id: String, who: Int, hour: Int, text: String, vararg photos: Pair<Int, String>): Post {
         val a = creators[who]
         return Post("local-$id", a.id, a.name, a.handle, a.portrait, text, Instant.ofEpochMilli(start - hour * 3600000L).toString(),
             photos.map { MediaItem("photo", asset(it.first), alt = it.second) })
     }
     private val examples by lazy { listOf(
-        sample("light", 0, 2, "We almost left before the clouds cleared. Then the whole ridge turned pink. #Alpenglow", "alpine" to "Pink sunset on a snowy peak reflected in an alpine lake"),
-        sample("film", 1, 4, "The camera I carry every day. #Design", "phone" to "A study of a phone in soft light"),
-        sample("fold", 2, 7, "A change of angle and the shadow becomes the subject. #Light", "fold" to "Sculptural folds in soft light"),
-        sample("glass", 3, 11, "A few material studies from the studio. #Design", "glass" to "Translucent glass", "fold" to "Layered folds"),
+        sample("light", 0, 2, "We almost left before the clouds cleared. Then the whole ridge turned pink. #Alpenglow", R.drawable.alpine to "Pink sunset on a snowy peak reflected in an alpine lake"),
+        sample("film", 1, 4, "The camera I carry every day. #Design", R.drawable.phone to "A study of a phone in soft light"),
+        sample("fold", 2, 7, "A change of angle and the shadow becomes the subject. #Light", R.drawable.fold to "Sculptural folds in soft light"),
+        sample("glass", 3, 11, "A few material studies from the studio. #Design", R.drawable.glass to "Translucent glass", R.drawable.fold to "Layered folds"),
         sample("tips", 0, 16, "Two things I always pack on a long shoot. A second battery and a notebook. #Photography"),
-        sample("texture", 0, 20, "Back in the studio, testing a softer light. #Photography", "glass" to "A soft reflection across glass"),
-        sample("shadow", 0, 26, "The light on these folds only lasted a minute. #Light", "fold" to "Light across folded material"),
+        sample("texture", 0, 20, "Back in the studio, testing a softer light. #Photography", R.drawable.glass to "A soft reflection across glass"),
+        sample("shadow", 0, 26, "The light on these folds only lasted a minute. #Light", R.drawable.fold to "Light across folded material"),
         sample("walk", 2, 32, "Leave the headphones at home once in a while. I heard three different birds on the walk to work."),
     ) }
     private fun mine(): List<JSONObject> {
@@ -67,7 +68,7 @@ internal class LocalNetwork(private val context: Context, private val account: A
         val reposted = ids("reposted")
         val rows = mine()
         val replies = rows.groupingBy { it.optString("parent") }.eachCount()
-        return (rows.map { LocalStore.postFrom(it) } + examples).filterNot { it.authorId in blocked }.map { p ->
+        return (rows.map { LocalStore.postFrom(it).copy(authorName = account.name, authorPortrait = account.portrait) } + examples).filterNot { it.authorId in blocked }.map { p ->
             p.copy(saved = p.id in saved, liked = p.id in liked, reposted = p.id in reposted,
                 likes = if (p.id in liked) 1 else 0, reposts = if (p.id in reposted) 1 else 0, replies = replies[p.id] ?: 0)
         }
@@ -77,7 +78,7 @@ internal class LocalNetwork(private val context: Context, private val account: A
         return Page(posts.drop(offset).take(30), (offset + 30).takeIf { it < posts.size }?.toString())
     }
     override fun me(token: String) = account.copy(
-        following = ids("following").size, banner = account.banner ?: asset("alpine"),
+        following = ids("following").size, banner = account.banner ?: asset(R.drawable.alpine),
         bio = account.bio.ifBlank { "Private portfolio on this device" }, joined = Instant.ofEpochMilli(start).toString(),
     )
     override fun user(token: String, id: String): Account {
@@ -183,6 +184,27 @@ internal class LocalNetwork(private val context: Context, private val account: A
         Regex("#[\\p{L}\\p{N}_]+").findAll(p.text).map { it.value }.distinct().toList()
     }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map {
         Trend(it.key, "On this device", "${it.value} " + if (it.value == 1) "post" else "posts")
+    }
+    /** Import only images explicitly selected by this profile. Never retain a provider URI. */
+    fun storeArtwork(uri: android.net.Uri, kind: String): String {
+        require(uri.scheme == "content" && kind in setOf("portrait", "banner"))
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+        require(bounds.outWidth > 0 && bounds.outHeight > 0 && bounds.outWidth.toLong() * bounds.outHeight <= 110_000_000)
+        val limit = if (kind == "portrait") 640 else 1920
+        val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = 1 }
+        while (maxOf(bounds.outWidth, bounds.outHeight) / options.inSampleSize > limit) options.inSampleSize *= 2
+        val bitmap = checkNotNull(context.contentResolver.openInputStream(uri)?.use {
+            android.graphics.BitmapFactory.decodeStream(it, null, options)
+        })
+        return try {
+            synchronized(lock) {
+                images.mkdirs()
+                val dest = File(images, "$kind-${UUID.randomUUID()}.jpg")
+                dest.outputStream().use { check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it)) }
+                android.net.Uri.fromFile(dest).toString()
+            }
+        } finally { bitmap.recycle() }
     }
     fun clear() {
         synchronized(lock) {

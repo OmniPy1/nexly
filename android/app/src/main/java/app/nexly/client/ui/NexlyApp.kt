@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.nestedscroll.*
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
@@ -160,7 +161,7 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
                 layer.record { this@drawWithContent.drawContent() }
                 drawLayer(layer)
             }
-            Box(Modifier.fillMaxSize().then(capture).background(p.ink)) {
+            Box(Modifier.fillMaxSize().then(capture).background(p.ink).behindSheet(overlay)) {
                 if (p.name != "AMOLED Grey" && look.theme != "custom") Box(
                     Modifier.fillMaxWidth().height(330.dp).background(Brush.verticalGradient(
                         listOf(p.haze.copy(.25f), p.glow.copy(.15f), Color.Transparent))))
@@ -204,10 +205,12 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)))
             }
             // Keep the previous timeline mounted, and block touch-through on every full-screen surface.
-            Sheet(model.listId != null, p) { ListSheet(model, p, onReply, openAuthor, model::openThread, toMedia) }
-            Sheet(model.profileId != null, p) { ProfileSheet(model, p, onReply, model::openThread, toMedia) }
-            Sheet(model.threadId != null, p) { ThreadSheet(model, p, onReply, openAuthor, toMedia) }
-            Sheet(settings, p) {
+            val editing = settings || composing || viewer != null
+            val reading = editing || model.threadId != null
+            Sheet(model.listId != null, p, reading || model.profileId != null) { ListSheet(model, p, onReply, openAuthor, model::openThread, toMedia) }
+            Sheet(model.profileId != null, p, reading) { ProfileSheet(model, p, onReply, model::openThread, toMedia) }
+            Sheet(model.threadId != null, p, editing) { ThreadSheet(model, p, onReply, openAuthor, toMedia) }
+            Sheet(settings, p, composing || viewer != null) {
                 Settings(model, p, { settings = false; pick("saved") }, { settings = false; compose(null, null) }) { settings = false }
             }
             if (composing) Sheet(true, p) { Composer(model, p, reply, quoteId, quote) { composing = false; quote = null; quoteId = null; reply = null } }
@@ -225,11 +228,14 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
     }
 }
 
+private fun Modifier.behindSheet(hidden: Boolean) = if (hidden) clearAndSetSemantics {} else this
+
 @Composable
-private fun Sheet(open: Boolean, p: NexlyPalette, content: @Composable () -> Unit) {
+private fun Sheet(open: Boolean, p: NexlyPalette, hidden: Boolean = false, content: @Composable () -> Unit) {
     if (!open) return
-    val block = remember { MutableInteractionSource() }
-    Box(Modifier.fillMaxSize().background(p.ink).clickable(interactionSource = block, indication = null) {}
+    // Participate in hit testing without adding a fake accessibility action or consuming child gestures.
+    Box(Modifier.fillMaxSize().background(p.ink).behindSheet(hidden)
+        .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).enter()) { content() }
 }
 
