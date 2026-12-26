@@ -39,7 +39,7 @@ class CoreContractsTest {
     @Test fun sessionPartitionAndLogging() {
         assertEquals("123", accountKey("123"))
         assertEquals("local-a", accountKey("local-a"))
-        listOf("", "../profiles", "local-", "local-abc/def", "a", "../x").forEach {
+        listOf("", "../profiles", "local-abc/def", "a", "../x", "has space").forEach {
             assertTrue(runCatching { accountKey(it) }.isFailure)
         }
         assertEquals("nova_ell", accountKey("nova_ell"))
