@@ -224,12 +224,6 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
             if (!ime && !overlay) BoxWithConstraints(Modifier.fillMaxSize()) {
                 val sidebar = if (maxWidth >= 850.dp) 214.dp else 0.dp
                 val margin = ((maxWidth - sidebar - 680.dp) / 2).coerceAtLeast(0.dp)
-                if (tab in listOf("home","media","saved","search")) SmallFloatingActionButton(
-                    onClick = { compose(null, null) }, shape = CircleShape, containerColor = p.accent, contentColor = p.accentInk,
-                    modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding()
-                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-                        .padding(end = margin + 19.dp, bottom = (look.navHeight + look.navLift + 26).dp).size(50.dp)
-                ) { Icon(Icons.Outlined.Edit, "New post", modifier = Modifier.size(22.dp)) }
                 TumblrFab(
                     onText = { compose(null, null) },
                     onPhoto = { compose(null, null) },

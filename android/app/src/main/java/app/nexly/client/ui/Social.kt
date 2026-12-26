@@ -494,7 +494,7 @@ internal fun Thumb(
         modifier.clip(NexlyTokens.buttonShape).background(palette.raised)
             .combinedClickable(onClickLabel = "Open $kind", onClick = { onOpen(item) }, onDoubleClick = doubleTap),
     ) {
-        val shouldAutoplay = item.isVideo && look.autoPlay != "never" && !look.dataSaver
+        val shouldAutoplay = item.isVideo && look.autoPlay != "never"
         if (shouldAutoplay) {
             InlineMutedVideo(item.url, Modifier.fillMaxSize())
         } else if (!suppressed && still != null && !failed) {
