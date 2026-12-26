@@ -206,6 +206,8 @@ data class Look(
     val navOpacity: Int = 89,
     val navBlur: Int = 16,
     val navIcons: String = "outline",
+    val navStyle: String = "classic",
+    val navColor: String = "auto",
     val navPosition: String = "center",
     val navShortcut: String = "messages",
     val swipeRight: String = "save",
@@ -224,6 +226,7 @@ data class Look(
     val viewMode: String = "cards",
     /** Hide posts below this score. */
     val minScore: Int = 0,
+    val keywordFilter: String = "",
     /** Hide posts already opened. */
     val hideSeen: Boolean = false,
     /** Auto-scroll the feed. */

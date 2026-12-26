@@ -64,6 +64,11 @@ internal fun FeedStudio(model: NexlyViewModel, p: NexlyPalette) {
             Text("${album.name} (${album.postIds.size})", color = p.text, modifier = Modifier.padding(vertical = 4.dp))
         }
     }
+    StudioGroup("Navigation", p) {
+        StudioChoice("Nav style", look.navStyle, p, listOf("classic", "default")) { model.updateLook(look.copy(navStyle = it)) }
+        StudioChoice("Nav icons", look.navIcons, p, listOf("outline", "filled", "rounded")) { model.updateLook(look.copy(navIcons = it)) }
+        StudioChoice("Nav color", look.navColor, p, listOf("auto", "light", "dark", "accent")) { model.updateLook(look.copy(navColor = it)) }
+    }
     StudioGroup("Filters", p) {
         SettingsSwitchRow("Hide seen", "Hide posts you already opened.", look.hideSeen, p) { model.updateLook(look.copy(hideSeen = it)) }
         SettingsSwitchRow("Blur spoilers", "Blur spoiler posts until tapped.", look.blurSpoilers, p) { model.updateLook(look.copy(blurSpoilers = it)) }

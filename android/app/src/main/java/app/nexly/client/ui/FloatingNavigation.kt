@@ -44,6 +44,10 @@ internal val LocalReduced = staticCompositionLocalOf { false }
 internal val Look.canBlur get() = glass && navBlur > 0 && !lowRam && Build.VERSION.SDK_INT >= 31
 
 internal fun title(tab: String) = when (tab) {
+    "profile" -> "Profile"
+    "create" -> "Create"
+    "messages" -> "Messages"
+    "menu" -> "Menu"
     "search" -> "Discover"
     "media" -> "Media"
     "alerts" -> "Alerts"
@@ -63,6 +67,10 @@ private fun icon(tab: String, style: String): ImageVector {
     }
     return when (tab) {
         "home" -> pick(Icons.Outlined.Home, Icons.Filled.Home, Icons.Rounded.Home)
+        "profile" -> pick(Icons.Outlined.Person, Icons.Filled.Person, Icons.Rounded.Person)
+        "create" -> pick(Icons.Outlined.Add, Icons.Filled.Add, Icons.Rounded.Add)
+        "messages" -> pick(Icons.Outlined.ChatBubbleOutline, Icons.Filled.ChatBubble, Icons.Rounded.ChatBubble)
+        "menu" -> pick(Icons.Outlined.Menu, Icons.Filled.Menu, Icons.Rounded.Menu)
         "search" -> pick(Icons.Outlined.Search, Icons.Filled.Search, Icons.Rounded.Search)
         "media" -> pick(Icons.Outlined.PlayArrow, Icons.Filled.PlayArrow, Icons.Rounded.PlayArrow)
         "alerts" -> pick(Icons.Outlined.Notifications, Icons.Filled.Notifications, Icons.Rounded.Notifications)
@@ -77,7 +85,8 @@ private fun icon(tab: String, style: String): ImageVector {
 internal fun CapsuleNav(
     current: String, look: Look, palette: NexlyPalette, onPick: (String) -> Unit, modifier: Modifier, preview: Boolean = false, unread: Int = 0,
 ) {
-    val tabs = listOf("home", "search", "media", "alerts", look.navShortcut)
+    val tabs = if (look.navStyle == "classic") listOf("home", "profile", "create", "messages", "menu")
+        else listOf("home", "search", "media", "alerts", look.navShortcut)
     val alignment = when (look.navPosition) {
         "left" -> Alignment.CenterStart
         "right" -> Alignment.CenterEnd
@@ -123,7 +132,11 @@ internal fun CapsuleNav(
                             onPick(tab)
                         }), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Box {
-                            Icon(icon(tab, if (active && look.navIcons == "outline") "filled" else look.navIcons), title(tab),
+                            if (tab == "create" && look.navStyle == "classic") {
+                                Box(Modifier.size(48.dp).clip(CircleShape).background(Color.Black), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Filled.Add, "Create", tint = Color.White, modifier = Modifier.size(28.dp))
+                                }
+                            } else Icon(icon(tab, if (active && look.navIcons == "outline") "filled" else look.navIcons), title(tab),
                                 tint = tint, modifier = Modifier.size(look.navIconSize.dp).graphicsLayer {
                                     scaleX = pop
                                     scaleY = pop

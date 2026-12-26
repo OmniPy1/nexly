@@ -105,7 +105,9 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
         model.dismissError()
         collapsed = false
         when (dest) {
-            "labs" -> settings = true
+            "labs", "menu" -> settings = true
+            "create" -> compose(null, null)
+            "profile" -> model.session?.account?.id?.let { model.openProfile(it) }
             else -> tab = dest
         }
     }
