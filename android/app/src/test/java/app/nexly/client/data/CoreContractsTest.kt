@@ -39,9 +39,10 @@ class CoreContractsTest {
     @Test fun sessionPartitionAndLogging() {
         assertEquals("123", accountKey("123"))
         assertEquals("local-a", accountKey("local-a"))
-        listOf("", "../profiles", "local-", "foo", "local-abc/def").forEach {
+        listOf("", "../profiles", "local-", "local-abc/def", "a", "../x").forEach {
             assertTrue(runCatching { accountKey(it) }.isFailure)
         }
+        assertEquals("nova_ell", accountKey("nova_ell"))
         val local = Session("", null, Account("local-a", "A", "a"))
         val real = Session("ACCESS", "REFRESH", Account("123", "B", "b"))
         assertTrue(local.isLocal)
