@@ -285,12 +285,7 @@ private fun Sheet(open: Boolean, p: NexlyPalette, hidden: Boolean = false, conte
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 
-internal fun Modifier.bounce(onClick: () -> Unit): Modifier {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && !LocalReduced.current) .96f else 1f,
-        LocalMotion.current.spec(), label = "press")
-    return graphicsLayer { scaleX = scale; scaleY = scale }.clickable(
+.clickable(
         interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
 }
 
