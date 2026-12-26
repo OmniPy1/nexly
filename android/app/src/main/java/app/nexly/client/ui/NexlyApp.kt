@@ -7,6 +7,9 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -71,6 +74,8 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
     val look = model.look
     val me = session.account
     val holder = rememberSaveableStateHolder()
+    val mainTabs = listOf("home", "communities", "messages", "discover")
+    val pagerState = rememberPagerState(pageCount = { mainTabs.size })
     var tab by rememberSaveable { mutableStateOf("home") }
     var settings by rememberSaveable { mutableStateOf(false) }
     var composing by rememberSaveable { mutableStateOf(false) }
