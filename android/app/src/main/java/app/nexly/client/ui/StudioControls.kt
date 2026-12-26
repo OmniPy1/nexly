@@ -57,11 +57,17 @@ internal fun FeedStudio(model: NexlyViewModel, p: NexlyPalette) {
     }
     StudioGroup("Mute rules", p) { MutesPanel(model, p) }
     StudioGroup("Drafts & Queue", p) {
-        Text("${model.drafts.size} drafts", color = p.muted, fontSize = 13.sp)
-        model.drafts.take(5).forEach { d ->
-            Text(d.text.take(60), color = p.text, fontSize = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
+        Text("Drafts (${model.drafts.size})", color = p.text, fontWeight = FontWeight.Bold)
+        if (model.drafts.isEmpty()) Text("No drafts. Long-press + to save one.", color = p.muted, fontSize = 13.sp)
+        model.drafts.forEach { d ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(d.text.take(50), color = p.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { model.deleteDraft(d.id) }) { Text("Delete", color = p.danger) }
+            }
         }
-        if (model.drafts.isEmpty()) Text("No drafts yet. Long-press + to save one.", color = p.muted, fontSize = 13.sp)
+        Spacer(Modifier.height(8.dp))
+        Text("Queue", color = p.text, fontWeight = FontWeight.Bold)
+        Text("Queued posts appear here. Posting to Reddit queue needs their API.", color = p.muted, fontSize = 13.sp)
     }
     StudioGroup("Multireddits", p) {
         var multi by remember { mutableStateOf("") }

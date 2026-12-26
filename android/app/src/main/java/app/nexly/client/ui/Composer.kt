@@ -138,11 +138,13 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
             OutlinedTextField(alt, { alt = it.take(1000) }, enabled = !busy, label = { Text("Describe the video") },
                 modifier = Modifier.fillMaxWidth(), colors = fieldColors(p))
         }
-        if (session.isLocal && !attached) {
+        if (!attached) {
             Row {
                 TextButton(enabled = !busy, onClick = { picker.launch("image/*") }) { Text("Add photo") }
                 TextButton(enabled = !busy, onClick = { clipPicker.launch("video/mp4") }) { Text("Add video") }
+                TextButton(enabled = !busy, onClick = { picker.launch("image/gif") }) { Text("GIF") }
             }
+            RecentMediaStrip { uri -> picker.launch("image/*") }
             Text("One photo up to 5 MB or one MP4 up to 128 MB.", color = p.muted, fontSize = 13.sp)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -178,4 +180,42 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
         { confirm = false }) { confirm = false; send() }
     if (askClose) ConfirmStudio("Remove the attachment?", "Drafts keep the text only. The original stays on your device.",
         "Close", { askClose = false }) { askClose = false; leave() }
+}
+
+
+@Composable
+private fun RecentMediaStrip(onPick: (android.net.Uri) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val recent = remember {
+        runCatching {
+            val proj = arrayOf(android.provider.MediaStore.Images.Media._ID)
+            context.contentResolver.query(
+                android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                proj, null, null, "${android.provider.MediaStore.Images.Media.DATE_ADDED} DESC"
+            )?.use { c ->
+                val out = mutableListOf<android.net.Uri>()
+                val id = c.getColumnIndexOrThrow(android.provider.MediaStore.Images.Media._ID)
+                var n = 0
+                while (c.moveToNext() && n < 12) {
+                    out.add(android.content.ContentUris.withAppendedId(
+                        android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c.getLong(id)))
+                    n++
+                }
+                out
+            } ?: emptyList()
+        }.getOrDefault(emptyList())
+    }
+    if (recent.isEmpty()) return
+    androidx.compose.foundation.lazy.LazyRow(
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+    ) {
+        items(recent.size) { i ->
+            coil.compose.AsyncImage(
+                recent[i], null,
+                Modifier.size(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .clickable { onPick(recent[i]) }
+            )
+        }
+    }
 }
