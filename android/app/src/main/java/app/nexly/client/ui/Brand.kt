@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -122,14 +123,79 @@ internal fun Welcome(model: NexlyViewModel, p: NexlyPalette) {
                 Text("Real Reddit account. No sample profiles.",
                     color = p.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(bottom = 18.dp))
             } else {
-                listOf(Icons.Outlined.Palette to "Choose your theme", Icons.Outlined.Tune to "Personalize your feed",
-                    Icons.Outlined.PeopleOutline to "Switch between profiles").forEach { (icon, label) ->
+                var panel by remember { mutableStateOf<String?>(null) }
+                listOf("theme" to (Icons.Outlined.Palette to "Choose your theme"),
+                       "feed" to (Icons.Outlined.Tune to "Personalize your feed"),
+                       "profiles" to (Icons.Outlined.PeopleOutline to "Switch between profiles")).forEach { (id, pair) ->
+                    val (icon, label) = pair
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(20.dp))
-                        .background(p.surface.copy(.82f)).border(1.dp, p.line, RoundedCornerShape(20.dp)).padding(16.dp),
+                        .background(p.surface.copy(.82f)).border(1.dp, p.line, RoundedCornerShape(20.dp))
+                        .clickable { panel = id }.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Icon(icon, null, tint = p.accent, modifier = Modifier.size(23.dp))
                         Text(label, color = p.text, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 13.dp))
                     }
+                }
+                when (panel) {
+                    "theme" -> AlertDialog(onDismissRequest = { panel = null },
+                        title = { Text("Choose your theme") },
+                        text = {
+                            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(themeChoices) { (id, label) ->
+                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                        .background(if (model.look.theme == id) p.accent.copy(.2f) else Color.Transparent)
+                                        .clickable { model.updateLook(model.look.copy(theme = id, accent = "auto")); panel = null }
+                                        .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        ThemeArtwork(namedPalette(id), Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
+                                        Text(label, color = p.text, modifier = Modifier.padding(start = 12.dp))
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { panel = null }) { Text("Done") } })
+                    "feed" -> AlertDialog(onDismissRequest = { panel = null },
+                        title = { Text("Personalize your feed") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("View mode", color = p.muted, fontSize = 13.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("cards", "compact", "poster", "grid").forEach { mode ->
+                                        FilterChip(model.look.viewMode == mode, { model.updateLook(model.look.copy(viewMode = mode)) },
+                                            label = { Text(mode.replaceFirstChar { it.uppercase() }) })
+                                    }
+                                }
+                                Text("Density", color = p.muted, fontSize = 13.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("compact", "regular", "comfortable").forEach { d ->
+                                        FilterChip(model.look.density == d, { model.updateLook(model.look.copy(density = d)) },
+                                            label = { Text(d.replaceFirstChar { it.uppercase() }) })
+                                    }
+                                }
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Show NSFW", color = p.text, modifier = Modifier.weight(1f))
+                                    Switch(model.look.showNsfw, { model.updateLook(model.look.copy(showNsfw = it)) })
+                                }
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { panel = null }) { Text("Done") } })
+                    "profiles" -> AlertDialog(onDismissRequest = { panel = null },
+                        title = { Text("Switch between profiles") },
+                        text = {
+                            Column {
+                                if (model.accounts.isEmpty()) Text("Sign in to add profiles.", color = p.muted)
+                                else model.accounts.forEach { a ->
+                                    Row(Modifier.fillMaxWidth().clickable { model.switchAccount(a.id); panel = null }.padding(vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        Avatar(a.portrait, a.name, 40.dp, p)
+                                        Column(Modifier.padding(start = 12.dp)) {
+                                            Text(a.name, color = p.text, fontWeight = FontWeight.Medium)
+                                            Text("@${a.handle}", color = p.muted, fontSize = 13.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { panel = null }) { Text("Close") } })
                 }
                 Spacer(Modifier.height(22.dp))
             }
