@@ -17,16 +17,7 @@ internal class LocalNetwork(private val context: Context, private val account: A
     private val prefs by lazy { vault(context.applicationContext, "portfolio-$owner") }
     private val images = File(context.filesDir, "portfolio-$owner")
     private fun asset(id: Int) = "android.resource://${context.packageName}/$id"
-    private val creators = listOf(
-        Account("local-nova", "Nova Ell", "nova", asset(R.drawable.nova), asset(R.drawable.alpine),
-            "Chasing the last ten minutes of light. Mountain walks and field notes.", location = "Lisbon", pinnedPostId = "local-light"),
-        Account("local-keel", "Keel Marin", "keel", asset(R.drawable.keel), asset(R.drawable.phone),
-            "I take things apart to see how they work.", location = "Chicago", pinnedPostId = "local-film"),
-        Account("local-mara", "Mara Voss", "mara", asset(R.drawable.mara), asset(R.drawable.fold),
-            "A notebook for the things I almost walked past.", location = "Chicago", pinnedPostId = "local-fold"),
-        Account("local-orbit", "Orbit Lab", "orbit", asset(R.drawable.glass), asset(R.drawable.glass),
-            "A small design studio exploring light and texture.", pinnedPostId = "local-glass"),
-    )
+    private val creators = emptyList<Account>() // No fake profiles — real X data only
     private val initial = creators.map { it.id }.toSet()
     private val start by lazy {
         prefs.getLong("start", 0).takeIf { it > 0 } ?: System.currentTimeMillis().also {
@@ -44,16 +35,7 @@ internal class LocalNetwork(private val context: Context, private val account: A
         return Post("local-$id", a.id, a.name, a.handle, a.portrait, text, Instant.ofEpochMilli(start - hour * 3600000L).toString(),
             photos.map { MediaItem("photo", asset(it.first), alt = it.second) })
     }
-    private val examples by lazy { listOf(
-        sample("light", 0, 2, "We almost left before the clouds cleared. Then the whole ridge turned pink. #Alpenglow", R.drawable.alpine to "Pink sunset on a snowy peak reflected in an alpine lake"),
-        sample("film", 1, 4, "The camera I carry every day. #Design", R.drawable.phone to "A study of a phone in soft light"),
-        sample("fold", 2, 7, "A change of angle and the shadow becomes the subject. #Light", R.drawable.fold to "Sculptural folds in soft light"),
-        sample("glass", 3, 11, "A few material studies from the studio. #Design", R.drawable.glass to "Translucent glass", R.drawable.fold to "Layered folds"),
-        sample("tips", 0, 16, "Two things I always pack on a long shoot. A second battery and a notebook. #Photography"),
-        sample("texture", 0, 20, "Back in the studio, testing a softer light. #Photography", R.drawable.glass to "A soft reflection across glass"),
-        sample("shadow", 0, 26, "The light on these folds only lasted a minute. #Light", R.drawable.fold to "Light across folded material"),
-        sample("walk", 2, 32, "Leave the headphones at home once in a while. I heard three different birds on the walk to work."),
-    ) }
+    private val examples by lazy { emptyList<Post>() } // No sample posts
     private fun mine(): List<JSONObject> {
         val array = JSONArray(prefs.getString("posts", "[]"))
         return List(array.length()) { array.getJSONObject(it) }

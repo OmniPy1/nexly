@@ -112,7 +112,7 @@ internal fun Welcome(model: NexlyViewModel, p: NexlyPalette) {
                         }
                     }
                 }
-                Text("This profile stays on your device. The sample creators are fictional. Your posts and reactions stay private.",
+                Text("Real X account only. No sample or fake profiles.",
                     color = p.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(bottom = 18.dp))
             } else {
                 listOf(Icons.Outlined.Palette to "Choose your theme", Icons.Outlined.Tune to "Personalize your feed",
@@ -127,17 +127,22 @@ internal fun Welcome(model: NexlyViewModel, p: NexlyPalette) {
                 Spacer(Modifier.height(22.dp))
             }
             model.error?.let { Text(it, color = p.danger, modifier = Modifier.padding(bottom = 14.dp)) }
-            Button(
-                onClick = { if (setup) model.startLocal(name.trim()) else setup = true },
-                enabled = !model.busy && (!setup || name.isNotBlank()),
-                colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.accentInk),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text(if (setup) "Create local profile" else "Get started", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-            if (model.xConfigured) TextButton(onClick = { model.signIn { model.openAuth(context, it) } }, enabled = !model.busy) {
-                Text("Sign in with X", color = p.text)
-            } else if (!setup) Text("On-device edition  ·  X sign-in unavailable", color = p.muted, fontSize = 13.sp,
-                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
-            if (setup) TextButton(onClick = { setup = false }) { Text("Back", color = p.text) }
+            var cookie by remember { mutableStateOf(false) }
+            if (cookie) {
+                CookieLoginScreen(p, { cookies -> cookie = false; model.webSignIn(cookies) }) { cookie = false }
+            } else {
+                Button(
+                    onClick = { cookie = true },
+                    enabled = !model.busy,
+                    colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.accentInk),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) { Text("Sign in with X", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                Text("Uses your real X account. No sample or fake profiles.", color = p.muted, fontSize = 13.sp,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+                if (model.xConfigured) TextButton(onClick = { model.signIn { model.openAuth(context, it) } }, enabled = !model.busy) {
+                    Text("Or use OAuth", color = p.text)
+                }
+            }
         }
     }
 }
