@@ -281,6 +281,16 @@ private fun CreatorHeader(
                                 options = false
                                 if (muted.isEmpty()) model.muteProfile(account) else muted.forEach { model.toggleMute(it.id) }
                             })
+                            DropdownMenuItem(text = { Text("Tag user") }, onClick = {
+                                options = false
+                                model.setTag(account.handle, "Friend")
+                            })
+                            if (account.handle.startsWith("r/")) DropdownMenuItem(text = { Text("Sort: " + model.subSort(account.handle)) }, onClick = {
+                                options = false
+                                val next = when (model.subSort(account.handle)) { "hot" -> "new"; "new" -> "top"; else -> "hot" }
+                                model.setSubSort(account.handle, next)
+                                model.refresh("profile", listId = account.id)
+                            })
                             DropdownMenuItem(text = { Text(if (blocked) "Unblock" else "Block", color = palette.danger) }, onClick = {
                                 options = false; prompt = if (blocked) "Unblock" else "Block"
                             })

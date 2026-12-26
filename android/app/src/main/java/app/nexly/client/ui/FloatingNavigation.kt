@@ -15,7 +15,11 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.Offset
@@ -118,12 +122,16 @@ internal fun CapsuleNav(
                             if (look.haptics) buzz.performHapticFeedback(HapticFeedbackType.LongPress)
                             onPick(tab)
                         }), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(icon(tab, if (active && look.navIcons == "outline") "filled" else look.navIcons), title(tab),
-                            tint = tint, modifier = Modifier.size(look.navIconSize.dp).graphicsLayer {
-                            // badge placeholder
-                                scaleX = pop
-                                scaleY = pop
-                            })
+                        Box {
+                            Icon(icon(tab, if (active && look.navIcons == "outline") "filled" else look.navIcons), title(tab),
+                                tint = tint, modifier = Modifier.size(look.navIconSize.dp).graphicsLayer {
+                                    scaleX = pop
+                                    scaleY = pop
+                                })
+                            if (tab == "messages" && unread > 0) {
+                                Box(Modifier.align(Alignment.TopEnd).offset(4.dp, (-2).dp).size(7.dp).clip(CircleShape).background(Color.Red))
+                            }
+                        }
                         if (look.navLabels && active) Text(title(tab), color = tint, fontSize = 10.sp,
                             lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
