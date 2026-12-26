@@ -77,6 +77,11 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
     val mainTabs = listOf("home", "communities", "messages", "discover")
     val pagerState = rememberPagerState(pageCount = { mainTabs.size })
     var tab by rememberSaveable { mutableStateOf("home") }
+    LaunchedEffect(pagerState.currentPage) { tab = mainTabs.getOrElse(pagerState.currentPage) { "home" } }
+    LaunchedEffect(tab) {
+        val idx = mainTabs.indexOf(tab)
+        if (idx >= 0 && idx != pagerState.currentPage) pagerState.animateScrollToPage(idx)
+    }
     var settings by rememberSaveable { mutableStateOf(false) }
     var composing by rememberSaveable { mutableStateOf(false) }
     var reply by rememberSaveable { mutableStateOf<String?>(null) }
