@@ -60,9 +60,10 @@ internal fun title(tab: String) = when (tab) {
 }
 
 private fun icon(tab: String, style: String): ImageVector {
-    fun pick(a: ImageVector, b: ImageVector, c: ImageVector) = when (style) {
+    fun pick(a: ImageVector, b: ImageVector, c: ImageVector, d: ImageVector = a) = when (style) {
         "rounded" -> c
         "filled" -> b
+        "sharp" -> d
         else -> a
     }
     return when (tab) {
@@ -92,7 +93,12 @@ internal fun CapsuleNav(
         "right" -> Alignment.CenterEnd
         else -> Alignment.Center
     }
-    val shape = RoundedCornerShape(look.navRadius.dp)
+    val shape = when (look.navStyle) {
+        "minimal" -> RoundedCornerShape(8.dp)
+        "dock" -> RoundedCornerShape(0.dp)
+        "floating" -> RoundedCornerShape(28.dp)
+        else -> RoundedCornerShape(look.navRadius.dp)
+    }
     val backdrop = if (preview) null else LocalBackdrop.current
     val buzz = LocalHapticFeedback.current
     val motion = motionFor(look)

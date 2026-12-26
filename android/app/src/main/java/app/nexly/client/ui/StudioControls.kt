@@ -65,8 +65,8 @@ internal fun FeedStudio(model: NexlyViewModel, p: NexlyPalette) {
         }
     }
     StudioGroup("Navigation", p) {
-        StudioChoice("Nav style", look.navStyle, p, listOf("classic", "default")) { model.updateLook(look.copy(navStyle = it)) }
-        StudioChoice("Nav icons", look.navIcons, p, listOf("outline", "filled", "rounded")) { model.updateLook(look.copy(navIcons = it)) }
+        StudioChoice("Nav style", look.navStyle, p, listOf("classic", "default", "minimal", "dock", "floating")) { model.updateLook(look.copy(navStyle = it)) }
+        StudioChoice("Nav icons", look.navIcons, p, listOf("outline", "filled", "rounded", "sharp")) { model.updateLook(look.copy(navIcons = it)) }
         StudioChoice("Nav color", look.navColor, p, listOf("auto", "light", "dark", "accent")) { model.updateLook(look.copy(navColor = it)) }
     }
     StudioGroup("Filters", p) {
