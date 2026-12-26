@@ -119,7 +119,7 @@ internal fun Welcome(model: NexlyViewModel, p: NexlyPalette) {
                         }
                     }
                 }
-                Text("Real X account only. No sample or fake profiles.",
+                Text("Real Reddit account. No sample profiles.",
                     color = p.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(bottom = 18.dp))
             } else {
                 listOf(Icons.Outlined.Palette to "Choose your theme", Icons.Outlined.Tune to "Personalize your feed",
@@ -139,8 +139,8 @@ internal fun Welcome(model: NexlyViewModel, p: NexlyPalette) {
                 enabled = !model.busy,
                 colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.accentInk),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text("Sign in with X", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-            Text("Uses your real X account. No sample or fake profiles.", color = p.muted, fontSize = 13.sp,
+            ) { Text("Sign in with Reddit", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            Text("Uses your real Reddit account.", color = p.muted, fontSize = 13.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
             if (model.xConfigured) TextButton(onClick = { model.signIn { model.openAuth(context, it) } }, enabled = !model.busy) {
                 Text("Or use OAuth", color = p.text)

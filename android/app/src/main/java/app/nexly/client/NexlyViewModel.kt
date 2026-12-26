@@ -51,7 +51,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     private fun sourceFor(current: Session?): Network =
         when {
             current?.isLocal == true -> LocalNetwork(getApplication<android.app.Application>(), current.account)
-            current?.isWeb == true && !current.cookies.isNullOrBlank() -> WebNetwork(current.cookies!!)
+            current?.isWeb == true && !current.cookies.isNullOrBlank() -> RedditNetwork(current.cookies!!)
             else -> client
         }
     private var source = sourceFor(session)
@@ -230,26 +230,21 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     }
 
 
-    /** Cookie-based real X login (QuaX style). */
+    /** Cookie-based Reddit login. */
     fun webSignIn(rawCookies: String) {
-        val cookies = WebClient.essential(rawCookies)
+        val cookies = RedditClient.essential(rawCookies)
         if (cookies == null) {
-            error = "X did not finish signing in. Try again."
-            return
-        }
-        val id = WebClient.userIdFrom(rawCookies)
-        if (id == null) {
-            error = "Could not identify the account. Try again."
+            error = "Reddit did not finish signing in. Try again."
             return
         }
         viewModelScope.launch {
             try {
-                val account = withContext(Dispatchers.IO) { web.user(cookies, id) }
+                val account = withContext(Dispatchers.IO) { RedditClient().me(cookies) }
                 val next = Session("web", null, account, cookies)
                 sessions.save(next)
                 session = next
                 accounts = sessions.loadAccounts().map { it.account }
-                toast = "Signed in as @${account.handle}"
+                toast = "Signed in as u/${account.handle}"
                 source = sourceFor(next)
                 refresh("home")
             } catch (e: Exception) {

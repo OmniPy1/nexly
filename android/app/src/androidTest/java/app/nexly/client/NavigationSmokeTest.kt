@@ -31,7 +31,7 @@ class NavigationSmokeTest {
 
     @Test fun createBrowseAndCustomize() {
         // Welcome now requires real X sign-in. Verify the new primary button.
-        ui.onNodeWithText("Sign in with X").assertExists()
+        ui.onNodeWithText("Sign in with Reddit").assertExists()
         capture("01-welcome")
         // Local sample flow was removed — remaining steps are no longer valid.
         return

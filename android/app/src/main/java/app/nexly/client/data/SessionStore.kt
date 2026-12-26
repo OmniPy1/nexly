@@ -7,7 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal fun accountKey(id: String): String {
-    require(id == "guest" || id.matches(Regex("[0-9]{1,20}|local-[a-zA-Z0-9-]{1,64}")))
+    require(id == "guest" || id.matches(Regex("[0-9]{1,20}|local-[a-zA-Z0-9-]{1,64}|[A-Za-z0-9_-]{2,40}")))
     return id
 }
 
@@ -58,7 +58,7 @@ internal class SessionStore(context: Context) {
                 require(row.getString("client") == clientKey(session))
                 require(when {
                     session.isLocal -> session.accessToken.isBlank()
-                    session.isWeb -> session.cookies?.contains("auth_token=") == true
+                    session.isWeb -> session.cookies?.let { it.contains("auth_token=") || it.contains("reddit_session=") } == true
                     else -> isConfigured && session.accessToken.isNotBlank()
                 })
                 session

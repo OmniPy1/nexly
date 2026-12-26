@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.nexly.client.theme.NexlyPalette
 
-private const val LOGIN_URL = "https://x.com/i/flow/login"
+private const val LOGIN_URL = "https://www.reddit.com/login"
 private const val CHROME_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
 /**
@@ -49,7 +49,7 @@ private const val CHROME_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWeb
 @Composable
 fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClose: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
-    var status by remember { mutableStateOf("Loading x.com…") }
+    var status by remember { mutableStateOf("Loading Reddit…") }
     var done by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val cookies = remember { CookieManager.getInstance() }
@@ -61,7 +61,7 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) { Text("Cancel", color = Color.White) }
             Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                Text("Sign in to X", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text("Sign in to Reddit", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(error ?: status, color = Color(0xFFAAAAAA), fontSize = 11.sp, maxLines = 2)
             }
             TextButton(onClick = {
@@ -116,7 +116,7 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
                             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                                 loading = true
                                 error = null
-                                status = "Loading ${url?.substringAfter("://")?.substringBefore("/") ?: "x.com"}…"
+                                status = "Loading ${url?.substringAfter("://")?.substringBefore("/") ?: "reddit.com"}…"
                                 poll(url)
                             }
 
@@ -128,7 +128,7 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
                             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                                 if (request.isForMainFrame) {
                                     loading = false
-                                    status = "Could not load x.com. Check your connection and try again."
+                                    status = "Could not load Reddit. Check your connection and try again."
                                 }
                             }
 
@@ -143,8 +143,8 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
                                 }
                                 status = when {
                                     url?.contains("/home") == true -> "Signed in. Waiting for cookies…"
-                                    jar.contains("auth_token=") -> "Almost there…"
-                                    else -> "Sign in with your X account below."
+                                    jar.contains("reddit_session=") -> "Almost there…"
+                                    else -> "Sign in with your Reddit account below."
                                 }
                                 handler.postDelayed({ poll(url) }, 900)
                             }
@@ -160,9 +160,9 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
 
 private fun cookieJar(): String {
     val manager = CookieManager.getInstance()
-    return listOf("https://x.com", "https://twitter.com", "https://mobile.x.com")
+    return listOf("https://www.reddit.com", "https://old.reddit.com")
         .mapNotNull { manager.getCookie(it) }
         .joinToString("; ")
 }
 
-private fun hasSession(jar: String) = jar.contains("auth_token=") && jar.contains("ct0=")
+private fun hasSession(jar: String) = jar.contains("reddit_session=") && jar.contains("ct0=")
