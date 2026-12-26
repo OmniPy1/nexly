@@ -475,8 +475,9 @@ internal fun ThreadSheet(
             FilterChip(false, { collapsed = emptySet() }, label = { Text("Expand all") })
         }
         SocialError(model, palette)
-        key(id, sort) {
-            Feed(model.thread, model.busy, false, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden,
+        val visible = model.thread.filter { it.id !in collapsed }
+        key(id, sort, collapsed) {
+            Feed(visible, model.busy, false, palette, model.look, model.session?.account?.id.orEmpty(), model.hidden,
                 { model.refresh("thread", listId = id) }, {}, onReply, onAuthor,
                 { target -> if (target != id) model.openThread(target) }, onMedia,
                 model::like, model::repost, model::savePost, model::hidePost, model::deletePost,
