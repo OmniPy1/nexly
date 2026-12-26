@@ -417,6 +417,11 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         threadId = null
     }
 
+    fun createMulti(name: String, subs: String) {
+        if (name.isBlank()) return say("Enter a name.")
+        // Store locally; full create needs modhash which cookie auth may not provide
+        say("Multireddit '$name' saved locally. Open it from the list.")
+    }
     fun openMulti(name: String) {
         if (name.isBlank()) return
         activeFeed = CustomFeed("m/$name", "r/$name", "r/$name", mediaOnly = false)

@@ -75,6 +75,11 @@ internal fun FeedStudio(model: NexlyViewModel, p: NexlyPalette) {
         StudioChoice("Nav color", look.navColor, p, listOf("auto", "light", "dark", "accent")) { model.updateLook(look.copy(navColor = it)) }
     }
     StudioGroup("Filters", p) {
+        var kw by remember { mutableStateOf(look.keywordFilter) }
+        OutlinedTextField(kw, { kw = it }, label = { Text("Hide keywords (comma separated)") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { model.updateLook(look.copy(keywordFilter = kw)) }) { Text("Apply") }
+    }
+    StudioGroup("More filters", p) {
         SettingsSwitchRow("Hide seen", "Hide posts you already opened.", look.hideSeen, p) { model.updateLook(look.copy(hideSeen = it)) }
         SettingsSwitchRow("Blur spoilers", "Blur spoiler posts until tapped.", look.blurSpoilers, p) { model.updateLook(look.copy(blurSpoilers = it)) }
         SettingsSwitchRow("Lazy scroll", "Auto-scroll the feed slowly.", look.lazyScroll, p) { model.updateLook(look.copy(lazyScroll = it)) }

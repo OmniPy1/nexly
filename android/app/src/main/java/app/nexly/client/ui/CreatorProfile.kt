@@ -467,10 +467,12 @@ internal fun ThreadSheet(
     Column(Modifier.fillMaxSize().background(palette.ink)) {
         SheetHeading("Conversation", palette, model::closeThread)
         var sort by remember { mutableStateOf("best") }
+        var collapsed by remember { mutableStateOf(setOf<String>()) }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("best", "top", "new", "controversial").forEach { s ->
                 FilterChip(sort == s, { sort = s }, label = { Text(s.replaceFirstChar { it.uppercase() }) })
             }
+            FilterChip(false, { collapsed = emptySet() }, label = { Text("Expand all") })
         }
         SocialError(model, palette)
         key(id, sort) {

@@ -117,8 +117,13 @@ internal fun Feed(
     header: (@Composable () -> Unit)? = null,
 ) {
     val muted = LocalMuted.current
-    val rows by remember(posts, hidden, muted) {
-        derivedStateOf { posts.distinctBy { it.id }.filter { it.id !in hidden && !muted(it) } }
+    val rows by remember(posts, hidden, muted, look.keywordFilter) {
+        derivedStateOf {
+            val keys = look.keywordFilter.split(",").map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+            posts.distinctBy { it.id }.filter { p ->
+                p.id !in hidden && !muted(p) && (keys.isEmpty() || keys.none { p.text.lowercase().contains(it) })
+            }
+        }
     }
     val listState = rememberLazyListState()
     if (look.lazyScroll && rows.isNotEmpty()) {

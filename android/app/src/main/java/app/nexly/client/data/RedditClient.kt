@@ -208,8 +208,10 @@ internal class RedditClient {
         val preview = bestUrl ?: sourceUrl
         val rv = data.optJSONObject("media")?.optJSONObject("reddit_video")
             ?: data.optJSONObject("secure_media")?.optJSONObject("reddit_video")
-        val video = rv?.optString("hls_url")?.takeIf { it.startsWith("http") }
-            ?: rv?.optString("fallback_url")
+        // Prefer HLS (includes audio). Fall back to fallback_url.
+        val hls = rv?.optString("hls_url")?.takeIf { it.startsWith("http") }
+        val fb = rv?.optString("fallback_url")?.takeIf { it.startsWith("http") }
+        val video = hls ?: fb
         if (!data.optBoolean("over_18") || showNsfw) {
             when {
                 !video.isNullOrBlank() -> media.add(MediaItem("video", video, preview ?: thumb, canDownload = true))
