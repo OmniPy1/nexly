@@ -24,7 +24,7 @@ Use JDK 17, Android SDK platform 35, build tools 35.0.0 and Gradle 8.11.1. With 
 gradle testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest lintDebug
 ```
 
-Use an empty test emulator for `gradle connectedDebugAndroidTest`. The UI scenario expects a fresh installation and creates a local test profile. The Actions workflow verifies signatures and package metadata and runs on an API 35 emulator. See [implementation status](docs/IMPLEMENTATION.md) for run evidence and gaps.
+Use an empty test emulator for `gradle connectedDebugAndroidTest`. The UI scenario expects a fresh installation and creates a local test profile. The Actions workflow verifies signatures and package metadata and runs on API 28, 35 and 37 emulators. See [implementation status](docs/IMPLEMENTATION.md) for run evidence and gaps.
 
 | Variant | Application ID | Signing |
 |---|---|---|
