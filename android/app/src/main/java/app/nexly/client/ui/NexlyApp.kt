@@ -190,9 +190,24 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
                             if (model.offline) Text("Offline · last saved timeline", color = p.muted, fontSize = 13.sp,
                                 modifier = Modifier.padding(horizontal = 16.dp))
                             Box(Modifier.weight(1f)) {
-                                holder.SaveableStateProvider(tab) {
-                                    Timeline(model, session, tab, p, search, { search = it }, toSearch, pick,
-                                        onReply, openAuthor, toMedia)
+                                androidx.compose.animation.AnimatedContent(
+                                    targetState = tab,
+                                    transitionSpec = {
+                                        if (look.reduceMotion) {
+                                            androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                        } else {
+                                            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) +
+                                                androidx.compose.animation.slideInHorizontally { it / 8 }) togetherWith
+                                            (androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)) +
+                                                androidx.compose.animation.slideOutHorizontally { -it / 8 })
+                                        }
+                                    },
+                                    label = "tab"
+                                ) { currentTab ->
+                                    holder.SaveableStateProvider(currentTab) {
+                                        Timeline(model, session, currentTab, p, search, { search = it }, toSearch, pick,
+                                            onReply, openAuthor, toMedia)
+                                    }
                                 }
                             }
                         }
