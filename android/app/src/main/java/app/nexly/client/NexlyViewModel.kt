@@ -47,7 +47,11 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     private val owner get() = session?.account?.id ?: "guest"
     private var store = LocalStore(app, owner)
     private fun sourceFor(current: Session?): Network =
-        if (current?.isLocal == true) LocalNetwork(getApplication<android.app.Application>(), current.account) else client
+        when {
+            current?.isLocal == true -> LocalNetwork(getApplication<android.app.Application>(), current.account)
+            current?.isWeb == true && !current.cookies.isNullOrBlank() -> WebNetwork(current.cookies!!)
+            else -> client
+        }
     private var source = sourceFor(session)
     val xConfigured get() = isConfigured && sessions.available
     val canQuote get() = session?.isLocal == true || (xConfigured && BuildConfig.X_ENTERPRISE)
