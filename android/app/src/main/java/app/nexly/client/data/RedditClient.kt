@@ -37,7 +37,7 @@ internal class RedditClient {
         }
     }
 
-    private fun get(path: String, cookies: String): JSONObject = JSONObject(httpGet(path, cookies))
+    internal fun get(path: String, cookies: String): JSONObject = JSONObject(httpGet(path, cookies))
 
     private fun post(path: String, cookies: String, form: FormBody): JSONObject {
         val req = Request.Builder()
