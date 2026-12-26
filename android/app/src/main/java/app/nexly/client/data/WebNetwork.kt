@@ -10,9 +10,15 @@ internal class WebNetwork(private val cookies: String) : Network {
     }
     override fun user(token: String, id: String): Account = web.user(cookies, id)
     override fun home(token: String, userId: String, page: String?): Page = web.home(cookies, page)
-    override fun mentions(token: String, userId: String, page: String?): Page = web.search(cookies, "@me", page)
+    override fun mentions(token: String, userId: String, page: String?): Page {
+        val handle = runCatching { me(token).handle }.getOrNull()?.takeIf { it.isNotBlank() } ?: return Page()
+        return web.search(cookies, "@$handle", page)
+    }
     override fun bookmarks(token: String, userId: String, page: String?): Page = web.bookmarks(cookies, page)
-    override fun search(token: String, query: String, page: String?, filter: String): Page = web.search(cookies, query, page)
+    override fun search(token: String, query: String, page: String?, filter: String): Page {
+        val product = if (filter == "Top") "Top" else "Latest"
+        return web.search(cookies, query, page, product)
+    }
     override fun userTweets(token: String, userId: String, page: String?): Page = web.userTweets(cookies, userId, page)
     override fun lists(token: String, userId: String): List<NList> = emptyList()
     override fun listPosts(token: String, listId: String, page: String?): Page = web.listPosts(cookies, listId, page)
