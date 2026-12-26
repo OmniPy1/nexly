@@ -280,14 +280,7 @@ private fun Sheet(open: Boolean, p: NexlyPalette, hidden: Boolean = false, conte
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).enter()) { content() }
 }
 
-@Composable
-internal fun Avatar(url: String?, label: String, size: androidx.compose.ui.unit.Dp, palette: NexlyPalette, modifier: Modifier = Modifier) {
-    Box(modifier.size(size).clip(CircleShape).background(Brush.linearGradient(listOf(palette.raised, palette.haze.copy(.6f)))),
-        contentAlignment = Alignment.Center) {
-        Text(label.firstOrNull()?.uppercase() ?: "·", color = palette.text, fontWeight = FontWeight.SemiBold)
-        if (!url.isNullOrBlank()) AsyncImage(mediaRequest(url), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    }
-}
+
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -304,12 +297,7 @@ internal fun ChoiceRow(values: List<String>, current: String, palette: NexlyPale
     }
 }
 
-@Composable
-internal fun fieldColors(palette: NexlyPalette) = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = palette.text, unfocusedTextColor = palette.text, cursorColor = palette.accent,
-    focusedBorderColor = palette.accent, unfocusedBorderColor = palette.line,
-    focusedPlaceholderColor = palette.muted, unfocusedPlaceholderColor = palette.muted,
-)
+
 
 @Composable
 internal fun Modifier.bounce(onClick: () -> Unit): Modifier {
