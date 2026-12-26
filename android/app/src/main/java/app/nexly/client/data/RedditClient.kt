@@ -184,8 +184,25 @@ internal class RedditClient {
         val media = mutableListOf<MediaItem>()
         val url = data.optString("url")
         val thumb = data.optString("thumbnail").takeIf { it.startsWith("http") }
-        val preview = data.optJSONObject("preview")?.optJSONArray("images")?.optJSONObject(0)
-            ?.optJSONObject("source")?.optString("url")?.replace("&", "&")?.takeIf { it.startsWith("http") }
+        val imageObj = data.optJSONObject("preview")?.optJSONArray("images")?.optJSONObject(0)
+        val sourceUrl = imageObj?.optJSONObject("source")?.optString("url")
+            ?.replace("&", "&")?.takeIf { it.startsWith("http") }
+        // Prefer a high-res variant from the resolutions list (closest to 1280px wide)
+        val resolutions = imageObj?.optJSONArray("resolutions")
+        var bestUrl: String? = null
+        var bestW = 0
+        if (resolutions != null) {
+            for (i in 0 until resolutions.length()) {
+                val r = resolutions.optJSONObject(i) ?: continue
+                val w = r.optInt("width")
+                val u = r.optString("url").replace("&", "&")
+                if (u.startsWith("http") && w in 800..1600 && w > bestW) {
+                    bestUrl = u
+                    bestW = w
+                }
+            }
+        }
+        val preview = bestUrl ?: sourceUrl
         val video = data.optJSONObject("media")?.optJSONObject("reddit_video")?.optString("fallback_url")
             ?: data.optJSONObject("secure_media")?.optJSONObject("reddit_video")?.optString("fallback_url")
         if (!data.optBoolean("over_18") || showNsfw) {
