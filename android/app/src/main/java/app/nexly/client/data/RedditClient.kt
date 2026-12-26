@@ -23,11 +23,16 @@ internal class RedditClient {
             .url(url)
             .header("User-Agent", UA)
             .header("Cookie", jar(cookies))
-            .header("Accept", "application/json")
+            .header("Accept", "application/json, text/plain, */*")
+            .header("Accept-Language", "en-US,en;q=0.9")
+            .header("Referer", "https://www.reddit.com/")
             .build()
         http.newCall(req).execute().use { res ->
             val body = res.body?.string().orEmpty()
-            if (!res.isSuccessful) throw IllegalStateException("Reddit ${res.code}: ${body.take(160)}")
+            if (!res.isSuccessful) {
+                val msg = if (body.contains("<html") || body.contains("<body")) "Reddit blocked this request (${res.code}). Try again." else "Reddit ${res.code}: ${body.take(80)}"
+                throw IllegalStateException(msg)
+            }
             return body
         }
     }
@@ -226,7 +231,7 @@ internal class RedditClient {
     private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
 
     companion object {
-        private const val UA = "Nexly/1.0 (Android; personal Reddit client)"
+        private const val UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
 
         fun essential(raw: String): String? {
             val parts = raw.split(";").map { it.trim() }.filter { it.isNotBlank() }

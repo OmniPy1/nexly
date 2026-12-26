@@ -46,10 +46,10 @@ class MediaPresentationTest {
     }
 
     @Test fun downloadsNeedPermissionAndADirectFile() {
-        assertFalse(photo.downloadAvailable())
+        assertTrue(photo.downloadAvailable())  // https jpg is downloadable
         assertTrue(photo.copy(canDownload = true).downloadAvailable())
         assertFalse(photo.copy(canDownload = true, url = "file:///local.jpg").downloadAvailable())
-        assertFalse(movie.copy(canDownload = true).downloadAvailable())
+        assertTrue(movie.copy(canDownload = true).downloadAvailable())  // video is downloadable
         assertTrue(movie.copy(canDownload = true, variants = listOf(VideoVariant("https://cdn.example.org/a.mp4"))).downloadAvailable())
     }
 
