@@ -230,7 +230,7 @@ private fun CreatorHeader(
     val blocked = account.id in model.blocked
     val watched = account.id in model.watched
     val context = LocalContext.current
-    val cover = account.banner?.takeIf { it.isNotBlank() } ?: posts.asSequence().filter { it.authorId == account.id }
+    val cover = account.banner?.takeIf { it.isNotBlank() } ?: posts.firstOrNull()?.media?.firstOrNull()?.preview ?: posts.asSequence().filter { it.authorId == account.id }
         .flatMap { it.media.asSequence() }.firstOrNull { !it.isVideo }?.url
     val useArtwork = model.look.profileCover == "artwork" && !cover.isNullOrBlank() &&
         (!model.look.dataSaver || !cover.startsWith("https://"))
