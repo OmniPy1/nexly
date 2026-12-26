@@ -1,0 +1,138 @@
+name: Nexly device compatibility
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Verified Nexly Android build run ID on this branch
+        required: true
+  push:
+    branches: ['codex/nexly-studio']
+    paths: ['.github/workflows/device-compatibility.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [28, 35]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Identify a build of this Android source tree
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ inputs.build }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ID" ]]; then
+            ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-apk.yml/runs?branch=$GITHUB_REF_NAME&event=push&per_page=1" --jq '.workflow_runs[0].id')
+          fi
+          [[ "$ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID")
+          jq -e --arg branch "$GITHUB_REF_NAME" --arg repo "$GITHUB_REPOSITORY" '.path == ".github/workflows/build-apk.yml" and .head_repository.full_name == $repo and .head_branch == $branch and (.event == "push" or .event == "workflow_dispatch")' <<< "$run"
+          source=$(jq -r '.head_sha' <<< "$run")
+          git merge-base --is-ancestor "$source" HEAD
+          git diff --exit-code --quiet "$source" HEAD -- android
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: Nexly-Android
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.build.outputs.id }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: instrumentation
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.build.outputs.id }}
+      - uses: android-actions/setup-android@v4
+      - name: Check APK digests and prepare emulator
+        env:
+          API: ${{ matrix.api }}
+          SOURCE: ${{ steps.build.outputs.source }}
+        run: |
+          set -euo pipefail
+          test "$(head -n1 BUILD.txt)" = "$SOURCE"
+          sha256sum -c SHA256SUMS.txt
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          image="system-images;android-${API};google_apis;x86_64"
+          sdkmanager --install "emulator" "platform-tools" "$image" >/dev/null
+          echo no | avdmanager create avd --name nexlyqa --force --package "$image" --device pixel_4
+          mkdir -p screenshots
+          "$ANDROID_HOME/emulator/emulator" -avd nexlyqa -gpu software -memory 3072 -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none >device-boot.txt 2>&1 &
+          emu=$!
+          adb start-server
+          for i in $(seq 1 80); do
+            if ! kill -0 "$emu" 2>/dev/null; then tail -50 device-boot.txt; exit 1; fi
+            if [[ "$(timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then exit 0; fi
+            sleep 2
+          done
+          tail -50 device-boot.txt
+          exit 1
+      - name: Verify release launch
+        run: |
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell wm size 720x1600
+          adb shell wm density 280
+          adb install Nexly-release-preview.apk
+          adb shell am start -W app.nexly.client.preview/app.nexly.client.MainActivity
+          sleep 5
+          adb shell pidof app.nexly.client.preview
+          adb exec-out screencap -p > welcome.png
+          adb shell am force-stop app.nexly.client.preview
+      - name: Verify debug and run on-device suite
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          adb install Nexly-debug.apk
+          adb install tests.apk
+          remote=/sdcard/Android/data/app.nexly.client.debug/files/screenshots
+          adb logcat -s TestRunner:I AndroidRuntime:E > test-runner.txt &
+          logpid=$!
+          (while adb shell true; do adb pull "$remote" . >/dev/null 2>&1 || true; sleep 6; done) &
+          watcher=$!
+          trap 'kill "$watcher" "$logpid" || true; adb pull "$remote" . || true' EXIT
+          timeout 350 adb shell am instrument -w app.nexly.client.debug.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+          grep -E 'OK \([0-9]+ tests?\)' result.txt
+      - name: Check cold restart and rotation
+        run: |
+          adb shell am force-stop app.nexly.client.debug
+          adb shell am start -W app.nexly.client.debug/app.nexly.client.MainActivity
+          sleep 5
+          adb exec-out screencap -p > screenshots/reopen.png
+          adb shell wm size 1200x1920
+          adb shell wm density 200
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 1
+          sleep 5
+          adb shell pidof app.nexly.client.debug
+          adb exec-out screencap -p > screenshots/wide.png
+      - name: Stop emulator
+        if: always()
+        run: |
+          timeout 15 adb exec-out screencap -p > last.png || true
+          timeout 15 adb emu kill || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-evidence-${{ matrix.api }}
+          path: |
+            BUILD.txt
+            welcome.png
+            result.txt
+            screenshots/
+            device-boot.txt
+            test-runner.txt
+            last.png
