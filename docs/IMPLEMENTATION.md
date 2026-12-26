@@ -64,3 +64,7 @@ A completed item means an implementation exists in this branch. Executed tests a
 | Nexly-debug.apk | `b11604969be2cce2ff04b2450a91c42d8c5893c272efeddb7131376b15b515a7` |
 
 The test suite runs on emulators with animations disabled. A successful check of a wide window does not measure a physical tablet. The release preview has a verified launch. The longer scripted journeys use the debug APK. The results do not validate all hardware, gesture and accessibility combinations or live X interactions.
+
+## Sign-in follow-up
+
+The owner clarified that the desired experience is to sign in with an existing X account as in QuaX. The prior Android workflow did not pass the OAuth build properties to Gradle. The follow-up connects public client configuration to the existing official sign-in flow. See [account linking](X-API.md#connecting-an-existing-x-identity). No X login, account conversion, transfer of local data or live API validation is claimed for the preview above.

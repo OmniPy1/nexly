@@ -12,6 +12,14 @@ Default builds run local profiles. These use on-device records, fictional portfo
 - Enable only approved permissions. For quotes, `X_ENTERPRISE` must also match the actual Enterprise authorization. New consent is needed if an existing grant lacks a requested scope.
 - Configure spending limits, credits, rate-limit behavior and reporting in the [Developer Console](https://console.x.com/). Test with controlled consenting accounts. Independently verify lifecycle, token rotation, deletion, X display and content-retention obligations, including private and removed content, before enabling live distribution.
 
+## Connecting an existing X identity
+
+QuaX uses its own in-app web login. It does not provide Nexly with a transferable OAuth grant. Do not import browser cookies, session files, access tokens or passwords from QuaX. A local Nexly profile never establishes ownership of a matching X handle.
+
+For a product with express permission, configure the public native app in the X Developer Console with the exact callback `nexly://callback`. Set the GitHub Actions repository variables `NEXLY_X_CLIENT_ID` (public client ID only) and `NEXLY_X_AUTHORIZED` (exactly `true` after approval). The Android workflow passes these into the existing Gradle properties and identifies the build mode in the job summary. A missing approval switch keeps the build local. Missing or malformed IDs fail an opted-in build. No client secret belongs in the app. Leave the variables unset for ordinary offline previews.
+
+Rebuild from the branch containing this workflow. In an authorized build, choose **Sign in with X** at setup or **Nexly Labs → Accounts → Add X account**. Select the intended account on X. Nexly validates the callback and reads the signed-in user from `GET /2/users/me` before activating that numeric account ID. Verify the handle in the account switcher before posting. Local example data, posts and drafts remain separate. Previously downloaded APKs cannot acquire these settings later.
+
 ## What the native adapter can request
 
 The table describes source support in an authorized build. Every X row awaits real entitlement and integration testing. Per-user limits are examples per 15 minutes unless noted. X may enforce additional app, product, daily or account limits. Read the [rate table](https://docs.x.com/x-api/fundamentals/rate-limits) and the headers for the live grant.

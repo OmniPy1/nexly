@@ -34,7 +34,32 @@ jobs:
       - name: Compile and test
         id: compilation
         working-directory: android
-        run: gradle testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
+        env:
+          NEXLY_X_AUTHORIZED: ${{ vars.NEXLY_X_AUTHORIZED }}
+          NEXLY_X_CLIENT_ID: ${{ vars.NEXLY_X_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          export ORG_GRADLE_PROJECT_X_AUTHORIZED=false
+          export ORG_GRADLE_PROJECT_X_CLIENT_ID=""
+          case "$NEXLY_X_AUTHORIZED" in
+            true)
+              if [[ ! "$NEXLY_X_CLIENT_ID" =~ ^[a-zA-Z0-9_-]{6,200}$ ]]; then
+                echo "::error::Set the public OAuth 2.0 client ID for the approved native app."
+                exit 1
+              fi
+              export ORG_GRADLE_PROJECT_X_CLIENT_ID="$NEXLY_X_CLIENT_ID"
+              export ORG_GRADLE_PROJECT_X_AUTHORIZED=true
+              echo "X sign-in configured. Live login is not tested by CI." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            false|"")
+              echo "On-device preview. X sign-in disabled." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              echo "::error::NEXLY_X_AUTHORIZED must be true, false or unset."
+              exit 1
+              ;;
+          esac
+          gradle testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
       - name: Verify packages and signing certificates
         run: |
           set -euo pipefail
