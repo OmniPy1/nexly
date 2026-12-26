@@ -2,7 +2,7 @@ package app.nexly.client.data
 
 /** Adapts RedditClient to the Network interface used by the existing UI. */
 internal class RedditNetwork(private val cookies: String, showNsfw: Boolean = true) : Network {
-    private val reddit = RedditClient().also { it.showNsfw = showNsfw }
+    internal val reddit = RedditClient().also { it.showNsfw = showNsfw }
 
     override fun me(token: String): Account = reddit.me(cookies)
     override fun user(token: String, id: String): Account = reddit.user(cookies, id.removePrefix("@").removePrefix("u/"))

@@ -51,7 +51,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     private fun sourceFor(current: Session?): Network =
         when {
             current?.isLocal == true -> LocalNetwork(getApplication<android.app.Application>(), current.account)
-            current?.isWeb == true && !current.cookies.isNullOrBlank() -> RedditNetwork(current.cookies!!, look.showNsfw)
+            current?.isWeb == true && !current.cookies.isNullOrBlank() -> RedditNetwork(current.cookies!!, look.showNsfw).also { it.reddit.nsfwOverride = ::nsfwFor }
             else -> client
         }
     private var source = sourceFor(session)

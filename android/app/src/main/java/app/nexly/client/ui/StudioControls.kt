@@ -56,6 +56,14 @@ internal fun FeedStudio(model: NexlyViewModel, p: NexlyPalette) {
         SettingsNavRow("Show hidden posts", "Unhide all ${model.hidden.size} posts on this profile", Icons.Outlined.Visibility, p, model::clearHidden)
     }
     StudioGroup("Mute rules", p) { MutesPanel(model, p) }
+    StudioGroup("Albums", p) {
+        var name by remember { mutableStateOf("") }
+        OutlinedTextField(name, { name = it }, label = { Text("New album") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { if (name.isNotBlank()) { model.createAlbum(name); name = "" } }) { Text("Create") }
+        model.albums.forEach { album ->
+            Text("${album.name} (${album.postIds.size})", color = p.text, modifier = Modifier.padding(vertical = 4.dp))
+        }
+    }
     StudioGroup("Filters", p) {
         SettingsSwitchRow("Hide seen", "Hide posts you already opened.", look.hideSeen, p) { model.updateLook(look.copy(hideSeen = it)) }
         SettingsSwitchRow("Blur spoilers", "Blur spoiler posts until tapped.", look.blurSpoilers, p) { model.updateLook(look.copy(blurSpoilers = it)) }

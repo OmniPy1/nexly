@@ -68,7 +68,7 @@ internal class RedditClient {
         return accountFrom(data)
     }
 
-    fun listing(cookies: String, path: String, after: String?): Page {
+    fun listing(cookies: String, path: String, after: String?, nsfwOverride: ((String) -> Boolean)? = null): Page {
         val q = buildString {
             append(path)
             append(if (path.contains('?')) '&' else '?')
@@ -83,7 +83,9 @@ internal class RedditClient {
             val child = children.optJSONObject(i) ?: return@mapNotNull null
             val kind = child.optString("kind")
             val data = child.optJSONObject("data") ?: return@mapNotNull null
-            if (data.optBoolean("over_18") && !showNsfw) return@mapNotNull null
+            val sub = data.optString("subreddit_name_prefixed").ifBlank { "r/" + data.optString("subreddit") }
+            val allowNsfw = this.nsfwOverride?.invoke(sub) ?: showNsfw
+            if (data.optBoolean("over_18") && !allowNsfw) return@mapNotNull null
             when (kind) {
                 "t3" -> postFrom(data)
                 "t4" -> messageFrom(data)
