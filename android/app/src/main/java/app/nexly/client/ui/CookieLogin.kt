@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,14 +43,14 @@ private const val CHROME_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWeb
 /**
  * QuaX-style login. Opens the real x.com login, waits until the session cookies exist,
  * then hands them back so Nexly can leave the X page and use its own screens.
- * A Done button forces the handoff if auto-detect does not fire.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClose: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
-    var status by remember { mutableStateOf("Sign in on x.com. Nexly returns when the session is ready.") }
+    var status by remember { mutableStateOf("Loading x.com…") }
     var done by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
     val cookies = remember { CookieManager.getInstance() }
     val handler = remember { Handler(Looper.getMainLooper()) }
     DisposableEffect(Unit) {
@@ -58,12 +60,12 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
             cookies.flush()
         }
     }
-    Column(Modifier.fillMaxSize().background(palette.ink).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onClose) { Text("Cancel", color = palette.accent) }
-            Column(Modifier.weight(1f)) {
-                Text("Sign in to X", color = palette.text, fontWeight = FontWeight.SemiBold)
-                Text(status, color = palette.muted, fontSize = 11.sp)
+    Column(Modifier.fillMaxSize().background(Color(0xFF111111)).statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onClose) { Text("Cancel", color = Color.White) }
+            Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                Text("Sign in to X", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(error ?: status, color = Color(0xFFAAAAAA), fontSize = 11.sp, maxLines = 2)
             }
             TextButton(onClick = {
                 val jar = cookies.getCookie("https://x.com").orEmpty()
@@ -71,22 +73,24 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
                     done = true
                     onCookies(jar)
                 } else {
-                    status = "Not signed in yet. Finish on x.com, then tap Done."
+                    status = "Not signed in yet. Finish on the page, then tap Done."
                 }
-            }) { Text("Done", color = palette.accent) }
+            }) { Text("Done", color = Color.White) }
         }
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = palette.accent, trackColor = palette.raised)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color.White, trackColor = Color(0xFF333333))
+        Box(Modifier.weight(1f).fillMaxWidth().background(Color.White)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { context ->
                     cookies.setAcceptCookie(true)
                     WebView(context).apply {
+                        setBackgroundColor(android.graphics.Color.WHITE)
                         cookies.setAcceptThirdPartyCookies(this, true)
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.cacheMode = WebSettings.LOAD_DEFAULT
                         settings.userAgentString = CHROME_UA
+                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                         webViewClient = object : WebViewClient() {
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                                 val host = request.url.host.orEmpty()
@@ -95,12 +99,20 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
 
                             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                                 loading = true
+                                error = null
                                 poll(url)
                             }
 
                             override fun onPageFinished(view: WebView, url: String?) {
                                 loading = false
                                 poll(url)
+                            }
+
+                            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                                if (request.isForMainFrame) {
+                                    loading = false
+                                    status = "Could not load x.com. Check your connection and try again."
+                                }
                             }
 
                             private fun poll(url: String?) {
@@ -112,13 +124,12 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
                                     onCookies(jar)
                                     return
                                 }
-                                val onHome = url?.contains("/home") == true || url?.contains("x.com/") == true && !url.contains("/login") && !url.contains("/flow")
                                 status = when {
-                                    onHome -> "Signed in on X. Waiting for cookies…"
-                                    jar.contains("auth_token=") -> "Almost there. Waiting for full session…"
-                                    else -> "Sign in with your X account on the page below."
+                                    url?.contains("/home") == true -> "Signed in. Waiting for cookies…"
+                                    jar.contains("auth_token=") -> "Almost there…"
+                                    else -> "Sign in with your X account below."
                                 }
-                                handler.postDelayed({ poll(url) }, 800)
+                                handler.postDelayed({ poll(url) }, 900)
                             }
                         }
                         loadUrl(LOGIN_URL)
@@ -126,6 +137,9 @@ fun CookieLoginScreen(palette: NexlyPalette, onCookies: (String) -> Unit, onClos
                 },
                 onRelease = { it.destroy() },
             )
+            if (loading) {
+                CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color(0xFF111111))
+            }
         }
     }
 }
