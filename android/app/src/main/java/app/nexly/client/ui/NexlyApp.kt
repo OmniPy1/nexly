@@ -197,9 +197,19 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
                             if (model.offline) Text("Offline · last saved timeline", color = p.muted, fontSize = 13.sp,
                                 modifier = Modifier.padding(horizontal = 16.dp))
                             Box(Modifier.weight(1f)) {
-                                holder.SaveableStateProvider(tab) {
-                                    Timeline(model, session, tab, p, search, { search = it }, toSearch, pick,
-                                        onReply, openAuthor, toMedia)
+                                if (tab in mainTabs) {
+                                    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                                        val pageTab = mainTabs.getOrElse(page) { "home" }
+                                        holder.SaveableStateProvider(pageTab) {
+                                            Timeline(model, session, pageTab, p, search, { search = it }, toSearch, pick,
+                                                onReply, openAuthor, toMedia)
+                                        }
+                                    }
+                                } else {
+                                    holder.SaveableStateProvider(tab) {
+                                        Timeline(model, session, tab, p, search, { search = it }, toSearch, pick,
+                                            onReply, openAuthor, toMedia)
+                                    }
                                 }
                             }
                         }
