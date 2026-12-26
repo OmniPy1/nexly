@@ -16,9 +16,6 @@ import android.view.WindowManager
 import app.nexly.client.theme.NexlyTheme
 import app.nexly.client.theme.rememberPalette
 import app.nexly.client.ui.NexlyApp
-import coil.ImageLoader
-import coil.Coil
-import coil.ImageLoader
 import okhttp3.OkHttpClient
 
 class MainActivity : ComponentActivity() {
