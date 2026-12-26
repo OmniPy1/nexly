@@ -120,7 +120,7 @@ internal fun MediaStudio(model: NexlyViewModel, p: NexlyPalette) {
     val look = model.look
     StudioGroup("Viewing", p) {
         StudioChoice("Multiple photos", look.mediaGrid, p, listOf("grid", "carousel", "stack")) { model.updateLook(look.copy(mediaGrid = it)) }
-        StudioChoice("Video quality", look.videoQuality, p, listOf("best", "medium", "low")) { model.updateLook(look.copy(videoQuality = it)) }
+        if (model.session?.isLocal == false) StudioChoice("Video quality", look.videoQuality, p, listOf("best", "medium", "low")) { model.updateLook(look.copy(videoQuality = it)) }
         StudioChoice("Autoplay", look.autoPlay, p, listOf("always", "wifi", "never")) { model.updateLook(look.copy(autoPlay = it)) }
         SettingsSwitchRow("Data Saver", "Limit media previews.", look.dataSaver, p) { model.updateLook(look.copy(dataSaver = it)) }
     }
@@ -248,21 +248,21 @@ internal fun PerformanceStudio(model: NexlyViewModel, p: NexlyPalette) {
     }
     StudioGroup("Display preference", p) {
         val hz = (listOf(30, 60, 90, 120, 144, 165, look.panelHz).filter { it <= look.panelHz } + look.fps).distinct().sorted()
-        StudioChoice("Target refresh rate (Hz)", look.fps.toString(), p, hz.map(Int::toString)) {
-            model.updateLook(look.copy(fps = it.toInt()))
+        StudioChoice("Target refresh rate (Hz)", if (look.autoRefresh) "auto" else look.fps.toString(), p, listOf("auto") + hz.map(Int::toString)) {
+            model.updateLook(look.copy(fps = it.toIntOrNull() ?: look.panelHz, autoRefresh = it == "auto"))
         }
         val conservative = look.lowRam || power.isPowerSaveMode || memory.lowMemory
         val target = if (conservative) minOf(60, look.panelHz) else look.panelHz
         StudioNote("Android chooses the available rate. The display, other apps and battery limits affect actual frame rate.", p)
         StudioButton("Match this device · $target Hz", p) {
-            model.updateLook(look.copy(fps = target, smoothness = if (conservative) "calm" else if (target >= 90) "fluid" else "balanced"))
+            model.updateLook(look.copy(fps = target, autoRefresh = !conservative, smoothness = if (conservative) "calm" else if (target >= 90) "fluid" else "balanced"))
         }
     }
     StudioGroup("Battery & network", p) {
         SettingsSwitchRow("Data Saver", "Limit automatic media loading.", look.dataSaver, p) { model.updateLook(look.copy(dataSaver = it)) }
         SettingsSwitchRow("Reduce motion", "Limit animation work.", look.reduceMotion, p) { model.updateLook(look.copy(reduceMotion = it)) }
         StudioButton("Use battery-friendly settings", p) {
-            model.updateLook(look.copy(fps = minOf(60, look.panelHz), smoothness = "calm", autoPlay = "never",
+            model.updateLook(look.copy(fps = minOf(60, look.panelHz), autoRefresh = false, smoothness = "calm", autoPlay = "never",
                 reduceMotion = true, dataSaver = true, glass = false))
         }
     }

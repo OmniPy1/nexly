@@ -6,6 +6,41 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AppearanceTest {
+    @Test fun everyPortableToggleSurvivesBackupAndRestore() {
+        val original = Look()
+        val defaults = org.json.JSONObject(LookCodec.encode(original))
+        val toggles = Look::class.java.declaredFields.filter {
+            !java.lang.reflect.Modifier.isStatic(it.modifiers) &&
+                it.type == Boolean::class.javaPrimitiveType && it.name != "lowRam"
+        }
+        assertTrue(toggles.size >= 15)
+        for (field in toggles) {
+            val name = field.name
+            assertTrue(name, defaults.has(name))
+            val value = !defaults.getBoolean(name)
+            val changed = LookCodec.decode(org.json.JSONObject(defaults.toString()).put(name, value).toString())
+            assertNotEquals(name, original, changed)
+            assertEquals(name, value, org.json.JSONObject(LookCodec.encode(changed)).getBoolean(name))
+            assertEquals(name, changed, LookCodec.decode(LookCodec.encode(changed)))
+        }
+    }
+
+    @Test fun allSupportedLayoutsAndGesturePairsCanBeRestored() {
+        for (shortcut in listOf("messages", "saved", "trends", "labs"))
+            for (icons in listOf("outline", "rounded", "filled"))
+                for (position in listOf("left", "center", "right")) {
+                    val look = Look(navShortcut = shortcut, navIcons = icons, navPosition = position)
+                    assertEquals(look, LookCodec.decode(LookCodec.encode(look)))
+                }
+        val actions = listOf("save", "hide", "reply", "like", "none")
+        for (left in actions) for (right in actions) {
+            val look = Look(swipeLeft = left, swipeRight = right)
+            val result = runCatching { LookCodec.decode(LookCodec.encode(look)) }
+            if (left == right && left != "none") assertTrue(result.isFailure)
+            else assertEquals(look, result.getOrThrow())
+        }
+    }
+
     @Test fun paletteAndAccessibility() {
         val looks = themeChoices.map { (theme, _) -> paletteFor(Look(theme = theme)) }
         assertTrue(looks.map { it.name }.toSet().size >= 8)

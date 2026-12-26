@@ -10,6 +10,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CoreContractsTest {
+    @Test fun explicitRateSurvivesRestoringOnAFasterPanel() {
+        val manual = Look(autoRefresh = false, fps = 60, smoothness = "balanced")
+        val restored = LookCodec.decode(LookCodec.encode(manual)).forDevice(165, false)
+        assertEquals(60, restored.fps)
+        assertEquals("balanced", restored.smoothness)
+        assertEquals(165, restored.copy(autoRefresh = true).forDevice(165, false).fps)
+        assertEquals(60, Look().forDevice(165, true).fps)
+        assertEquals(48, Look().forDevice(48, true).fps)
+    }
+
     @Test fun pkceUsesRfc7636S256VectorAndSingleTimeBoundState() {
         val verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
         assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", codeChallenge(verifier))

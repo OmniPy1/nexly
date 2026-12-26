@@ -6,7 +6,7 @@ Nexly is a Kotlin and Jetpack Compose social reader and local photo journal. The
 
 1. Open the [Android workflow](https://github.com/OmniPy1/nexly/actions/workflows/build-apk.yml), select a successful run for this branch and download **Nexly-Android**. Extract the ZIP. Use **Nexly-release-preview.apk** for a non-debuggable test install. Check the included checksum and build record.
 2. Choose **Get started**, enter a display name, choose a palette and create a local profile. Your posts, replies, reactions, collections and other changes remain on this device.
-3. Tap a creator circle to explore their cover, biography, posts and gallery. Tap a photo for full screen. Double tap to zoom or use a pinch gesture. Tap the pencil to write your own post with an optional image and description.
+3. Tap a creator circle to explore their cover, biography, posts and gallery. Tap a photo for full screen. Double tap to zoom or use a pinch gesture. Tap the pencil to write your own post with an optional photo or MP4 and a description.
 4. Tap the layer icon for **Nexly Labs**. Open **Appearance** to change the whole app or **Navigation** to try a layout, save it and apply it. Use the account row to switch profiles. The avatar menu also leads to Saved, lists and trending topics.
 5. Use **Backup & recovery** before experimenting with packs. Configurations exclude credentials, posts, drafts and photos. Deleting a local profile removes its private data.
 

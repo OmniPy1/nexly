@@ -122,6 +122,7 @@ internal class SessionStore(context: Context) {
         accent = lookPrefs.getString("accent", "ice") ?: "ice",
         smoothness = lookPrefs.getString("smooth", "balanced") ?: "balanced",
         fps = lookPrefs.getInt("fps", 60),
+        autoRefresh = !lookPrefs.contains("fps"),
         panelHz = lookPrefs.getInt("panel", 60),
         glass = lookPrefs.getBoolean("glass", false),
         typeScale = lookPrefs.getString("type", "md") ?: "md",

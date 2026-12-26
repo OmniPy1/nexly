@@ -37,8 +37,17 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
     var reply by rememberSaveable { mutableStateOf(initialReply) }
     var quoteId by rememberSaveable { mutableStateOf(initialQuote) }
     var image by remember { mutableStateOf<ByteArray?>(null) }
+    var clip by remember { mutableStateOf<android.net.Uri?>(null) }
+    val attached = image != null || clip != null
     var mime by remember { mutableStateOf("image/jpeg") }
     var alt by remember { mutableStateOf("") }
+    val clipPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { selected ->
+        if (session.isLocal && selected?.scheme == "content") {
+            clip = selected
+            image = null
+            alt = ""
+        }
+    }
     var picking by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     var askClose by remember { mutableStateOf(false) }
@@ -69,7 +78,7 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
                     bytes to type
                 }
             }
-            result.onSuccess { image = it.first; mime = it.second; alt = "" }
+            result.onSuccess { clip = null; image = it.first; mime = it.second; alt = "" }
                 .onFailure { model.say("Choose a JPEG, PNG or WebP photo under 5 MB.") }
             picking = false
         }
@@ -81,10 +90,10 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
         }
         close()
     }
-    val back: () -> Unit = { if (!busy) { if (image != null) askClose = true else leave() } }
+    val back: () -> Unit = { if (!busy) { if (attached) askClose = true else leave() } }
     BackHandler(onBack = back)
     val send: () -> Unit = {
-        model.publish(text, reply, quoteId, draftId, image, mime, alt, me.id, done = close)
+        model.publish(text, reply, quoteId, draftId, image, mime, alt, me.id, clip = clip, done = close)
     }
     val count = text.codePointCount(0, text.length)
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState())
@@ -93,7 +102,7 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
             IconButton(onClick = back, enabled = !busy) { Icon(Icons.Outlined.Close, "Close composer") }
             Text(when { reply != null -> "Reply"; quoteId != null -> "Quote post"; else -> "New post" },
                 color = p.text, fontWeight = FontWeight.Bold, fontSize = 21.sp, modifier = Modifier.weight(1f))
-            Button(enabled = !busy && count <= 280 && (text.isNotBlank() || image != null),
+            Button(enabled = !busy && count <= 280 && (text.isNotBlank() || attached),
                 onClick = { if (session.isLocal) send() else confirm = true }) { Text(if (session.isLocal) "Post locally" else "Post") }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -118,8 +127,22 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
             OutlinedTextField(alt, { alt = it.take(1000) }, enabled = !busy, label = { Text("Describe the photo") },
                 modifier = Modifier.fillMaxWidth(), colors = fieldColors(p))
         }
+        clip?.let {
+            Text("MP4 selected · saved privately when posted", color = p.muted, fontSize = 14.sp)
+            OutlinedTextField(alt, { alt = it.take(1000) }, enabled = !busy, label = { Text("Describe the video") },
+                modifier = Modifier.fillMaxWidth(), colors = fieldColors(p))
+        }
+        if (session.isLocal && !attached) {
+            Row {
+                TextButton(enabled = !busy, onClick = { picker.launch("image/*") }) { Text("Add photo") }
+                TextButton(enabled = !busy, onClick = { clipPicker.launch("video/mp4") }) { Text("Add video") }
+            }
+            Text("One photo up to 5 MB or one MP4 up to 128 MB.", color = p.muted, fontSize = 13.sp)
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { if (image == null) picker.launch("image/*") else { image = null; alt = "" } }, enabled = !busy) {
+            if (clip != null) TextButton(enabled = !busy, onClick = { clip = null; alt = "" }) {
+                Text("Remove video")
+            } else if (!session.isLocal || attached) TextButton(onClick = { if (image == null) picker.launch("image/*") else { image = null; alt = "" } }, enabled = !busy) {
                 Text(if (image == null) "Add photo" else "Remove photo")
             }
             TextButton(onClick = back, enabled = !busy && text.isNotBlank()) { Text("Save draft") }
@@ -129,7 +152,7 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (!session.isLocal) Text("Count is approximate for links and emoji. X validates the final post.", color = p.muted, fontSize = 13.sp)
         model.error?.let { Text(it, color = p.danger) }
-        if (model.drafts.isNotEmpty() && text.isBlank() && image == null && reply == null && quoteId == null && !busy) {
+        if (model.drafts.isNotEmpty() && text.isBlank() && !attached && reply == null && quoteId == null && !busy) {
             Text("Drafts", color = p.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             model.drafts.forEach { draft ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surface).padding(10.dp),
@@ -147,6 +170,6 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
     }
     if (confirm) ConfirmStudio("Post as @${me.handle}?", "This sends the post and any attached photo to X.", "Post to X",
         { confirm = false }) { confirm = false; send() }
-    if (askClose) ConfirmStudio("Leave this photo behind?", "Drafts keep the text only. Your original photo stays on your device.",
+    if (askClose) ConfirmStudio("Remove the attachment?", "Drafts keep the text only. The original stays on your device.",
         "Close", { askClose = false }) { askClose = false; leave() }
 }

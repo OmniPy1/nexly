@@ -154,6 +154,7 @@ data class Look(
     val accent: String = "auto",
     val smoothness: String = "balanced",
     val fps: Int = 60,
+    val autoRefresh: Boolean = true,
     val panelHz: Int = 60,
     val glass: Boolean = true,
     val typeScale: String = "md",
@@ -211,3 +212,10 @@ data class Look(
     val secureScreen: Boolean = false,
     val experimentalFocus: Boolean = false,
 )
+
+/** Auto follows the active display. Leave a user's explicit rate and motion choices intact. */
+internal fun Look.forDevice(hz: Int, limited: Boolean): Look {
+    val panel = hz.coerceIn(30, 240)
+    return copy(panelHz = panel, lowRam = limited,
+        fps = if (!autoRefresh) fps else if (limited) minOf(panel, 60) else panel)
+}

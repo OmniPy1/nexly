@@ -20,7 +20,7 @@ The five supplied references set the direction for the native shell. The Nexly b
 | Navigation | Live layout, size, spacing, blur, opacity, icon family, shortcut, active label, saved layout and restore | StudioDesign.kt, FloatingNavigation.kt |
 | Feed | Density, flat or raised posts, action layout, creator strip, media order, captions, muting and hidden posts | StudioControls.kt, Social.kt |
 | Gestures | Left and right actions, threshold preview, double tap and feedback. A live action cannot occupy both directions. | StudioControls.kt, Social.kt |
-| Media | Layout, video quality, autoplay, Data Saver, image cache, eligible downloads | StudioControls.kt, MediaViewer.kt, DownloadSheet.kt |
+| Media | Layout, local MP4 support, stream quality when available, autoplay, Data Saver, image cache, eligible downloads | StudioControls.kt, MediaViewer.kt, DownloadSheet.kt |
 | Accounts | Local identity, cover mode, account switcher, local editor and sign-out | StudioHub.kt, StudioProfile.kt |
 | Privacy | Screen capture protection, system controls, history and cache | StudioControls.kt |
 | Performance | Memory, display and power diagnostics, refresh target, reduced motion and saving mode | StudioControls.kt |

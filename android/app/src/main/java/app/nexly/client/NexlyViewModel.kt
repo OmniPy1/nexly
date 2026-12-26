@@ -483,12 +483,13 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         }
     }
 
-    fun publish(text: String, replyTo: String?, quoteOf: String? = null, draftId: String? = null, image: ByteArray? = null, mime: String = "image/jpeg", altText: String = "", expectedAccountId: String = owner, done: () -> Unit) {
+    fun publish(text: String, replyTo: String?, quoteOf: String? = null, draftId: String? = null, image: ByteArray? = null, mime: String = "image/jpeg", altText: String = "", expectedAccountId: String = owner, clip: Uri? = null, done: () -> Unit) {
         val current = session ?: return
         if (owner != expectedAccountId) return say("Account changed. Reopen the composer.")
         if (altText.length > 1000) return say("Image descriptions are limited to 1,000 characters.")
         val body = text.trim()
-        if (body.isBlank() && image == null) return
+        if (body.isBlank() && image == null && clip == null) return
+        if (clip != null && (!current.isLocal || image != null)) return say("Clips can only be posted to a local profile.")
         if (quoteOf != null && !canQuote) return say("Quote posts on X require Enterprise access.")
         if (draftId != null && drafts.none { it.id == draftId }) return say("This draft is unavailable in this account.")
         if (image != null && (image.size !in 1..5_000_000 || mime !in listOf("image/jpeg", "image/png", "image/webp"))) {
@@ -499,7 +500,10 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
             publishing = true
             try {
                 request(retry = false) { api, active ->
-                    api.post(active.accessToken, body, replyTo, quoteOf, image, mime, altText)
+                    if (clip != null) {
+                        check(active.isLocal && api is LocalNetwork)
+                        api.postVideo(body, replyTo, quoteOf, clip, altText)
+                    } else api.post(active.accessToken, body, replyTo, quoteOf, image, mime, altText)
                 }
                 if (draftId != null) deleteDraft(draftId)
                 toast = if (current.isLocal) "Posted on this device" else "Posted on X"
@@ -638,22 +642,13 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
             savedReady = false
             savedMore = false
         }
-        look = next
-        sessions.saveLook(owner, next)
+        look = next.forDevice(next.panelHz, next.lowRam)
+        sessions.saveLook(owner, look)
     }
 
     /** Tunes motion to the panel refresh rate and to low-RAM phones. */
     fun noteDevice(hz: Int, lowRam: Boolean) {
-        val detected = hz.coerceIn(30, 240)
-        val fpsWasAuto = look.fps == nearest(look.panelHz)
-        val autoFps = if (lowRam) minOf(nearest(detected), 60) else nearest(detected)
-        val smooth = when {
-            !fpsWasAuto -> look.smoothness
-            lowRam -> "calm"
-            look.smoothness == "balanced" && detected >= 90 -> "fluid"
-            else -> look.smoothness
-        }
-        val next = look.copy(panelHz = detected, lowRam = lowRam, fps = if (fpsWasAuto) autoFps else look.fps, smoothness = smooth)
+        val next = look.forDevice(hz, lowRam)
         if (next != look) updateLook(next)
     }
 
@@ -890,6 +885,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 ensureActive()
                 if (accountScope === scope) {
                     error = when (caught) {
+                        is app.nexly.client.data.ClipImportFailure -> "Choose a playable MP4 under 128 MB and check free storage."
                         is ApiFailure -> caught.message
                         is java.io.IOException -> "Connection interrupted. Check your connection and try again."
                         else -> "Nexly could not complete this request. Please try again."
@@ -1118,12 +1114,4 @@ fun applyFps(activity: Activity, fps: Int) {
     val rate = modes?.minByOrNull { abs(it.refreshRate - fps) }?.refreshRate ?: fps.toFloat()
     attrs.preferredRefreshRate = rate
     activity.window.attributes = attrs
-}
-
-private fun nearest(hz: Int) = when {
-    hz > 120 -> hz
-    hz >= 110 -> 120
-    hz >= 80 -> 90
-    hz >= 45 -> 60
-    else -> 30
 }

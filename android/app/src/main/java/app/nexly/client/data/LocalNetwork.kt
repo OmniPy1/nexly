@@ -130,24 +130,34 @@ internal class LocalNetwork(private val context: Context, private val account: A
         return result
     }
     override fun post(token: String, text: String, replyTo: String?, quoteOf: String?, image: ByteArray?, mime: String, altText: String) {
-        synchronized(lock) {
-            val id = "local-" + UUID.randomUUID()
-            val quoted = quoteOf?.let { target -> all().first { it.id == target } }
-            if (replyTo != null) require(all().any { it.id == replyTo })
-            val file = File(images, id)
-            try {
-                val media = if (image == null) emptyList() else {
-                    images.mkdirs()
-                    file.writeBytes(image)
-                    listOf(MediaItem("photo", android.net.Uri.fromFile(file).toString(), alt = altText))
-                }
+        add(text, replyTo, quoteOf) { file, _ ->
+            if (image == null) null else {
+                file.writeBytes(image)
+                MediaItem("photo", android.net.Uri.fromFile(file).toString(), alt = altText)
+            }
+        }
+    }
+    fun postVideo(text: String, replyTo: String?, quoteOf: String?, selected: android.net.Uri, description: String) {
+        add(text, replyTo, quoteOf) { file, cover -> copyClip(context, selected, file, cover, description) }
+    }
+    private fun add(text: String, replyTo: String?, quoteOf: String?, attachment: (File, File) -> MediaItem?) {
+        val id = "local-" + UUID.randomUUID()
+        images.mkdirs()
+        val file = File(images, id)
+        val cover = File(images, "$id.jpg")
+        try {
+            val media = listOfNotNull(attachment(file, cover))
+            synchronized(lock) {
+                val quoted = quoteOf?.let { target -> all().first { it.id == target } }
+                if (replyTo != null) require(all().any { it.id == replyTo })
                 val p = Post(id, owner, account.name, account.handle, account.portrait, text, Instant.now().toString(),
                     media, quoteText = quoted?.text.orEmpty(), quoteHandle = quoted?.authorHandle.orEmpty(), isReply = replyTo != null)
                 save(listOf(LocalStore.postJson(p).put("parent", replyTo.orEmpty())) + mine())
-            } catch (e: Exception) {
-                file.delete()
-                throw e
             }
+        } catch (e: Exception) {
+            file.delete()
+            cover.delete()
+            throw e
         }
     }
     override fun remove(token: String, postId: String) {
@@ -156,6 +166,7 @@ internal class LocalNetwork(private val context: Context, private val account: A
             require(rows.any { it.getString("id") == postId } && postId.matches(Regex("local-[0-9a-f-]{36}")))
             save(rows.filterNot { it.getString("id") == postId })
             File(images, postId).delete()
+            File(images, "$postId.jpg").delete()
             listOf("saved", "liked", "reposted").forEach { set(it, postId, false) }
         }
     }

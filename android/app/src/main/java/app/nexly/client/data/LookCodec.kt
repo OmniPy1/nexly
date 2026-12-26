@@ -10,6 +10,7 @@ object LookCodec {
         put("accent", look.accent)
         put("smoothness", look.smoothness)
         put("fps", look.fps)
+        put("autoRefresh", look.autoRefresh)
         put("glass", look.glass)
         put("typeScale", look.typeScale)
         put("density", look.density)
@@ -84,6 +85,7 @@ object LookCodec {
             accent = option("accent", base.accent, "auto ice rose mint gold violet crimson ocean"),
             smoothness = option("smoothness", base.smoothness, "calm balanced fluid"),
             fps = number("fps", base.fps, 30..240),
+            autoRefresh = flag("autoRefresh", if (o.has("fps")) false else base.autoRefresh),
             glass = flag("glass", base.glass),
             typeScale = option("typeScale", base.typeScale, "sm md lg"),
             density = option("density", base.density, "regular compact roomy"),
