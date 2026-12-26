@@ -4,7 +4,7 @@
 -keep class app.nexly.client.** { *; }
 -keepclassmembers class app.nexly.client.** { *; }
 
-# GraphQL / data models
+# Android data models
 -keep class app.nexly.client.data.** { *; }
 
 # UI composables and Labs
@@ -27,6 +27,3 @@
 # Media / VideoView
 -keep class android.widget.VideoView { *; }
 -keep class android.media.** { *; }
-
-# Prevent stripping of feature flags and query IDs
--keepclassmembers class app.nexly.client.data.GraphQL { *; }

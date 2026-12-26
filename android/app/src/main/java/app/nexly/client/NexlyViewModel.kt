@@ -192,7 +192,9 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         val display = name.trim().take(48)
         if (display.isEmpty()) return say("Enter a profile name.")
         val id = "local-${UUID.randomUUID()}"
-        val handle = display.lowercase().replace(Regex("[^a-z0-9_]"), "").take(15).ifBlank { "local" }
+        val baseHandle = display.lowercase().replace(Regex("[^a-z0-9_]"), "").take(15).ifBlank { "local" }
+        val reserved = accounts.map { it.handle }.toSet() + setOf("nova", "keel", "mara", "orbit")
+        val handle = if (baseHandle !in reserved) baseHandle else baseHandle.take(9) + "_" + id.takeLast(5)
         activate(Session("", null, Account(id, display, handle, joined = java.time.Instant.now().toString())))
     }
 

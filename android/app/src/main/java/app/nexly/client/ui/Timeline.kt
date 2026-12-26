@@ -131,7 +131,7 @@ private fun Filters(choices: List<Pair<String, String>>, selectedId: String, p: 
                 .background(if (on) p.accent.copy(if (p.dark) .22f else .15f) else p.ink.copy(.12f))
                 .border(1.dp, if (on) p.accent.copy(.4f) else p.line.copy(.34f), CircleShape)
                 .semantics { selected = on }.bounce { select(id) }
-                .padding(horizontal = 16.dp, vertical = 10.dp)) {
+                .padding(horizontal = 16.dp, vertical = 15.dp)) {
                 Text(label, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
                     color = if (on) p.text else p.muted, fontSize = 14.sp, lineHeight = 18.sp)
             }

@@ -238,7 +238,7 @@ internal fun PostCard(
             val reveal = (abs(drag) / threshold).coerceIn(0f, 1f)
             Text(kind.replaceFirstChar { it.uppercase() }, color = palette.text.copy(alpha = reveal),
                 fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(if (drag > 0) Alignment.CenterLeft else Alignment.CenterRight).padding(horizontal = 8.dp))
+                modifier = Modifier.align(if (drag > 0) androidx.compose.ui.AbsoluteAlignment.CenterLeft else androidx.compose.ui.AbsoluteAlignment.CenterRight).padding(horizontal = 8.dp))
         }
         Column(
             Modifier.fillMaxWidth()

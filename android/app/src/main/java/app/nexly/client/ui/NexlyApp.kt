@@ -76,6 +76,7 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
     var viewer by remember { mutableStateOf<MediaItem?>(null) }
     var gallery by remember { mutableStateOf(emptyList<MediaItem>()) }
     var search by rememberSaveable { mutableStateOf(model.searchQuery) }
+    LaunchedEffect(model.searchQuery) { if (model.searchQuery.isBlank() && model.searchHistory.isEmpty() && settings) search = "" }
     var collapsed by remember(tab, look.experimentalFocus) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -251,7 +252,7 @@ internal fun ChoiceRow(values: List<String>, current: String, palette: NexlyPale
             Text(value.replaceFirstChar { it.uppercase() }, color = if (on) palette.accentInk else palette.text,
                 fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clip(CircleShape).background(if (on) palette.accent else palette.raised)
-                    .semantics { selected = on }.bounce { onPick(value) }.padding(horizontal = 14.dp, vertical = 11.dp))
+                    .semantics { selected = on }.bounce { onPick(value) }.padding(horizontal = 14.dp, vertical = 14.dp))
         }
     }
 }

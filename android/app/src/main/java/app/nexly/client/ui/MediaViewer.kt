@@ -178,6 +178,7 @@ private fun MediaButton(
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun ZoomSurface(
     onTap: () -> Unit, onZoom: (Boolean) -> Unit, content: @Composable BoxScope.() -> Unit,
 ) {
