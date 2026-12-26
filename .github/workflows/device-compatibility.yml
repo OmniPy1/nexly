@@ -1,5 +1,10 @@
 name: Nexly device compatibility
 on:
+  workflow_call:
+    inputs:
+      build:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       build:
@@ -20,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [28, 35]
+        api: ${{ fromJSON(inputs.build && '[28, 35, 37]' || '[37]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,7 +69,9 @@ jobs:
           test "$(head -n1 BUILD.txt)" = "$SOURCE"
           sha256sum -c SHA256SUMS.txt
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          if [[ "$API" == 37 ]]; then API=37.0; fi
           image="system-images;android-${API};google_apis;x86_64"
+          sdkmanager --list | grep -E 'system-images;android-37.*;x86_64' | head -20 || true
           sdkmanager --install "emulator" "platform-tools" "$image" >/dev/null
           echo no | avdmanager create avd --name nexlyqa --force --package "$image" --device pixel_4
           mkdir -p screenshots
