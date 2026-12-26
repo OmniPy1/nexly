@@ -179,12 +179,15 @@ internal fun TumblrFab(
             exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(),
             modifier = Modifier.offset { androidx.compose.ui.unit.IntOffset(animX.roundToInt(), animY.roundToInt()) }.padding(end = 16.dp, bottom = 80.dp)
         ) {
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(
                     Icons.Outlined.Edit to onText,
                     Icons.Outlined.Image to onPhoto,
+                    Icons.Outlined.Videocam to onPhoto,
                     Icons.Outlined.Link to onLink,
                     Icons.Outlined.FormatQuote to onQuote,
+                    Icons.Outlined.Chat to onText,
+                    Icons.Outlined.Audiotrack to onText,
                 ).forEach { (ic, action) ->
                     Box(Modifier.size(48.dp).clip(CircleShape).background(palette.raised)
                         .clickable { expanded = false; action() }, contentAlignment = Alignment.Center) {
