@@ -269,12 +269,36 @@ internal class RedditClient {
 
 
     fun friends(cookies: String): List<Account> {
-        val root = runCatching { get("/prefs/friends.json", cookies) }.getOrNull() ?: return emptyList()
-        val data = root.optJSONArray("data") ?: return emptyList()
-        return (0 until data.length()).mapNotNull { i ->
-            val name = data.optString(i).ifBlank { return@mapNotNull null }
+        val root = runCatching { get("/prefs/friends.json", cookies) }.getOrNull()
+        val names = mutableListOf<String>()
+        if (root != null) {
+            val arr = root.optJSONArray("data")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val n = arr.optString(i)
+                    if (n.isNotBlank()) names.add(n)
+                }
+            } else {
+                // sometimes returns object with "friends" key
+                root.optJSONObject("data")?.optJSONArray("friends")?.let { a ->
+                    for (i in 0 until a.length()) {
+                        val n = a.optString(i)
+                        if (n.isNotBlank()) names.add(n)
+                    }
+                }
+            }
+        }
+        return names.distinct().mapNotNull { name ->
             runCatching { user(cookies, name) }.getOrNull()
         }
+    }
+
+    fun followedAccounts(cookies: String): List<Account> {
+        val people = friends(cookies)
+        val subs = subscriptions(cookies).map { sub ->
+            Account(id = "r/${sub.id}", name = sub.name, handle = "r/${sub.id}", portrait = null, bio = sub.description)
+        }
+        return (people + subs).distinctBy { it.handle }
     }
 
     fun subscriptions(cookies: String): List<NList> {

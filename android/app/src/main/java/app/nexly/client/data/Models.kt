@@ -215,7 +215,7 @@ data class Look(
     val secureScreen: Boolean = false,
     val experimentalFocus: Boolean = false,
     /** Show Reddit posts marked NSFW. */
-    val showNsfw: Boolean = false,
+    val showNsfw: Boolean = true,
     /** View mode: "cards", "compact", "poster", "grid". */
     val viewMode: String = "cards",
     /** Hide posts below this score. */

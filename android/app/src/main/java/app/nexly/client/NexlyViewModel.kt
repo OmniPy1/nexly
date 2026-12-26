@@ -723,8 +723,15 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     private fun loadFollowing() {
         if (session?.isLocal != false) return
         runTask("following") {
-            val rows = request { api, current -> api.people(current.accessToken, current.account.id, "following") }
-            following = rows
+            val rows = request { api, current -> 
+                runCatching { api.people(current.accessToken, current.account.id, "following") }.getOrDefault(emptyList())
+            }
+            following = if (rows.isNotEmpty()) rows else {
+                // fallback: unique authors from home
+                home.distinctBy { it.authorId }.map { post ->
+                    Account(id = post.authorId, name = post.authorName, handle = post.authorHandle, portrait = post.authorPortrait)
+                }
+            }
         }
     }
 
@@ -1085,6 +1092,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
             }
             else -> {
                 home = place(append, home, result.posts)
+                if (following.isEmpty()) loadFollowing()
                 homeMore = more
                 if (!append && look.offlineCache) store.cacheHome(current.account.id, home)
             }
