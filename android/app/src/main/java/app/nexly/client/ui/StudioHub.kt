@@ -237,7 +237,7 @@ private fun AccountStudio(model: NexlyViewModel, p: NexlyPalette, presets: Studi
     StudioGroup("Profile view", p) {
         val look = model.look
         StudioChoice("Cover", look.profileCover, p, listOf("artwork", "gradient")) { model.updateLook(look.copy(profileCover = it)) }
-        StudioNote("Changes how profiles look on this device. Other people still see the original cover on X.", p)
+        StudioNote("Changes how profiles look on this device. Other people still see the original cover on Reddit.", p)
         if (current.account.bio.isNotBlank()) Text(current.account.bio, color = p.text)
         if (!current.isLocal) LaunchedEffect(current.account.id) { model.refreshMe() }
     }
@@ -251,17 +251,17 @@ private fun AccountStudio(model: NexlyViewModel, p: NexlyPalette, presets: Studi
     }
     if (model.xConfigured) {
         SettingsCard(p) {
-            SettingsNavRow("Add X account", "Official X OAuth · API usage may incur charges", Icons.Outlined.PersonAdd, p) {
+            SettingsNavRow("Add Reddit account", "Sign in with your Reddit account", Icons.Outlined.PersonAdd, p) {
                 model.signIn { model.openAuth(context, it) }
             }
         }
-    } else StudioNote("X sign-in is unavailable in this build. Local profiles work offline.", p)
+    } else StudioNote("Reddit sign-in is available from the welcome screen. Local profiles work offline.", p)
     val action = if (current.isLocal) "Delete local profile" else "Sign out"
     TextButton(onClick = { confirm = true }) { Text(action, color = p.danger) }
     if (confirm) ConfirmStudio(
         "$action?",
         if (current.isLocal) "This permanently deletes ${current.account.name} and its data on this device, including drafts, saved posts and settings. To keep the data, switch profiles instead."
-        else "This removes the session, drafts, local saves and settings for @${current.account.handle} from this device. To revoke access on X, open Connected apps on X.",
+        else "This removes the session, drafts, local saves and settings for @${current.account.handle} from this device. To revoke access, sign out of Reddit in your browser.",
         action, { confirm = false },
     ) {
         confirm = false

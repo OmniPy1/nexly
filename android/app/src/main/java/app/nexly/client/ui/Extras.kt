@@ -93,7 +93,7 @@ fun TrendsTab(model: NexlyViewModel, palette: NexlyPalette, onSearch: (String) -
                     Text(
                         when {
                             model.trends.isEmpty() -> "No trends available"
-                            model.trendsLive -> "Trending on X"
+                            model.trendsLive -> "Trending on Reddit"
                             model.session?.isLocal == true -> "Trending on this device"
                             else -> "Search suggestions"
                         },
@@ -219,7 +219,7 @@ fun sharePostImage(context: Context, model: NexlyViewModel, post: Post, palette:
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
             if (model.session?.isLocal == false && post.id.all(Char::isDigit)) {
-                putExtra(Intent.EXTRA_TEXT, "https://x.com/${post.authorHandle}/status/${post.id}")
+                putExtra(Intent.EXTRA_TEXT, "https://www.reddit.com/user/${post.authorHandle}")
             }
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

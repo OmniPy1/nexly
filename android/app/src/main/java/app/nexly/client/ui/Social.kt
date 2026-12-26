@@ -52,6 +52,10 @@ import app.nexly.client.data.MediaItem
 import app.nexly.client.data.Post
 import app.nexly.client.theme.NexlyPalette
 import app.nexly.client.theme.NexlyTokens
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem as PlayerItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
@@ -298,7 +302,7 @@ internal fun PostCard(
                             DropdownMenuItem(text = { Text("Share link") }, onClick = {
                                 menu = false
                                 val intent = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                    .putExtra(Intent.EXTRA_TEXT, "https://x.com/i/status/${post.id}")
+                                    .putExtra(Intent.EXTRA_TEXT, "https://www.reddit.com${post.id}")
                                 context.startActivity(Intent.createChooser(intent, "Share post"))
                             })
                         }
@@ -339,7 +343,7 @@ internal fun PostCard(
 
 @Composable
 internal fun VerifiedBadge(palette: NexlyPalette) {
-    Icon(Icons.Filled.Verified, "Verified on X", tint = if (palette.dark) Color(0xFF69BCFF) else Color(0xFF0865BD),
+    Icon(Icons.Filled.Verified, "Verified on Reddit", tint = if (palette.dark) Color(0xFF69BCFF) else Color(0xFF0865BD),
         modifier = Modifier.padding(start = 4.dp).size(16.dp))
 }
 
@@ -459,7 +463,9 @@ internal fun Thumb(
     ) {
         if (!suppressed && still != null && !failed) {
             AsyncImage(mediaRequest(still, isPublic), item.alt.ifBlank { kind }, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onError = { failed = true })
-            if (item.isVideo) Box(
+            if (item.isVideo && look.autoPlay != "never" && !look.dataSaver) {
+                InlineMutedVideo(item.url, Modifier.fillMaxSize())
+            } else if (item.isVideo) Box(
                 Modifier.align(Alignment.Center).size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = .52f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -482,6 +488,42 @@ internal fun Thumb(
             Text(item.alt, color = Color.White, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color.Black.copy(alpha = .64f))
                     .padding(horizontal = 10.dp, vertical = 6.dp))
+        }
+    }
+}
+
+
+@Composable
+private fun InlineMutedVideo(url: String, modifier: Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var muted by remember(url) { mutableStateOf(true) }
+    val player = remember(url) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(PlayerItem.fromUri(url))
+            volume = 0f
+            repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+            playWhenReady = true
+            prepare()
+        }
+    }
+    DisposableEffect(player) { onDispose { player.release() } }
+    Box(modifier) {
+        AndroidView(
+            factory = {
+                PlayerView(it).apply {
+                    useController = false
+                    this.player = player
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+        IconButton(onClick = {
+            muted = !muted
+            player.volume = if (muted) 0f else 1f
+        }, modifier = Modifier.align(Alignment.BottomStart).padding(4.dp)) {
+            Icon(if (muted) Icons.Outlined.VolumeOff else Icons.Outlined.VolumeUp,
+                if (muted) "Unmute" else "Mute", tint = Color.White,
+                modifier = Modifier.size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = .55f)).padding(5.dp))
         }
     }
 }

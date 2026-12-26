@@ -213,6 +213,8 @@ data class Look(
     val reduceMotion: Boolean = false,
     val secureScreen: Boolean = false,
     val experimentalFocus: Boolean = false,
+    /** Show Reddit posts marked NSFW. */
+    val showNsfw: Boolean = false,
 )
 
 /** Auto follows the active display. Leave a user's explicit rate and motion choices intact. */

@@ -51,7 +51,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     private fun sourceFor(current: Session?): Network =
         when {
             current?.isLocal == true -> LocalNetwork(getApplication<android.app.Application>(), current.account)
-            current?.isWeb == true && !current.cookies.isNullOrBlank() -> RedditNetwork(current.cookies!!)
+            current?.isWeb == true && !current.cookies.isNullOrBlank() -> RedditNetwork(current.cookies!!, look.showNsfw)
             else -> client
         }
     private var source = sourceFor(session)
@@ -465,7 +465,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     fun savePost(post: Post) {
         if (post.viewerId != owner || session == null) return
         val target = look.saveTarget
-        if (target == "local" && post.isProtected) return say("Protected posts can only be bookmarked on X.")
+        if (target == "local" && post.isProtected) return say("That post can only be saved on Reddit.")
         val on = if (target == "local") localSaves.none { it.id == post.id } else !post.saved
         runTask("bookmark:${post.id}") {
             if (target != "local") {
@@ -520,7 +520,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
         val body = text.trim()
         if (body.isBlank() && image == null && clip == null) return
         if (clip != null && (!current.isLocal || image != null)) return say("Clips can only be posted to a local profile.")
-        if (quoteOf != null && !canQuote) return say("Quote posts on X require Enterprise access.")
+        if (quoteOf != null && !canQuote) return say("Quotes are not available on Reddit yet.")
         if (draftId != null && drafts.none { it.id == draftId }) return say("This draft is unavailable in this account.")
         if (image != null && (image.size !in 1..5_000_000 || mime !in listOf("image/jpeg", "image/png", "image/webp"))) {
             error = "Choose a JPEG, PNG or WebP image up to 5 MB."
@@ -536,7 +536,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
                     } else api.post(active.accessToken, body, replyTo, quoteOf, image, mime, altText)
                 }
                 if (draftId != null) deleteDraft(draftId)
-                toast = if (current.isLocal) "Posted on this device" else "Posted on X"
+                toast = if (current.isLocal) "Posted on this device" else "Posted on Reddit"
                 done()
                 refresh("home")
                 if (replyTo != null && threadId != null) refresh("thread")
@@ -665,6 +665,7 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
     // ---- look and device ----
 
     fun updateLook(next: Look) {
+        val nsfwChanged = next.showNsfw != look.showNsfw
         if (!next.offlineCache && look.offlineCache) clearHomeCache()
         if (look.saveTarget != next.saveTarget) {
             loads["load:saved"]?.cancel()
@@ -673,6 +674,10 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
             savedMore = false
         }
         look = next.forDevice(next.panelHz, next.lowRam)
+        if (nsfwChanged) {
+            source = sourceFor(session)
+            refresh("home")
+        }
         sessions.saveLook(owner, look)
     }
 
@@ -918,7 +923,8 @@ class NexlyViewModel(app: android.app.Application) : AndroidViewModel(app) {
                         is app.nexly.client.data.ClipImportFailure -> "Choose a playable MP4 under 128 MB and check free storage."
                         is ApiFailure -> caught.message
                         is java.io.IOException -> "Connection interrupted. Check your connection and try again."
-                        else -> "Nexly could not complete this request. Please try again."
+                        else -> caught.message?.takeIf { it.startsWith("Reddit") || it.startsWith("User not") || it.startsWith("Could not") }
+                            ?: "Nexly could not complete this request. Please try again."
                     }
                 }
             } finally {

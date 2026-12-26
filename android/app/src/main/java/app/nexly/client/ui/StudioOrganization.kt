@@ -87,7 +87,7 @@ internal fun OrganizationStudio(
         StudioChoice("Save destination", look.saveTarget, p, listOf("x", "local", "both")) {
             model.updateLook(look.copy(saveTarget = it))
         }
-        StudioNote("Protected posts can only be bookmarked on X. Changing this setting keeps existing saves in place.", p)
+        StudioNote("Some posts can only be saved on Reddit. Changing this setting keeps existing saves in place.", p)
     }
     StudioGroup("Saved searches", p) { FeedsPanel(model, p) }
     if (model.searchHistory.isNotEmpty()) StudioGroup("Search history", p) {

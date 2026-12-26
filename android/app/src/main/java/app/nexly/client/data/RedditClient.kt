@@ -13,12 +13,16 @@ internal class RedditClient {
         .readTimeout(25, TimeUnit.SECONDS)
         .build()
 
+    var showNsfw: Boolean = false
+
+    private fun jar(cookies: String) = if (showNsfw && !cookies.contains("over18=")) "$cookies; over18=1" else cookies
+
     private fun httpGet(path: String, cookies: String): String {
         val url = if (path.startsWith("http")) path else "https://www.reddit.com$path"
         val req = Request.Builder()
             .url(url)
             .header("User-Agent", UA)
-            .header("Cookie", cookies)
+            .header("Cookie", jar(cookies))
             .header("Accept", "application/json")
             .build()
         http.newCall(req).execute().use { res ->
@@ -64,6 +68,7 @@ internal class RedditClient {
             append(path)
             append(if (path.contains('?')) '&' else '?')
             append("raw_json=1")
+            if (showNsfw) append("&include_over_18=on")
             if (!after.isNullOrBlank()) append("&after=").append(after)
         }
         val root = get(q, cookies)
@@ -72,13 +77,25 @@ internal class RedditClient {
         val posts = (0 until children.length()).mapNotNull { i ->
             val child = children.optJSONObject(i) ?: return@mapNotNull null
             if (child.optString("kind") != "t3") return@mapNotNull null
-            postFrom(child.optJSONObject("data") ?: return@mapNotNull null)
+            val data = child.optJSONObject("data") ?: return@mapNotNull null
+            if (data.optBoolean("over_18") && !showNsfw) return@mapNotNull null
+            postFrom(data)
         }
-        return Page(posts, data.optString("after").ifBlank { null })
+        return withAvatars(cookies, Page(posts, data.optString("after").ifBlank { null }))
     }
 
     fun search(cookies: String, query: String, after: String?): Page =
-        listing(cookies, "/search.json?q=${enc(query)}&sort=new", after)
+        withAvatars(cookies, listing(cookies, "/search.json?q=${enc(query)}&sort=new&type=link", after))
+
+    fun people(cookies: String, query: String): List<Account> {
+        val root = get("/search.json?q=${enc(query)}&sort=relevance&type=user&raw_json=1", cookies)
+        val children = root.optJSONObject("data")?.optJSONArray("children") ?: return emptyList()
+        return (0 until children.length()).mapNotNull { i ->
+            val child = children.optJSONObject(i) ?: return@mapNotNull null
+            if (child.optString("kind") != "t2") return@mapNotNull null
+            accountFrom(child.optJSONObject("data") ?: return@mapNotNull null)
+        }.filter { it.handle.isNotBlank() }.distinctBy { it.handle }
+    }
 
     fun comments(cookies: String, id: String): List<Post> {
         val clean = id.removePrefix("t3_")
@@ -126,13 +143,13 @@ internal class RedditClient {
 
     private fun accountFrom(data: JSONObject): Account {
         val name = data.optString("name").ifBlank { data.optString("display_name") }
-        val icon = data.optString("icon_img").ifBlank { data.optString("snoovatar_img") }.ifBlank { null }
+        val icon = clean(data.optString("icon_img")).ifBlank { clean(data.optString("snoovatar_img")) }.ifBlank { null }
         return Account(
-            id = data.optString("id").ifBlank { name },
+            id = name,
             name = data.optString("subreddit_title").ifBlank { name },
             handle = name,
             portrait = icon,
-            banner = data.optString("banner_img").ifBlank { null },
+            banner = clean(data.optString("banner_img")).ifBlank { null },
             bio = data.optString("subreddit_public_description").ifBlank { data.optString("public_description") },
             followers = data.optInt("subscribers", data.optInt("total_karma")),
             following = 0,
@@ -146,17 +163,26 @@ internal class RedditClient {
         val text = if (body.isBlank()) title else "$title\n\n$body"
         val media = mutableListOf<MediaItem>()
         val url = data.optString("url")
-        if (url.endsWith(".jpg", true) || url.endsWith(".png", true) || url.endsWith(".gif", true) || url.endsWith(".webp", true)) {
-            media.add(MediaItem("photo", url, data.optString("thumbnail").takeIf { it.startsWith("http") }))
-        } else if (data.optBoolean("is_video")) {
-            val fallback = data.optJSONObject("media")?.optJSONObject("reddit_video")?.optString("fallback_url")
-            if (!fallback.isNullOrBlank()) media.add(MediaItem("video", fallback, data.optString("thumbnail").takeIf { it.startsWith("http") }))
+        val thumb = data.optString("thumbnail").takeIf { it.startsWith("http") }
+        val preview = data.optJSONObject("preview")?.optJSONArray("images")?.optJSONObject(0)
+            ?.optJSONObject("source")?.optString("url")?.replace("&", "&")?.takeIf { it.startsWith("http") }
+        val video = data.optJSONObject("media")?.optJSONObject("reddit_video")?.optString("fallback_url")
+            ?: data.optJSONObject("secure_media")?.optJSONObject("reddit_video")?.optString("fallback_url")
+        if (!data.optBoolean("over_18") || showNsfw) {
+            when {
+                !video.isNullOrBlank() -> media.add(MediaItem("video", video, preview ?: thumb))
+                url.endsWith(".gif", true) || url.contains(".gifv") -> media.add(MediaItem("animated_gif", url, preview ?: thumb))
+                url.endsWith(".jpg", true) || url.endsWith(".jpeg", true) || url.endsWith(".png", true) || url.endsWith(".webp", true) ->
+                    media.add(MediaItem("photo", url, preview ?: thumb))
+                preview != null -> media.add(MediaItem("photo", preview, thumb))
+            }
         }
         return Post(
             id = data.optString("name").ifBlank { "t3_${data.optString("id")}" },
             authorId = data.optString("author"),
             authorName = data.optString("author"),
             authorHandle = data.optString("author"),
+            authorPortrait = clean(data.optString("author_icon")).ifBlank { null },
             text = text,
             createdAt = java.time.Instant.ofEpochSecond(data.optLong("created_utc")).toString(),
             media = media,
@@ -178,6 +204,24 @@ internal class RedditClient {
         liked = data.optBoolean("likes"),
         isReply = true,
     )
+
+    private val avatars = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun withAvatars(cookies: String, page: Page): Page {
+        val names = page.posts.map { it.authorHandle }.filter { it.isNotBlank() && it != "[deleted]" }.distinct().take(12)
+        names.filter { it !in avatars }.forEach { name ->
+            val icon = runCatching { user(cookies, name).portrait }.getOrNull()
+            if (!icon.isNullOrBlank()) avatars[name] = icon
+        }
+        return page.copy(posts = page.posts.map { post ->
+            avatars[post.authorHandle]?.let { post.copy(authorPortrait = it) } ?: post
+        })
+    }
+
+    private fun clean(raw: String?): String {
+        if (raw.isNullOrBlank() || raw == "null") return ""
+        return raw.replace("&", "&").trim()
+    }
 
     private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
 

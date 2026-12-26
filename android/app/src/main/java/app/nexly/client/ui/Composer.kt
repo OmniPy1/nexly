@@ -32,6 +32,7 @@ import java.io.ByteArrayOutputStream
 internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: String?, initialQuote: String?, quote: Post?, close: () -> Unit) {
     val session = model.session ?: return
     val me = session.account
+    var subreddit by rememberSaveable { mutableStateOf("test") }
     var text by rememberSaveable { mutableStateOf("") }
     var draftId by rememberSaveable { mutableStateOf<String?>(null) }
     var reply by rememberSaveable { mutableStateOf(initialReply) }
@@ -93,7 +94,8 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
     val back: () -> Unit = { if (!busy) { if (attached) askClose = true else leave() } }
     BackHandler(onBack = back)
     val send: () -> Unit = {
-        model.publish(text, reply, quoteId, draftId, image, mime, alt, me.id, clip = clip, done = close)
+        val body = if (session.isLocal || reply != null) text else "r/${subreddit.trim().removePrefix("r/")}\n$text"
+        model.publish(body, reply, quoteId, draftId, image, mime, alt, me.id, clip = clip, done = close)
     }
     val count = text.codePointCount(0, text.length)
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState())
@@ -109,7 +111,7 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
             Avatar(me.portrait, me.name, 40.dp, p)
             Column {
                 Text(me.name, color = p.text, fontWeight = FontWeight.Bold)
-                Text(if (session.isLocal) "Only on this device" else "@${me.handle} on X", color = p.muted, fontSize = 13.sp)
+                Text(if (session.isLocal) "Only on this device" else "u/${me.handle} on Reddit", color = p.muted, fontSize = 13.sp)
             }
         }
         if (reply != null || quoteId != null) {
@@ -119,8 +121,12 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
                 else -> "Quoting post $quoteId"
             }, color = p.muted, maxLines = 4, fontSize = 14.sp)
         }
+        if (!session.isLocal && reply == null) OutlinedTextField(subreddit, { subreddit = it.take(40) },
+            enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Subreddit") }, placeholder = { Text("r/test") }, colors = fieldColors(p),
+            shape = RoundedCornerShape(22.dp))
         OutlinedTextField(text, { text = it.take(2048) }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
-            minLines = 4, maxLines = 10, placeholder = { Text("What's happening?") }, colors = fieldColors(p),
+            minLines = 4, maxLines = 10, placeholder = { Text(if (session.isLocal) "What\'s on your mind?" else "Title") }, colors = fieldColors(p),
             shape = RoundedCornerShape(22.dp))
         image?.let {
             AsyncImage(it, alt.ifBlank { "Selected photo" }, Modifier.fillMaxWidth().heightIn(max = 240.dp).clip(RoundedCornerShape(18.dp)))
@@ -150,7 +156,7 @@ internal fun Composer(model: NexlyViewModel, p: NexlyPalette, initialReply: Stri
             Text("$count/280", color = if (count > 280) p.danger else p.muted)
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (!session.isLocal) Text("Count is approximate for links and emoji. X validates the final post.", color = p.muted, fontSize = 13.sp)
+        if (!session.isLocal) Text("Count is approximate for links and emoji. Pick a subreddit, then a title. The first line starting with r/ sets the community.", color = p.muted, fontSize = 13.sp)
         model.error?.let { Text(it, color = p.danger) }
         if (model.drafts.isNotEmpty() && text.isBlank() && !attached && reply == null && quoteId == null && !busy) {
             Text("Drafts", color = p.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)

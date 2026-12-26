@@ -123,6 +123,7 @@ internal fun MediaStudio(model: NexlyViewModel, p: NexlyPalette) {
         if (model.session?.isLocal == false) StudioChoice("Video quality", look.videoQuality, p, listOf("best", "medium", "low")) { model.updateLook(look.copy(videoQuality = it)) }
         StudioChoice("Autoplay", look.autoPlay, p, listOf("always", "wifi", "never")) { model.updateLook(look.copy(autoPlay = it)) }
         SettingsSwitchRow("Data Saver", "Limit media previews.", look.dataSaver, p) { model.updateLook(look.copy(dataSaver = it)) }
+        SettingsSwitchRow("Show NSFW", "Show Reddit posts marked 18+.", look.showNsfw, p) { model.updateLook(look.copy(showNsfw = it)) }
     }
     if (model.session?.isLocal == false) StudioGroup("Photo downloads", p) {
         StudioChoice("Format", look.imageFormat, p, listOf("jpg", "png", "webp")) { model.updateLook(look.copy(imageFormat = it)) }
@@ -188,7 +189,7 @@ internal fun PrivacyStudio(model: NexlyViewModel, p: NexlyPalette) {
     var message by remember { mutableStateOf("") }
     StudioGroup("Access", p) {
         StudioNote(if (local) "This profile stays on this device. It has no X session."
-            else "Signed in with X OAuth. Manage the session under Accounts.", p)
+            else "Signed in with Reddit. Manage the session under Accounts.", p)
         SettingsSwitchRow("Screen privacy", "Block screenshots and non-secure screen sharing.", look.secureScreen, p) {
             model.updateLook(look.copy(secureScreen = it))
         }
@@ -200,8 +201,8 @@ internal fun PrivacyStudio(model: NexlyViewModel, p: NexlyPalette) {
         }
         if (!local) {
             SettingsDivider(p)
-            SettingsNavRow("Apps connected to X", "Review and revoke access on X", Icons.Outlined.OpenInNew, p) {
-                model.openLink(context, "https://x.com/settings/connected_apps")
+            SettingsNavRow("Apps connected to Reddit", "Review access on Reddit", Icons.Outlined.OpenInNew, p) {
+                model.openLink(context, "https://www.reddit.com/settings/privacy")
             }
         }
     }

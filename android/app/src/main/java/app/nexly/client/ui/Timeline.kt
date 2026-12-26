@@ -166,19 +166,23 @@ internal fun Timeline(
     Column(Modifier.fillMaxSize().enter(tab)) {
         when (tab) {
             "messages" -> {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(26.dp).padding(bottom = bottom),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Outlined.MailOutline, null, tint = p.accent, modifier = Modifier.size(52.dp))
-                    Text("Private messages", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = p.text,
-                        modifier = Modifier.padding(vertical = 12.dp))
-                    Text(if (local) "Local profiles stay on this device. To read or send messages, use your account on X."
-                        else "Your inbox opens on X. Check which account is active there before sending a message.",
-                        textAlign = TextAlign.Center, color = p.muted)
-                    Button(onClick = { model.openLink(context, "https://x.com/messages") }, modifier = Modifier.padding(top = 18.dp)) {
-                        Text("Open messages on X")
+                LaunchedEffect(Unit) { if (!local) model.refresh("alerts") }
+                if (local || model.alerts.isEmpty()) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(26.dp).padding(bottom = bottom),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Outlined.MailOutline, null, tint = p.accent, modifier = Modifier.size(52.dp))
+                        Text("Messages", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = p.text,
+                            modifier = Modifier.padding(vertical = 12.dp))
+                        Text(if (local) "Local profiles stay on this device."
+                            else if (model.busy) "Loading your Reddit inbox…"
+                            else "No messages yet. Open Reddit for the full inbox.",
+                            textAlign = TextAlign.Center, color = p.muted)
+                        if (!local) Button(onClick = { model.openLink(context, "https://www.reddit.com/message/inbox") }, modifier = Modifier.padding(top = 18.dp)) {
+                            Text("Open on Reddit")
+                        }
                     }
+                    return@Column
                 }
-                return@Column
             }
             "lists" -> {
                 LazyColumn(contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, bottom), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -197,7 +201,7 @@ internal fun Timeline(
                 OutlinedTextField(search, { editSearch(it.take(512)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     colors = fieldColors(p), shape = CircleShape,
-                    placeholder = { Text(if (local) "Search on this device" else "Search X") },
+                    placeholder = { Text(if (local) "Search on this device" else "Search Reddit") },
                     leadingIcon = { IconButton(onClick = { if (search.isNotBlank()) submit(search.trim()) }) {
                         Icon(Icons.Outlined.Search, "Run search")
                     } },
@@ -246,14 +250,14 @@ internal fun Timeline(
                 }
                 Text(if (watched) "Posts in your timeline from creators you marked with the bell."
                     else if (local) "Mentions of @${session.account.handle} on this device."
-                    else "Mentions from X. Replies are filtered from these mentions.",
+                    else "Mentions and replies from Reddit.",
                     color = p.muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp))
             }
         }
         val (posts, more) = when (tab) {
             "search" -> model.found to model.foundMore
             "media" -> model.home.filter { it.media.isNotEmpty() } to model.homeMore
-            "alerts" -> if (watched) model.home.filter { it.authorId in model.watched } to model.homeMore
+            "alerts", "messages" -> if (watched) model.home.filter { it.authorId in model.watched } to model.homeMore
                 else model.alerts to model.alertsMore
             "saved" -> {
                 val rows = when (look.saveTarget) {

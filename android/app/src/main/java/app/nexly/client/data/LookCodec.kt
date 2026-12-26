@@ -54,6 +54,7 @@ object LookCodec {
         put("reduceMotion", look.reduceMotion)
         put("secureScreen", look.secureScreen)
         put("experimentalFocus", look.experimentalFocus)
+        put("showNsfw", look.showNsfw)
     }.toString()
 
     fun decode(raw: String, base: Look = Look()): Look {
@@ -129,6 +130,7 @@ object LookCodec {
             reduceMotion = flag("reduceMotion", base.reduceMotion),
             secureScreen = flag("secureScreen", base.secureScreen),
             experimentalFocus = flag("experimentalFocus", base.experimentalFocus),
+            showNsfw = flag("showNsfw", base.showNsfw),
         )
         require(next.swipeLeft == "none" || next.swipeLeft != next.swipeRight)
         return next

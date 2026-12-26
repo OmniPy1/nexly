@@ -177,8 +177,8 @@ internal fun ProfileSheet(
                                     if (account.url.startsWith("https://")) DetailLine(Icons.Outlined.Link, account.url, palette) {
                                         model.openLink(context, account.url)
                                     }
-                                    if (model.session?.isLocal == false) DetailLine(Icons.Outlined.OpenInNew, "Open profile on X", palette) {
-                                        model.openLink(context, "https://x.com/${account.handle}")
+                                    if (model.session?.isLocal == false) DetailLine(Icons.Outlined.OpenInNew, "Open profile on Reddit", palette) {
+                                        model.openLink(context, "https://www.reddit.com/user/${account.handle}")
                                     } else DetailLine(Icons.Outlined.PhoneAndroid, "Local profile on this device", palette)
                                 }
                             }
@@ -271,8 +271,8 @@ private fun CreatorHeader(
                         DropdownMenuItem(text = { Text("Refresh profile") }, onClick = {
                             options = false; model.refresh("profile", listId = account.id)
                         })
-                        if (model.session?.isLocal == false) DropdownMenuItem(text = { Text("Open on X") }, onClick = {
-                            options = false; model.openLink(context, "https://x.com/${account.handle}")
+                        if (model.session?.isLocal == false) DropdownMenuItem(text = { Text("Open on Reddit") }, onClick = {
+                            options = false; model.openLink(context, "https://www.reddit.com/user/${account.handle}")
                         })
                         if (!mine) {
                             val muted = model.mutes.filter { it.active && it.kind in listOf("user", "handle") &&
