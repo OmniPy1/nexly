@@ -12,8 +12,8 @@ android {
         applicationId = "app.nexly.client"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.7.9"
+        versionCode = 16
+        versionName = "1.7.10"
     }
 
     signingConfigs {

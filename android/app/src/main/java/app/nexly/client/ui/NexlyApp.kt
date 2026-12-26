@@ -174,6 +174,7 @@ fun NexlyApp(model: NexlyViewModel) {
     val mine = session.account.id
     val openLink: (String) -> Unit = { model.openLink(context, it) }
     LaunchedEffect(tab) {
+        model.dismissError()
         when (tab) {
             "alerts" -> if (!model.alertsReady) model.refresh("alerts")
             "saved" -> if (!model.savedReady) model.refresh("saved")
@@ -211,10 +212,10 @@ fun NexlyApp(model: NexlyViewModel) {
                     else -> model.refresh("home")
                 }
             }, { settings = true }, { replyTo = null; composing = true })
-            if (model.error != null) {
+            if (model.error != null && (tab == "alerts" || tab == "search")) {
                 Text(
-                    model.error ?: "",
-                    color = palette.danger,
+                    if (tab == "alerts") "Mentions could not load. X rotated the search endpoint. Saved and Home are unaffected." else (model.error ?: ""),
+                    color = if (tab == "alerts") palette.muted else palette.danger,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).bounce { model.dismissError() },
                     fontSize = 13.sp,
                 )
@@ -799,7 +800,7 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
                     Spacer(Modifier.fillMaxWidth().height(1.dp).background(palette.line))
                     SettingsNavRow("Check for updates", model.updateNote ?: "Look for a newer build", "↻", palette) { model.checkUpdate() }
                 }
-                Text("Nexly 1.7.9", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+                Text("Nexly 1.7.10", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
             } else when (section) {
                 "account" -> {
                     SettingsCard(palette) {
@@ -940,7 +941,7 @@ private fun Settings(model: NexlyViewModel, palette: NexlyPalette, close: () -> 
                     }) { Text("Copy settings", color = palette.accent) }
                     OutlinedTextField(backup, { backup = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Paste a backup") }, colors = fieldColors(palette))
                     TextButton(onClick = { if (backup.isNotBlank()) model.importLook(backup) }) { Text("Restore", color = palette.text) }
-                    Text("Nexly 1.7.9", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
+                    Text("Nexly 1.7.10", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
                 }
             }
         }
