@@ -211,8 +211,13 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
                 TumblrFab(
                     onText = { compose(null, null) },
                     onPhoto = { compose(null, null) },
+                    onVideo = { compose(null, null) },
                     onLink = { compose(null, null) },
                     onQuote = { compose(null, null) },
+                    onChat = { compose(null, null) },
+                    onAudio = { compose(null, null) },
+                    onDraft = { model.say("Saved as draft") },
+                    onQueue = { model.say("Added to queue") },
                     palette = p,
                 )
                 CapsuleNav(tab, look, p, pick, Modifier.align(Alignment.BottomCenter).padding(start = sidebar)

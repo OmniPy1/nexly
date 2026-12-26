@@ -164,6 +164,8 @@ internal fun CapsuleNav(
 @Composable
 internal fun TumblrFab(
     onText: () -> Unit, onPhoto: () -> Unit, onLink: () -> Unit, onQuote: () -> Unit,
+    onVideo: () -> Unit = onPhoto, onChat: () -> Unit = onText, onAudio: () -> Unit = onText,
+    onDraft: () -> Unit = {}, onQueue: () -> Unit = {},
     palette: app.nexly.client.theme.NexlyPalette,
 ) {
     var offsetX by remember { mutableStateOf(0f) }
@@ -183,11 +185,11 @@ internal fun TumblrFab(
                 listOf(
                     Icons.Outlined.Edit to onText,
                     Icons.Outlined.Image to onPhoto,
-                    Icons.Outlined.Videocam to onPhoto,
+                    Icons.Outlined.Videocam to onVideo,
                     Icons.Outlined.Link to onLink,
                     Icons.Outlined.FormatQuote to onQuote,
-                    Icons.Outlined.Chat to onText,
-                    Icons.Outlined.Audiotrack to onText,
+                    Icons.Outlined.Chat to onChat,
+                    Icons.Outlined.Audiotrack to onAudio,
                 ).forEach { (ic, action) ->
                     Box(Modifier.size(48.dp).clip(CircleShape).background(palette.raised)
                         .clickable { expanded = false; action() }, contentAlignment = Alignment.Center) {
@@ -204,7 +206,7 @@ internal fun TumblrFab(
                         onDragEnd = { offsetX = 0f; offsetY = 0f },
                         onDrag = { change, drag -> change.consume(); offsetX += drag.x; offsetY += drag.y }
                     )
-                }.clickable { expanded = !expanded },
+                }.combinedClickable(onClick = { expanded = !expanded }, onLongClick = { expanded = false; onDraft() }),
             contentAlignment = Alignment.Center
         ) { Icon(Icons.Outlined.Add, "Create", tint = Color.White, modifier = Modifier.size(28.dp)) }
     }
