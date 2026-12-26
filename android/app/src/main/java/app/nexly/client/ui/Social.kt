@@ -488,11 +488,12 @@ internal fun Thumb(
         modifier.clip(NexlyTokens.buttonShape).background(palette.raised)
             .combinedClickable(onClickLabel = "Open $kind", onClick = { onOpen(item) }, onDoubleClick = doubleTap),
     ) {
-        if (!suppressed && still != null && !failed) {
+        val shouldAutoplay = item.isVideo && look.autoPlay != "never" && !look.dataSaver
+        if (shouldAutoplay) {
+            InlineMutedVideo(item.url, Modifier.fillMaxSize())
+        } else if (!suppressed && still != null && !failed) {
             AsyncImage(mediaRequest(still, isPublic), item.alt.ifBlank { kind }, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onError = { failed = true })
-            if (item.isVideo && look.autoPlay != "never" && !look.dataSaver) {
-                InlineMutedVideo(item.url, Modifier.fillMaxSize())
-            } else if (item.isVideo) Box(
+            if (item.isVideo) Box(
                 Modifier.align(Alignment.Center).size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = .52f)),
                 contentAlignment = Alignment.Center,
             ) {
