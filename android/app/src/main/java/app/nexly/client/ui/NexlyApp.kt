@@ -6,6 +6,8 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -133,7 +135,7 @@ private fun SignedIn(model: NexlyViewModel, session: Session, p: NexlyPalette) {
         scope.launch { snackbar.showSnackbar(msg) }
     }
     LaunchedEffect(tab, look.saveTarget) {
-        when (tab) {
+        Crossfade(tab, animationSpec = tween(280)) { currentTab -> when (currentTab) {
             "alerts" -> if (!model.alertsReady) model.refresh("alerts")
             "saved" -> if (!model.savedReady) model.refresh("saved")
             "lists" -> if (!model.listsReady) model.refresh("lists")

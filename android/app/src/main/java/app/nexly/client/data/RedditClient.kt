@@ -199,7 +199,7 @@ internal class RedditClient {
                 val r = resolutions.optJSONObject(i) ?: continue
                 val w = r.optInt("width")
                 val u = r.optString("url").replace("&", "&")
-                if (u.startsWith("http") && w in 800..1600 && w > bestW) {
+                if (u.startsWith("http") && w in 1000..2400 && w > bestW) {
                     bestUrl = u
                     bestW = w
                 }
